@@ -84,7 +84,8 @@ jobs:
             sleep 8
             adb exec-out screencap -p > shots/5_wallpaper.png
             adb logcat -d -s AndroidRuntime:E > shots/crash.txt || true
-      - uses: actions/upload-artifact@v4
-        with:
-          name: screens
-          path: shots/
+      - name: 화면 사진을 릴리스에 같이 올리기
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "dice-build-${{ github.run_number }}" shots/* --clobber -R ${{ github.repository }}
