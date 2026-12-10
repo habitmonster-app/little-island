@@ -5,17 +5,64 @@ import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Typeface
+import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.floor
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
+import kotlin.random.Random
+
+/** 장비 하나 (다이스 서바이버 장비 공식 그대로: 등급 배율, 아이템 레벨, 흔들림, 강화 배율 x 0.5). */
+class Item(val key: String, val ilvl: Int, val mr: Double, val sr: Double, val opts: List<Pair<String, Double>>, var enh: Int = 0) {
+    val def get() = Data.itemByKey[key]!!
+    private fun il() = 1 + .08 * (ilvl - 1)
+    private fun enhMul() = 1 + .1 * min(enh, 6) + .15 * max(0, enh - 6)
+    fun values(): List<Pair<String, Double>> {
+        val d = def; val gm = Data.grades[d.g].mul; val e = enhMul() * .5
+        val out = ArrayList<Pair<String, Double>>()
+        out.add(Pair(d.m, d.mv * 2 * gm * il() * mr * e / 2))   // main_value_base 가 이미 base*2 라서 /2
+        out.add(Pair(d.u, d.uv * gm * il() * sr * e))
+        for ((s, f) in opts) out.add(Pair(s, Data.stats[s]!!.base * gm * il() * f * e))
+        return out
+    }
+    fun score() = values().sumOf { it.second / (Data.stats[it.first]?.base ?: 1.0) }
+    fun line() = values().joinToString(" · ") { (s, v) -> val st = Data.stats[s]!!; st.nm + " +" + (if (v < 10) String.format("%.1f", v) else v.toInt().toString()) + (if (s == "hp") "%" else st.unit) }
+    fun sellPrice() = 15 * Data.grades[def.g].mul * 1.12.pow(ilvl) * (1 + enh * .3)
+    fun enhCost() = 40 * Data.grades[def.g].mul * 1.12.pow(ilvl) * 1.55.pow(enh)
+    fun toJson() = JSONObject().put("k", key).put("l", ilvl).put("m", mr).put("s", sr).put("e", enh)
+        .put("o", JSONArray(opts.map { JSONArray().put(it.first).put(it.second) }))
+    companion object {
+        fun fromJson(o: JSONObject): Item? {
+            if (Data.itemByKey[o.optString("k")] == null) return null
+            val oa = o.optJSONArray("o") ?: JSONArray()
+            return Item(o.getString("k"), o.optInt("l", 1), o.optDouble("m", 1.0), o.optDouble("s", 1.0),
+                (0 until oa.length()).map { Pair(oa.getJSONArray(it).getString(0), oa.getJSONArray(it).getDouble(1)) }, o.optInt("e"))
+        }
+        fun roll(def: Data.ItemDef, ilvl: Int): Item {
+            val pool = Data.stats.keys.filter { it != def.m && it != def.u && it != "col" }.shuffled()
+            val ro = Data.grades[def.g].ro
+            return Item(def.key, ilvl, .85 + Random.nextDouble() * .3, .85 + Random.nextDouble() * .3, pool.take(ro).map { Pair(it, .3 + Random.nextDouble() * .35) })
+        }
+    }
+}
 
 /** 저장되는 진행 상태와 숫자 공식. 앱 화면과 배경화면이 같은 것을 함께 쓴다. */
 object Game {
     var gold = 0.0
-    val lv = intArrayOf(0, 0, 0, 0)          // 공격력, 체력, 공격 속도, 골드 획득
-    val comp = booleanArrayOf(false, false)  // 동료 루미, 아리아
-    var promo = false
+    var crystals = 0.0
+    val lv = intArrayOf(0, 0, 0, 0)          // 훈련: 공격력, 체력, 공격 속도, 골드 획득
+    val owned = LinkedHashSet<String>()
+    val party = ArrayList<String>()           // 앞에서부터 1~3번 자리
+    val promo = HashMap<String, Int>()        // 승급 0~5
+    val stars = HashMap<String, Int>()        // 별 0~3
+    val tf = HashSet<String>()                // 변신한 영웅
+    val cnt = HashMap<String, Double>()       // 변신 조건 진행 (승급 5단계 뒤부터)
+    var tails = 0; var hoyaKills = 0.0
+    val equip = arrayOfNulls<Item>(6)
+    val bag = ArrayList<Item>()
+    var invVer = 0                            // 장비가 바뀌면 +1 (목록 다시 그리기용)
+    var heroVer = 0
     var zone = 0
     var step = 0
     var xp = 0.0
@@ -28,7 +75,10 @@ object Game {
         if (prefs != null) return
         prefs = c.applicationContext.getSharedPreferences("save", 0)
         Sprites.init(c.applicationContext)
+        Data.load(c.applicationContext)
         load()
+        if (owned.isEmpty()) owned.add("bolt")
+        if (party.isEmpty()) party.add(owned.first())
     }
 
     private fun load() {
@@ -36,10 +86,18 @@ object Game {
         if (s == null) { last = System.currentTimeMillis(); return }
         try {
             val o = JSONObject(s)
-            gold = o.optDouble("gold", 0.0)
-            val l = o.optJSONArray("lv"); if (l != null) for (i in 0 until min(4, l.length())) lv[i] = l.optInt(i)
-            comp[0] = o.optBoolean("c0"); comp[1] = o.optBoolean("c1")
-            promo = o.optBoolean("promo"); zone = o.optInt("zone"); step = o.optInt("step")
+            gold = o.optDouble("gold", 0.0); crystals = o.optDouble("cry", 0.0)
+            o.optJSONArray("lv")?.let { l -> for (i in 0 until min(4, l.length())) lv[i] = l.optInt(i) }
+            o.optJSONArray("own")?.let { a -> for (i in 0 until a.length()) if (Data.heroById.containsKey(a.getString(i))) owned.add(a.getString(i)) }
+            o.optJSONArray("party")?.let { a -> for (i in 0 until a.length()) if (owned.contains(a.getString(i))) party.add(a.getString(i)) }
+            o.optJSONObject("promo")?.let { p -> for (k in p.keys()) promo[k] = p.getInt(k) }
+            o.optJSONObject("stars")?.let { p -> for (k in p.keys()) stars[k] = p.getInt(k) }
+            o.optJSONObject("cnt")?.let { p -> for (k in p.keys()) cnt[k] = p.getDouble(k) }
+            o.optJSONArray("tf")?.let { a -> for (i in 0 until a.length()) tf.add(a.getString(i)) }
+            tails = o.optInt("tails"); hoyaKills = o.optDouble("hk", 0.0)
+            o.optJSONArray("eq")?.let { a -> for (i in 0 until min(6, a.length())) equip[i] = a.optJSONObject(i)?.let { Item.fromJson(it) } }
+            o.optJSONArray("bag")?.let { a -> for (i in 0 until a.length()) Item.fromJson(a.getJSONObject(i))?.let { bag.add(it) } }
+            zone = o.optInt("zone"); step = o.optInt("step")
             xp = o.optDouble("xp", 0.0); hl = o.optInt("hl", 1); last = o.optLong("last", System.currentTimeMillis())
             gps = o.optDouble("gps", 0.0)
         } catch (e: Exception) { last = System.currentTimeMillis() }
@@ -48,24 +106,48 @@ object Game {
     fun save() {
         last = System.currentTimeMillis()
         val o = JSONObject()
-        o.put("gold", gold); o.put("lv", org.json.JSONArray(lv.toList()))
-        o.put("c0", comp[0]); o.put("c1", comp[1]); o.put("promo", promo)
+        o.put("gold", gold); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList()))
+        o.put("own", JSONArray(owned.toList())); o.put("party", JSONArray(party))
+        o.put("promo", JSONObject(promo as Map<*, *>)); o.put("stars", JSONObject(stars as Map<*, *>)); o.put("cnt", JSONObject(cnt as Map<*, *>))
+        o.put("tf", JSONArray(tf.toList())); o.put("tails", tails); o.put("hk", hoyaKills)
+        o.put("eq", JSONArray(equip.map { it?.toJson() ?: JSONObject.NULL })); o.put("bag", JSONArray(bag.map { it.toJson() }))
         o.put("zone", zone); o.put("step", step); o.put("xp", xp); o.put("hl", hl); o.put("last", last); o.put("gps", gps)
         prefs?.edit()?.putString("s", o.toString())?.apply()
     }
 
-    fun dmg() = (8 + lv[0] * 4) * 1.07.pow(lv[0]) * (if (promo) 2.5 else 1.0) * (1 + (hl - 1) * .05)
-    fun maxHp() = (120 + lv[1] * 25) * 1.07.pow(lv[1]) * (if (promo) 1.8 else 1.0) * (1 + (hl - 1) * .05)
-    fun intv() = .9 / (1 + lv[2] * .07)
-    fun gmul() = (1 + lv[3] * .15) * 1.04.pow(lv[3])
+    // ---------- 장비 합계 ----------
+    private var gearCacheVer = -1; private val gearSum = HashMap<String, Double>()
+    fun gear(stat: String): Double {
+        if (gearCacheVer != invVer) { gearSum.clear(); for (it in equip) it?.values()?.forEach { (s, v) -> gearSum[s] = (gearSum[s] ?: 0.0) + v }; gearCacheVer = invVer }
+        return gearSum[stat] ?: 0.0
+    }
+    fun inParty(id: String) = party.contains(id)
+    fun pr(id: String) = promo[id] ?: 0
+    fun st(id: String) = stars[id] ?: 0
+
+    // ---------- 공식 ----------
+    fun dmg() = (8 + lv[0] * 4) * 1.07.pow(lv[0]) * (1 + (hl - 1) * .05)
+    fun teamHpMul() = party.map { Data.heroById[it]!!.hp / 100 + min(pr(it), 4) * .05 }.average().let { if (it.isNaN()) 1.0 else it }
+    fun maxHp() = (120 + lv[1] * 25) * 1.07.pow(lv[1]) * (1 + (hl - 1) * .05) * teamHpMul() * (1 + gear("hp") / 100)
+    fun baseIntv() = .9 / (1 + lv[2] * .07)
+    fun gmul() = (1 + lv[3] * .15) * 1.04.pow(lv[3]) * (1 + (party.sumOf { Data.heroById[it]!!.mg } + gear("mag")) / 200)
+    fun xpMul() = 1 + (party.sumOf { Data.heroById[it]!!.xp } + gear("xp")) / 100
+    fun walkMul() = 1 + (party.map { Data.heroById[it]!!.sp }.average().let { if (it.isNaN()) 0.0 else it } + gear("spd")) / 100
     fun xpNeed() = floor(10 * 1.18.pow(hl - 1))
 
+    /** 영웅 한 명의 한 번 공격 피해 (무기 세기와 쿨타임, 고유 보너스, 승급, 장비 반영). */
+    fun heroHit(h: Data.Hero): Double {
+        val per = h.f.pow(.6) * (h.cd / .9)
+        val bonus = 1 + (h.dp + min(pr(h.id), 4) * 3 + gear("dmg") + (if (h.id == "hoya") tails * 3.0 else 0.0)) / 100
+        return dmg() * per * bonus
+    }
+    fun heroIntv(h: Data.Hero) = h.cd * baseIntv() / .9 / (1 + (h.cr + gear("cd")) / 100)
+    fun area(h: Data.Hero) = 1 + (h.ar + gear("size")) / 100
+
     class Up(val nm: String, val base: Double, val g: Double, val max: Int)
-    val UPS = listOf(Up("공격력", 10.0, 1.14, 0), Up("체력", 12.0, 1.14, 0), Up("공격 속도", 60.0, 1.32, 20), Up("골드 획득", 40.0, 1.2, 0))
+    val UPS = listOf(Up("공격력 훈련", 10.0, 1.14, 0), Up("체력 훈련", 12.0, 1.14, 0), Up("공격 속도 훈련", 60.0, 1.32, 20), Up("골드 획득", 40.0, 1.2, 0))
     fun cost(i: Int, l: Int) = UPS[i].base * UPS[i].g.pow(l)
     fun maxed(i: Int) = UPS[i].max > 0 && lv[i] >= UPS[i].max
-
-    /** mul: 1, 10, 0(=살 수 있는 만큼). 몇 번 올리고 얼마 드는지. */
     fun plan(i: Int, mul: Int): Pair<Int, Double> {
         var l = lv[i]; var n = 0; var c = 0.0
         val lim = if (mul == 0) 100000 else mul
@@ -76,15 +158,23 @@ object Game {
         if (mul == 0 && n == 0) { n = 1; c = cost(i, lv[i]) }
         return Pair(n, c)
     }
-
     fun eff(i: Int) = when (i) {
-        0 -> "한 번에 " + fmt(dmg())
-        1 -> "최대 체력 " + fmt(maxHp())
-        2 -> "1초에 " + String.format("%.2f", 1 / intv()) + "번"
+        0 -> "기본 공격 " + fmt(dmg())
+        1 -> "파티 체력 " + fmt(maxHp())
+        2 -> "공격 속도 x" + String.format("%.2f", .9 / baseIntv())
         else -> "골드 x" + String.format("%.2f", gmul())
     }
 
-    /** 앱이나 배경화면이 오랫동안 안 보였으면 그동안 모은 골드 (최대 8시간, 절반 효율). */
+    // ---------- 영웅 ----------
+    fun recruitCost(h: Data.Hero): Double { val k = Data.heroes.filter { it.id != "bolt" }.indexOf(h); return 500 * 2.1.pow(max(0, k)) }
+    fun promoCost(h: Data.Hero) = h.pc.getOrElse(pr(h.id)) { 0 }.toDouble()
+    fun starCost(h: Data.Hero) = h.stc.getOrElse(st(h.id)) { 0 }.toDouble()
+    fun need(h: Data.Hero) = h.cv * (1 - .1 * st(h.id))
+    fun progress(h: Data.Hero): Double = when (h.ck) {
+        "lvl" -> hl.toDouble(); "tails" -> tails.toDouble(); "peng" -> min(5, hl / 10).toDouble()
+        else -> cnt[h.id] ?: 0.0
+    }
+
     fun offlineGold(): Pair<Double, Long> {
         val away = (System.currentTimeMillis() - last) / 1000
         if (away < 60 || gps <= 0) return Pair(0.0, away)
@@ -100,6 +190,44 @@ object Game {
             return (if (x < 10) String.format("%.2f", x) else if (x < 100) String.format("%.1f", x) else String.format("%,d", x.toLong())) + s
         }
         return n.toLong().toString()
+    }
+
+    /** 화면 확인용 미리 만든 진행 상태 (adb 로 앱을 열 때 demo=1/2) */
+    fun demo(n: Int) {
+        owned.clear(); party.clear(); promo.clear(); stars.clear(); tf.clear(); cnt.clear(); bag.clear()
+        for (i in 0 until 6) equip[i] = null
+        fun gearUp(g: Int, e: Int) { for ((si, sl) in Data.slots.withIndex()) { val d = Data.items.filter { it.slot == sl.first && it.g == min(6, g + si % 2) }.random(); equip[si] = Item.roll(d, zone + 1).also { it.enh = e } } }
+        if (n == 1) {
+            owned.addAll(listOf("bolt", "rumi", "serin", "kai", "pori")); party.addAll(listOf("bolt", "rumi", "serin"))
+            gold = 52000.0; crystals = 820.0; lv[0] = 22; lv[1] = 25; lv[2] = 5; lv[3] = 6; zone = 1; step = 3; hl = 9; promo["bolt"] = 2; promo["rumi"] = 1
+            gearUp(1, 2); bag.add(Item.roll(Data.items[3], 2)); bag.add(Item.roll(Data.items[40], 2))
+        } else {
+            owned.addAll(listOf("bolt", "mor", "phoenix", "peng", "orin", "rumi", "aria", "hoya")); party.addAll(listOf("mor", "bolt", "phoenix"))
+            gold = 3.2e7; crystals = 5400.0; lv[0] = 70; lv[1] = 72; lv[2] = 14; lv[3] = 20; zone = 4; step = 9; hl = 41
+            for (id in listOf("mor", "bolt", "phoenix", "peng")) promo[id] = 5
+            tf.addAll(listOf("mor", "bolt", "phoenix")); stars["bolt"] = 2; stars["mor"] = 1; cnt["peng"] = 3.0
+            gearUp(4, 6)
+        }
+        invVer++; heroVer++; save()
+    }
+
+    // ---------- 장비 줍기 ----------
+    /** 떨어진 장비: 더 좋으면 바로 끼고, 아니면 가방에 (가방이 차면 제일 약한 걸 판다). 돌려주는 값: 판 골드 */
+    fun pickUp(it: Item): Double {
+        val si = Data.slots.indexOfFirst { s -> s.first == it.def.slot }
+        var sold = 0.0
+        val cur = equip[si]
+        if (cur == null || it.score() > cur.score()) { equip[si] = it; if (cur != null) bag.add(cur) } else bag.add(it)
+        while (bag.size > 20) { val w = bag.minByOrNull { b -> b.score() }!!; sold += w.sellPrice(); bag.remove(w) }
+        gold += sold; invVer++
+        return sold
+    }
+    fun rollDrop(): Item {
+        val wts = Data.grades.mapIndexed { i, g -> g.w * (1 + zone * .12).pow(i) }
+        var r = Random.nextDouble() * wts.sum(); var gi = 0
+        for (i in wts.indices) { r -= wts[i]; if (r <= 0) { gi = i; break } }
+        val defs = Data.items.filter { it.g == gi }
+        return Item.roll(defs[Random.nextInt(defs.size)], zone + 1)
     }
 }
 
@@ -123,9 +251,12 @@ object Sprites {
         return b
     }
 
-    /** 지금 지역이 아닌 몬스터 그림은 놓아 준다 (메모리 절약). */
-    fun keepOnly(prefixes: Set<String>) {
-        val drop = cache.keys.filter { it.startsWith("m/") && prefixes.none { p -> it.startsWith("m/" + p + "_") } }
+    /** 지금 지역 몬스터와 파티 영웅 그림만 남기고 놓아 준다 (메모리 절약). */
+    fun keepOnly(mons: Set<String>, heroes: Set<String>) {
+        val drop = cache.keys.filter {
+            (it.startsWith("m/") && mons.none { p -> it.startsWith("m/" + p + "_") }) ||
+            (it.startsWith("h/") && !it.startsWith("h/pengpet") && heroes.none { p -> it.startsWith("h/" + p + "_") || it.startsWith("h/" + p + "2_") })
+        }
         drop.forEach { cache.remove(it) }
     }
 }
