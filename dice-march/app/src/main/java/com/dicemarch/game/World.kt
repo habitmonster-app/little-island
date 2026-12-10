@@ -325,7 +325,7 @@ object World {
                 if (acidT > 0) mons.filter { !it.dead }.forEach { hit(it, Game.heroHit(H("pim")) * .5, 1, false) }
             }
             val fi = flowers.iterator()
-            while (fi.hasNext()) { val f = fi.next(); f[1] -= dt; if (f[1] <= 0) { f[1] = 1f; f[0] -= 1; hit(tg, Game.heroHit(H("lilia")) * .8, 1, false); boom(1, tg.wx - cam, ln - 20, .6f) }; if (f[0] <= 0) fi.remove() }
+            while (fi.hasNext()) { val f = fi.next(); f[1] -= dt; if (f[1] <= 0) { f[1] = 1f; f[0] -= 1f; hit(tg, Game.heroHit(H("lilia")) * .8, 1, false); boom(1, tg.wx - cam, ln - 20, .6f) }; if (f[0] <= 0) fi.remove() }
         }
         if (has("gron")) { gronT -= dt; if (gronT <= 0 && !dead) { gronT = 30f; heroHp = min(maxHp, heroHp + maxHp * .12); say(slotOf("gron"), "회복 열매 +12%", 0xFF7EE08A.toInt()) } }
         soulT -= dt; overT -= dt; yetiT -= dt; acidT -= dt; phoenixCd -= dt; hitFlash -= dt
