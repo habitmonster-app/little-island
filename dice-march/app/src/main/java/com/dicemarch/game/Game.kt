@@ -21,8 +21,8 @@ class Item(val key: String, val ilvl: Int, val mr: Double, val sr: Double, val o
     fun values(): List<Pair<String, Double>> {
         val d = def; val gm = Data.grades[d.g].mul; val e = enhMul() * .5
         val out = ArrayList<Pair<String, Double>>()
-        out.add(Pair(d.m, d.mv * 2 * gm * il() * mr * e / 2))   // main_value_base 가 이미 base*2 라서 /2
-        out.add(Pair(d.u, d.uv * gm * il() * sr * e))
+        out.add(Pair(d.m, d.mv * il() * mr * e))   // main/sub_value_base 에 등급 배율이 이미 들어 있음
+        out.add(Pair(d.u, d.uv * il() * sr * e))
         for ((s, f) in opts) out.add(Pair(s, Data.stats[s]!!.base * gm * il() * f * e))
         return out
     }

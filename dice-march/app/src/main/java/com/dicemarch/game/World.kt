@@ -57,7 +57,7 @@ object World {
 
     fun zone() = ZONES[Game.zone % ZONES.size]
     private fun hx() = vw * .3f
-    private fun lane() = fieldH * (if (wallpaper) .64f else .6f)
+    private fun lane() = fieldH * (if (wallpaper) .64f else .66f)
     private fun has(id: String) = Game.party.contains(id)
     private fun H(id: String) = Data.heroById[id]!!
     private fun slotX(i: Int) = if (i == 0) hx() else hx() - 74
@@ -73,10 +73,10 @@ object World {
     fun banner(t: String, col: Int) { bannerTxt = t; bannerCol = col; bannerT = 0f }
     fun toast(icon: String?, t: String, col: Int) { toasts.add(Toast(icon, t, col)); while (toasts.size > 3) toasts.removeAt(0) }
     private fun later(sec: Float, f: () -> Unit) { timers.add(Pair(tod + sec, f)) }
-    private fun num(x: Float, y: Float, s: String, col: Int, big: Boolean) { nums.add(Num(x, y, s, col, big)) }
+    private fun num(x: Float, y: Float, s: String, col: Int, big: Boolean) { nums.add(Num(x.coerceIn(72f, vw - 72f), max(y, top + 214f), s, col, big)) }
     private fun addFx(n: String, cell: Int, fr: Int, fps: Float, row: Int, x: Float, y: Float, sc: Float, add: Boolean) { fx.add(Fx(n, cell, fr, fps, row, x, y, sc, add)) }
     private fun boom(row: Int, x: Float, y: Float, sc: Float) = addFx("explosion", 128, 8, 21f, row, x, y, sc, true)
-    private fun say(i: Int, s: String, col: Int) = num(slotX(i) + 10, slotY(i) - 78, s, col, false)
+    private fun say(i: Int, s: String, col: Int) = num(slotX(i) + 10, slotY(i) - 104, s, col, false)
 
     private fun spawn() {
         val z = zone(); val st = Game.step; val ml = Game.zone * 10 + st
@@ -299,7 +299,7 @@ object World {
             if (Game.tf.contains(id) && tg != null && tg.wx - cam < vw * .95f && a.skT <= 0) {
                 a.skT = h.scd.toFloat()
                 val p = Game.heroHit(h) * h.sx * (1 + .1 * Game.st(id))
-                num(slotX(i), slotY(i) - 100, h.tf, 0xFFFFD76A.toInt(), false)
+                num(slotX(i), slotY(i) - 104, h.tf, 0xFFFFD76A.toInt(), false)
                 for (m in mons.filter { !it.dead && it.wx - cam < vw }) { boom(h.ess, m.wx - cam, ln - 36, 1.1f); hit(m, p, h.ess, false) }
             }
         }
