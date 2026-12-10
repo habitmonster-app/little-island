@@ -1,0 +1,37 @@
+name: 다이스 원정대 빌드 (APK)
+
+on:
+  push:
+    paths: ["dice-march/**", ".github/workflows/dice-march.yml"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dice-march
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: APK 만들기
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon
+      - name: 폰에서 받을 수 있게 올리기 (리틀아일랜드 최신 빌드와 안 섞이게 latest 아님)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk dice-march.apk
+          gh release create "dice-build-${{ github.run_number }}" dice-march.apk \
+            --target "${{ github.sha }}" \
+            --title "다이스 원정대 테스트 빌드 ${{ github.run_number }}" \
+            --notes "커밋 ${{ github.sha }}" \
+            --latest=false
