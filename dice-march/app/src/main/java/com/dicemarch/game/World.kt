@@ -76,7 +76,7 @@ object World {
     private fun num(x: Float, y: Float, s: String, col: Int, big: Boolean) { nums.add(Num(x, y, s, col, big)) }
     private fun addFx(n: String, cell: Int, fr: Int, fps: Float, row: Int, x: Float, y: Float, sc: Float, add: Boolean) { fx.add(Fx(n, cell, fr, fps, row, x, y, sc, add)) }
     private fun boom(row: Int, x: Float, y: Float, sc: Float) = addFx("explosion", 128, 8, 21f, row, x, y, sc, true)
-    private fun say(i: Int, s: String, col: Int) = num(slotX(i), slotY(i) - 96, s, col, false)
+    private fun say(i: Int, s: String, col: Int) = num(slotX(i) + 10, slotY(i) - 78, s, col, false)
 
     private fun spawn() {
         val z = zone(); val st = Game.step; val ml = Game.zone * 10 + st
@@ -481,7 +481,7 @@ object World {
         if (hitFlash > 0) { fill.color = ((hitFlash / .15f * 60).toInt() shl 24) or 0xFF2020; c.drawRect(0f, 0f, vw, fh, fill) }
         drawHud(c)
         mons.firstOrNull { it.kind == 'b' && !it.dead }?.let { b ->
-            val bw = vw * .8f; val bx = vw * .1f; val by = if (wallpaper) top + 168 else fh - 30
+            val bw = vw * .8f; val bx = vw * .1f; val by = top + 192
             fill.color = 0xAA000000.toInt(); c.drawRect(bx - 3, by - 3, bx + bw + 3, by + 13, fill)
             fill.color = 0xFF4A0F12.toInt(); c.drawRect(bx, by, bx + bw, by + 10, fill)
             fill.color = 0xFFFF5A4E.toInt(); c.drawRect(bx, by, bx + bw * max(0.0, b.hp / b.max).toFloat(), by + 10, fill)
@@ -491,7 +491,7 @@ object World {
             val p = bannerT / 2.2f
             val a = if (p < .12f) p / .12f else if (p > .8f) (1 - p) / .2f else 1f
             val s = if (p < .12f) 1.6f - .6f * (p / .12f) else 1f
-            val by = fh * .36f
+            val by = top + 154f
             fill.color = ((a * 200).toInt() shl 24); c.drawRect(0f, by - 26, vw, by + 16, fill)
             c.save(); c.scale(s, s, vw / 2, by - 5)
             outlined(c, bannerTxt, vw / 2, by + 4, 24f, (bannerCol and 0x00FFFFFF) or ((a * 255).toInt() shl 24))
@@ -567,7 +567,7 @@ object World {
             dR.set(x, py, x + w, py + 7); c.drawRoundRect(dR, 4f, 4f, fill); x += w + 5
         }
         // 장비 획득 알림
-        var ty = t0 + 146f
+        var ty = (if (wallpaper) fieldH * .8f else fieldH - 44f) - (toasts.size - 1) * 34f
         for (t in toasts) {
             val a = if (t.t > 2.7f) (3.2f - t.t) / .5f else 1f
             fill.color = ((a * 170).toInt() shl 24); dR.set(10f, ty, vw - 10, ty + 30); c.drawRoundRect(dR, 10f, 10f, fill)

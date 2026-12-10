@@ -88,4 +88,6 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "dice-build-${{ github.run_number }}" shots/* --clobber -R ${{ github.repository }}
+        run: |
+          find shots -size 0 -delete
+          gh release upload "dice-build-${{ github.run_number }}" shots/* --clobber -R ${{ github.repository }}
