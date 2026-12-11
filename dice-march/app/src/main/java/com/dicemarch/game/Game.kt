@@ -119,6 +119,7 @@ object Game {
             zone = o.optInt("zone"); step = o.optInt("step")
             xp = o.optDouble("xp", 0.0); hl = o.optInt("hl", 1); last = o.optLong("last", System.currentTimeMillis())
             gps = o.optDouble("gps", 0.0)
+            Dice.fromJson(o.optJSONObject("dice"))
         } catch (e: Exception) { last = System.currentTimeMillis() }
     }
 
@@ -132,7 +133,7 @@ object Game {
         o.put("eq", JSONArray(equip.map { it?.toJson() ?: JSONObject.NULL })); o.put("bag", JSONArray(bag.map { it.toJson() }))
         o.put("stn", stones); o.put("bls", bless); o.put("prt", protect); o.put("ub", useBless); o.put("up", useProtect)
         o.put("gb", goldBuff); o.put("ab", atkBuff); o.put("du", dealsUntil); o.put("fr", freeRefresh); o.put("deals", JSONArray(deals.map { it.toJson() }))
-        o.put("zone", zone); o.put("step", step); o.put("xp", xp); o.put("hl", hl); o.put("last", last); o.put("gps", gps)
+        o.put("zone", zone); o.put("step", step); o.put("xp", xp); o.put("hl", hl); o.put("last", last); o.put("gps", gps); o.put("dice", Dice.toJson())
         prefs?.edit()?.putString("s", o.toString())?.apply()
     }
 
@@ -149,9 +150,9 @@ object Game {
     // ---------- 공식 ----------
     fun dmg() = (8 + lv[0] * 4) * 1.07.pow(lv[0]) * (1 + (hl - 1) * .05) * (if (atkBuff > System.currentTimeMillis()) 2.0 else 1.0)
     fun teamHpMul() = party.map { Data.heroById[it]!!.hp / 100 + min(pr(it), 4) * .05 }.average().let { if (it.isNaN()) 1.0 else it }
-    fun maxHp() = (120 + lv[1] * 25) * 1.07.pow(lv[1]) * (1 + (hl - 1) * .05) * teamHpMul() * (1 + gear("hp") / 100)
+    fun maxHp() = (120 + lv[1] * 25) * 1.07.pow(lv[1]) * (1 + (hl - 1) * .05) * teamHpMul() * (1 + gear("hp") / 100) * Dice.hpMul()
     fun baseIntv() = .9 / (1 + lv[2] * .07)
-    fun gmul() = (1 + lv[3] * .15) * 1.04.pow(lv[3]) * (1 + (party.sumOf { Data.heroById[it]!!.mg } + gear("mag")) / 200) * (if (goldBuff > System.currentTimeMillis()) 2.0 else 1.0)
+    fun gmul() = (1 + lv[3] * .15) * 1.04.pow(lv[3]) * (1 + (party.sumOf { Data.heroById[it]!!.mg } + gear("mag")) / 200) * (if (goldBuff > System.currentTimeMillis()) 2.0 else 1.0) * Dice.goldMul()
     fun xpMul() = 1 + (party.sumOf { Data.heroById[it]!!.xp } + gear("xp")) / 100
     fun walkMul() = 1 + (party.map { Data.heroById[it]!!.sp }.average().let { if (it.isNaN()) 0.0 else it } + gear("spd")) / 100
     fun xpNeed() = floor(10 * 1.18.pow(hl - 1))
@@ -160,9 +161,9 @@ object Game {
     fun heroHit(h: Data.Hero): Double {
         val per = h.f.pow(.6) * (h.cd / .9)
         val bonus = 1 + (h.dp + min(pr(h.id), 4) * 3 + gear("dmg") + (if (h.id == "hoya") tails * 3.0 else 0.0)) / 100
-        return dmg() * per * bonus
+        return dmg() * per * bonus * Dice.dmgMul(h.id)
     }
-    fun heroIntv(h: Data.Hero) = h.cd * baseIntv() / .9 / (1 + (h.cr + gear("cd")) / 100)
+    fun heroIntv(h: Data.Hero) = h.cd * baseIntv() / .9 / (1 + (h.cr + gear("cd")) / 100) / Dice.spdMul(h.id)
     fun area(h: Data.Hero) = 1 + (h.ar + gear("size")) / 100
 
     class Up(val nm: String, val base: Double, val g: Double, val max: Int)
@@ -229,6 +230,14 @@ object Game {
             tf.addAll(listOf("mor", "bolt", "phoenix")); stars["bolt"] = 2; stars["mor"] = 1; cnt["peng"] = 3.0
             gearUp(4, 6)
         }
+        Dice.fromJson(null)
+        if (n == 2) {
+            Dice.evo["mor"] = hashMapOf("atk" to 9, "sk" to 6, "star" to 4, "crit" to 3); Dice.aw["mor"] = 2
+            Dice.evo["bolt"] = hashMapOf("atk" to 5, "spd" to 4, "hp" to 3, "star" to 2); Dice.aw["bolt"] = 1
+            Dice.evo["phoenix"] = hashMapOf("atk" to 3, "gold" to 4, "star" to 5); Dice.lock["phoenix"] = 5
+            Dice.faces["mor"] = arrayOf("atk", "crit", "hp", "sk", "atk", "star"); Dice.rolls = 31
+        } else Dice.evo["bolt"] = hashMapOf("atk" to 1, "hp" to 1)
+        Dice.ver++
         stones = if (n == 1) 40.0 else 260.0; bless = 2; protect = 1; goldBuff = System.currentTimeMillis() + 9 * 60_000L
         deals.clear(); invVer++; heroVer++; shopVer++; save()
     }

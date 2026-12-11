@@ -109,7 +109,7 @@ object World {
 
     /** 영웅 h 의 공격이 m 에 맞음. 범위형이면 둘레 적도 같이. */
     private fun heroStrike(h: Data.Hero, m: Mon, mul: Double, ranged: Boolean) {
-        val crit = Random.nextFloat() < .12f
+        val crit = Random.nextFloat() < .12f + Dice.crit(h.id).toFloat()
         if (crit) { critRow++; if (critRow >= 3) { critRow = 0; bump("triple", 1.0) } } else critRow = 0
         val d = Game.heroHit(h) * mul * (if (crit) 2.0 else 1.0) * (.9 + Random.nextDouble() * .2)
         val targets = if (h.aoe) mons.filter { !it.dead && abs(it.wx - m.wx) < 70 * Game.area(h) } else listOf(m)
@@ -164,6 +164,7 @@ object World {
             Game.zone++; Game.step = 0; boneUsed = false
             banner("보스 처치!", 0xFFFFD76A.toInt())
             later(.9f) { fade = 1f; keepArt(); banner(zone().nm + " 도착", 0xFFBFE6FF.toInt()) }
+            later(2.6f) { rollNow() }
         } else {
             groupLeft--
             if (groupLeft <= 0) Game.step++
@@ -173,6 +174,71 @@ object World {
 
     /** 몬스터가 장비를 떨어뜨림: 땅에 빛기둥과 함께 놓이고, 파티가 지나가면 주워요 */
     private var dropX = 0f
+
+    // ---------- 진화 주사위 굴림 연출 ----------
+    private var rollRes: Dice.Result? = null; private var rollT = 9f; private var rollFx = false
+    private val tumble = IntArray(3) { 1 }; private var tumbleT = 0f
+    fun rollNow() { val r = Dice.roll() ?: return; rollRes = r; rollT = 0f; rollFx = false }
+    private val ROLL_LAND = 1.4f; private val ROLL_END = 5.2f
+    private fun updRoll(dt: Float) {
+        val r = rollRes ?: return
+        rollT += dt
+        if (rollT < ROLL_LAND) { tumbleT -= dt; if (tumbleT <= 0) { tumbleT = .07f; for (i in 0 until 3) tumble[i] = Random.nextInt(6) + 1 } }
+        else if (!rollFx) {
+            rollFx = true
+            val big = r.combo != "꽝"
+            banner("진화 주사위 · " + r.combo + "  결정 +" + r.cry.toInt(), r.comboCol)
+            if (r.gains.any { it >= 3 }) shake = .5f else if (big) shake = .25f
+            for ((i, id) in r.ids.withIndex()) {
+                val f = Dice.FACES[Dice.facesOf(id)[r.eyes[i] - 1]]!!
+                num(slotX(i) + 10, slotY(i) - 92, f.nm + " +" + r.gains[i], f.col, r.gains[i] > 1)
+                if (r.gains[i] > 1) boom(H(id).ess, diceX(i, r.ids.size), diceY(), 1.1f)
+            }
+            if (r.awoke.isNotEmpty()) later(1.3f) {
+                for (id in r.awoke.distinct()) { val i = slotOf(id); banner(H(id).nm + " " + Dice.awName(id) + "!", 0xFFFFE9A0.toInt()); boom(4, slotX(i), slotY(i) - 30, 2f); boom(2, slotX(i), slotY(i) - 30, 1.6f) }
+                shake = .5f; Game.heroVer++
+            }
+        }
+        if (rollT > ROLL_END) rollRes = null
+    }
+    private fun diceY() = fieldH * .44f
+    private fun diceX(i: Int, n: Int) = vw / 2 + (i - (n - 1) / 2f) * 92f
+    private val pipAt = arrayOf(intArrayOf(4), intArrayOf(0, 8), intArrayOf(0, 4, 8), intArrayOf(0, 2, 6, 8), intArrayOf(0, 2, 4, 6, 8), intArrayOf(0, 2, 3, 5, 6, 8))
+    private fun drawDie(c: Canvas, x: Float, y: Float, size: Float, eye: Int, col: Int, rot: Float) {
+        c.save(); c.rotate(rot, x, y)
+        val h = size / 2
+        fill.color = 0x66000000; dR.set(x - h + 3, y - h + 5, x + h + 3, y + h + 5); c.drawRoundRect(dR, 10f, 10f, fill)
+        fill.color = col; dR.set(x - h - 3, y - h - 3, x + h + 3, y + h + 3); c.drawRoundRect(dR, 12f, 12f, fill)
+        fill.color = 0xFFF8F4EA.toInt(); dR.set(x - h, y - h, x + h, y + h); c.drawRoundRect(dR, 10f, 10f, fill)
+        fill.color = if (eye == 6) 0xFFD08A10.toInt() else 0xFF2A2440.toInt()
+        val g = size * .27f; val pr = size * .085f
+        for (p in pipAt[eye - 1]) c.drawCircle(x + (p % 3 - 1) * g, y + (p / 3 - 1) * g, pr, fill)
+        c.restore()
+    }
+    private fun drawRoll(c: Canvas) {
+        val r = rollRes ?: return
+        val n = r.ids.size; val y0 = diceY()
+        val a = if (rollT > ROLL_END - .5f) (ROLL_END - rollT) / .5f else min(1f, rollT / .2f)
+        fill.color = ((a * 110).toInt() shl 24); c.drawRect(0f, y0 - 74, vw, y0 + 84, fill)
+        c.saveLayerAlpha(0f, y0 - 200, vw, y0 + 100, (a * 255).toInt())
+        for (i in 0 until n) {
+            val x = diceX(i, n); val id = r.ids[i]
+            if (rollT < ROLL_LAND) {
+                val p = (rollT + i * .12f) / ROLL_LAND
+                val y = y0 - 150 * (1 - p) * abs(cos(p * 9f)).toFloat()
+                drawDie(c, x, y, 50f, tumble[i], 0xFF8A86A8.toInt(), rollT * 900 + i * 70)
+            } else {
+                val k = Dice.facesOf(id)[r.eyes[i] - 1]; val f = Dice.FACES[k]!!
+                val pop = 1 + .25f * max(0f, 1 - (rollT - ROLL_LAND) / .25f)
+                if (r.gains[i] > 1) { addP.alpha = ((.5f + .3f * sin(tod * 8)) * 255).toInt(); cellAt(c, Sprites["e/glow_spark"], 32, 0, if (r.gains[i] >= 3) 4 else 2, x, y0, 110f, addP); addP.alpha = 255 }
+                drawDie(c, x, y0, 54f * pop, r.eyes[i], f.col, 0f)
+                outlined(c, f.nm + " +" + r.gains[i], x, y0 + 50, 15f, f.col, Paint.Align.CENTER, 3f)
+                outlined(c, H(id).nm, x, y0 + 68, 11f, 0xFFDAD6E8.toInt(), Paint.Align.CENTER, 3f)
+            }
+        }
+        c.restore()
+    }
+
     private fun drop() { loots.add(Loot(Game.rollDrop(), dropX + Random.nextFloat() * 30 - 15)) }
     private fun collect(l: Loot) {
         val it = l.item
@@ -314,7 +380,7 @@ object World {
             // 변신 기술
             if (Game.tf.contains(id) && tg != null && tg.wx - cam < vw * .95f && a.skT <= 0) {
                 a.skT = h.scd.toFloat()
-                val p = Game.heroHit(h) * h.sx * (1 + .1 * Game.st(id))
+                val p = Game.heroHit(h) * h.sx * (1 + .1 * Game.st(id)) * Dice.skMul(id)
                 num(slotX(i), slotY(i) - 104, h.tf, 0xFFFFD76A.toInt(), false)
                 for (m in mons.filter { !it.dead && it.wx - cam < vw }) { boom(h.ess, m.wx - cam, ln - 36, 1.1f); hit(m, p, h.ess, false) }
             }
@@ -409,6 +475,7 @@ object World {
             c.x += dx / d * sp; c.y += dy / d * sp
         }
         for (m in motes) { m[0] -= (if (walking) .06f else .01f) * dt * m[2]; m[1] -= .015f * dt * m[2]; if (m[0] < 0) m[0] += 1f; if (m[1] < 0) m[1] += 1f }
+        updRoll(dt)
         shake = max(0f, shake - dt); fade = max(0f, fade - dt * 1.2f); bannerT += dt
         goldShown += (Game.gold - goldShown) * min(1f, dt * 10); if (abs(Game.gold - goldShown) < 1) goldShown = Game.gold
         while (earn.isNotEmpty() && tod - earn.first().first > 30) earn.removeFirst()
@@ -493,6 +560,7 @@ object World {
         // 장비 강화 합계 오라 (+12 파랑, +24 보라, +40 금빛)
         val es = Game.equip.sumOf { it?.enh ?: 0 }
         if (es >= 12 && !dead) { val row = if (es >= 40) 4 else if (es >= 24) 2 else 3; addP.alpha = ((.45f + .2f * sin(tod * 3)) * 255).toInt(); cellAt(c, gs, 32, 0, row, hx, ln - 8, 120f, addP); addP.alpha = 255 }
+        if (!dead) for (i in 0 until min(3, Game.party.size)) { val w = Dice.awOf(Game.party[i]); if (w > 0) { addP.alpha = ((.55f + .25f * sin(tod * 4 + i)) * 255).toInt(); cellAt(c, gs, 32, 0, Dice.AW_ROWS[(w - 1) % 5], slotX(i), slotY(i) - 6, 70f + min(w, 5) * 10f, addP); addP.alpha = 255 } }
         data class E(val y: Float, val f: () -> Unit)
         val ents = ArrayList<E>()
         for (i in 0 until min(3, Game.party.size)) { val id = Game.party[i]; val yy = slotY(i); ents.add(E(yy) { drawHero(c, i, id, slotX(i), yy) }) }
@@ -541,6 +609,7 @@ object World {
             c.restore()
         }
         if (fade > 0) { fill.color = (min(1f, fade) * 255).toInt() shl 24; c.drawRect(-20f, -20f, vw + 20, vh + 20, fill) }
+        drawRoll(c)
         c.restore()
     }
 
@@ -560,7 +629,9 @@ object World {
             fill.color = if (hp > .35f) 0xFF5FE07A.toInt() else 0xFFFF5A4E.toInt(); c.drawRect(x - w / 2, y + 5, x - w / 2 + w * hp, y + 9, fill)
         }
         val h = H(id)
-        outlined(c, (if (Game.tf.contains(id)) h.tf else h.nm), x, y + (if (i == 0) 24 else 14), 12f, if (Game.tf.contains(id)) 0xFFFFD76A.toInt() else Color.WHITE, Paint.Align.CENTER, 3f)
+        val w = Dice.awOf(id)
+        val awCol = intArrayOf(0xFF8FC4FF.toInt(), 0xFF7EE08A.toInt(), 0xFFC9A2FF.toInt(), 0xFFFF9A6E.toInt(), 0xFFFFE9A0.toInt())
+        outlined(c, (if (w > 0) "◆" + w + " " else "") + (if (Game.tf.contains(id)) h.tf else h.nm), x, y + (if (i == 0) 24 else 14), 12f, if (w > 0) awCol[(w - 1) % 5] else if (Game.tf.contains(id)) 0xFFFFD76A.toInt() else Color.WHITE, Paint.Align.CENTER, 3f)
     }
 
     private fun drawMon(c: Canvas, m: Mon) {

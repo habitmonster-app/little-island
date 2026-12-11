@@ -84,6 +84,14 @@ jobs:
             sleep 6
             adb exec-out screencap -p > shots/4b_shop.png
             adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es tab 4 --es roll 1
+            sleep 5
+            adb exec-out screencap -p > shots/6_roll.png
+            sleep 1
+            adb exec-out screencap -p > shots/6b_roll.png
+            sleep 2
+            adb exec-out screencap -p > shots/6c_roll.png
+            adb shell am force-stop com.dicemarch.game
             adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1
             sleep 8
             adb exec-out screencap -p > shots/5_wallpaper.png

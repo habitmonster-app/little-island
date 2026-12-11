@@ -35,7 +35,7 @@ class MainActivity : Activity() {
     private val tabBtns = ArrayList<Button>()
     private var builtInv = -1; private var builtHero = -1; private var builtShop = -1
     private val tick = object : Runnable { override fun run() {
-        if ((tab == 2 && builtInv != Game.invVer) || (tab == 1 && builtHero != Game.heroVer) || (tab == 3 && builtShop != Game.shopVer)) buildList()
+        if ((tab == 2 && builtInv != Game.invVer) || (tab == 1 && builtHero != Game.heroVer) || (tab == 3 && builtShop != Game.shopVer) || (tab == 4 && builtDice != Dice.ver)) buildList()
         refresh(); ui.postDelayed(this, 250)
     } }
 
@@ -62,23 +62,23 @@ class MainActivity : Activity() {
         Game.init(this)
         window.statusBarColor = Color.BLACK
         intent?.getStringExtra("demo")?.toIntOrNull()?.let { Game.demo(it); World.heroHp = Game.maxHp(); World.goldShown = Game.gold; World.keepArt() }
+        if (intent?.getStringExtra("roll") == "1") ui.postDelayed({ World.rollNow() }, 2500)
         if (intent?.getStringExtra("wp") == "1") { setContentView(GameView(this, true)); return }
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xFF0B0B12.toInt()) }
         root.addView(GameView(this), LinearLayout.LayoutParams(-1, 0, 60f))
         val pan = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xFF171725.toInt()) }
         root.addView(pan, LinearLayout.LayoutParams(-1, 0, 40f))
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(8f), dpi(8f), dpi(8f), dpi(6f)) }
-        for ((i, label) in listOf("강화", "영웅", "장비", "상점").withIndex()) {
-            val bt = btn(label, 0xFF25253A.toInt(), Color.WHITE, 15f)
+        for ((i, label) in listOf(0 to "강화", 4 to "주사위", 1 to "영웅", 2 to "장비", 3 to "상점")) {
+            val bt = btn(label, 0xFF25253A.toInt(), Color.WHITE, 14f); bt.tag = i
             bt.setOnClickListener { tab = i; paintTabs(); buildList(); scroll.scrollTo(0, 0) }
-            tabBtns.add(bt); bar.addView(bt, LinearLayout.LayoutParams(dpi(50f), dpi(38f)).apply { rightMargin = dpi(4f) })
+            tabBtns.add(bt); bar.addView(bt, LinearLayout.LayoutParams(0, dpi(38f), if (i == 4) 1.3f else 1f).apply { rightMargin = dpi(3f) })
         }
-        bar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         for ((label, m) in listOf("x1" to 1, "x10" to 10, "최대" to 0)) {
             val bt = btn(label, 0xFF25253A.toInt(), Color.WHITE, 13f)
             bt.setOnClickListener { mul = m; paintMul(); refresh() }
             mulBtns.add(bt); bt.tag = m
-            bar.addView(bt, LinearLayout.LayoutParams(dpi(40f), dpi(38f)).apply { leftMargin = dpi(3f) })
+            bar.addView(bt, LinearLayout.LayoutParams(dpi(38f), dpi(38f)).apply { leftMargin = dpi(2f) })
         }
         pan.addView(bar)
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(10f), 0, dpi(10f), dpi(12f)) }
@@ -95,7 +95,7 @@ class MainActivity : Activity() {
         stateListAnimator = null; setLineSpacing(0f, .92f)
     }
     private fun paintTabs() {
-        tabBtns.forEachIndexed { i, b -> val on = i == tab; b.background = round(if (on) 0xFFFFCF4A.toInt() else 0xFF25253A.toInt(), 10f); b.setTextColor(if (on) 0xFF2A1D00.toInt() else Color.WHITE) }
+        tabBtns.forEach { b -> val on = b.tag == tab; b.background = round(if (on) 0xFFFFCF4A.toInt() else 0xFF25253A.toInt(), 10f); b.setTextColor(if (on) 0xFF2A1D00.toInt() else Color.WHITE) }
         mulBtns.forEach { it.visibility = if (tab == 0) View.VISIBLE else View.GONE }
     }
     private fun paintMul() { for (b in mulBtns) { val on = b.tag == mul; b.background = round(if (on) 0xFFFFCF4A.toInt() else 0xFF25253A.toInt(), 10f); b.setTextColor(if (on) 0xFF2A1D00.toInt() else Color.WHITE) } }
@@ -145,8 +145,8 @@ class MainActivity : Activity() {
 
     private fun buildList() {
         list.removeAllViews(); rows.clear()
-        when (tab) { 0 -> buildUp(); 1 -> buildHeroes(); 2 -> buildGear(); else -> buildShop() }
-        builtInv = Game.invVer; builtHero = Game.heroVer; builtShop = Game.shopVer
+        when (tab) { 0 -> buildUp(); 1 -> buildHeroes(); 2 -> buildGear(); 4 -> buildDice(); else -> buildShop() }
+        builtInv = Game.invVer; builtHero = Game.heroVer; builtShop = Game.shopVer; builtDice = Dice.ver
         refresh()
     }
 
@@ -222,6 +222,62 @@ class MainActivity : Activity() {
         msg.append("\n\n승급 1~4단계: 단계마다 피해 +3%, 체력 +5%\n별 ★: 변신 기술 +10%, 변신 조건 10% 쉬워짐")
         AlertDialog.Builder(this).setTitle(h.nm + " · " + h.cls).setMessage(msg.toString()).setPositiveButton("닫기", null).show()
     }
+
+    // ---------- 진화 주사위 ----------
+    private var builtDice = -1
+    private fun buildDice() {
+        header("진화 주사위 · 보스를 잡을 때마다 파티가 함께 굴려요", null, null)
+        val info = tv(12f, 0xFFA8A3B8.toInt()); info.maxLines = 3
+        info.text = "나온 면이 +1 진화해요 (끝이 없어요)\n족보: 트리플 모두 +3 · 스트레이트 모두 +2 · 페어 짝꿍 +2\n★전설 " + Dice.AWAKE_NEED + "개면 각성! 면을 누르면 고정하거나 바꿀 수 있어요"
+        list.addView(info, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dpi(4f) })
+        val ids = Game.party + Game.owned.filter { !Game.inParty(it) }
+        for (id in ids) {
+            val h = Data.heroById[id] ?: continue
+            val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(8f), dpi(7f), dpi(8f), dpi(8f)); background = round(if (Game.inParty(id)) 0xFF22223A.toInt() else 0xFF1B1B2B.toInt(), 12f, if (Dice.awOf(id) > 0) 0xFFFFD76A.toInt() else 0) }
+            val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            top.addView(iconView(heroIcon(h)), LinearLayout.LayoutParams(dpi(34f), dpi(34f)))
+            val t = tv(14f, 0xFFF4EFE2.toInt()); val star = Dice.lvOf(id, "star")
+            t.text = (if (Dice.awOf(id) > 0) Dice.awName(id) + " · " else "") + h.nm + (if (Game.inParty(id)) "  [출전]" else "") + "   진화 " + Dice.total(id)
+            val t2 = tv(12f, 0xFFFFE9A0.toInt()); t2.text = "★" + star + "/" + Dice.AWAKE_NEED + " 다음 각성까지" + (Dice.lock[id]?.let { "  · 다음 굴림 " + (it + 1) + "번 고정" } ?: "")
+            val tx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(8f), 0, 0, 0) }
+            tx.addView(t); tx.addView(t2); top.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
+            box.addView(top)
+            val fr = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dpi(6f), 0, 0) }
+            val fs = Dice.facesOf(id)
+            for (i in 0 until 6) {
+                val f = Dice.FACES[fs[i]]!!; val locked = Dice.lock[id] == i
+                val c = tv(11.5f, f.col); c.maxLines = 2; c.gravity = Gravity.CENTER
+                c.text = (i + 1).toString() + " " + f.nm + "\n+" + Dice.lvOf(id, fs[i])
+                c.background = round(0xFF0D0D17.toInt(), 8f, if (locked) 0xFFFFD76A.toInt() else (f.col and 0x00FFFFFF) or 0x66000000)
+                c.setOnClickListener { faceMenu(id, i) }
+                fr.addView(c, LinearLayout.LayoutParams(0, dpi(42f), 1f).apply { if (i < 5) rightMargin = dpi(3f) })
+            }
+            box.addView(fr)
+            list.addView(box, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(6f) })
+        }
+    }
+    private fun faceMenu(id: String, idx: Int) {
+        val h = Data.heroById[id]!!; val f = Dice.FACES[Dice.facesOf(id)[idx]]!!
+        val opts = ArrayList<Pair<String, () -> Unit>>()
+        val locked = Dice.lock[id] == idx
+        opts.add((if (locked) "고정 풀기 (결정 돌려받기)" else if (Dice.lock.containsKey(id)) "이 면으로 고정 옮기기" else "다음 굴림에 이 면 고정 · 결정 " + Dice.LOCK_COST.toInt()) to {
+            if (!Dice.setLock(id, idx)) toast("결정이 모자라요")
+        })
+        if (idx != 5) opts.add(("다른 면으로 바꾸기 · 결정 " + Game.fmt(Dice.changeCost(id))) to { changeMenu(id, idx) })
+        AlertDialog.Builder(this).setTitle(h.nm + " · " + (idx + 1) + "번 면 " + f.nm + " +" + Dice.lvOf(id, f.k))
+            .setMessage(f.desc + (if (idx == 5) "\n(★전설면은 바꿀 수 없어요)" else ""))
+            .setItems(opts.map { it.first }.toTypedArray()) { _, w -> opts[w].second(); buildList() }
+            .setNegativeButton("닫기", null).show()
+    }
+    private fun changeMenu(id: String, idx: Int) {
+        val ks = Dice.FACES.keys.filter { it != "star" && it != Dice.facesOf(id)[idx] }
+        AlertDialog.Builder(this).setTitle((idx + 1).toString() + "번 면을 무엇으로? (결정 " + Game.fmt(Dice.changeCost(id)) + ")")
+            .setItems(ks.map { Dice.FACES[it]!!.nm + " · " + Dice.FACES[it]!!.desc }.toTypedArray()) { _, w ->
+                if (!Dice.change(id, idx, ks[w])) toast("결정이 모자라요") else World.banner(Data.heroById[id]!!.nm + " 주사위 면 변경!", 0xFFC9A2FF.toInt())
+                buildList()
+            }.setNegativeButton("취소", null).show()
+    }
+    private fun toast(s: String) = android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_SHORT).show()
 
     private fun gearIcon(it: Item?) = if (it == null) null else crop("g/" + it.def.ic, 0, 0, 0)
 
