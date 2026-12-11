@@ -202,7 +202,7 @@ object World {
         if (rollT > ROLL_END) rollRes = null
     }
     private fun diceY() = fieldH * .44f
-    private fun diceX(i: Int, n: Int) = vw / 2 + (i - (n - 1) / 2f) * 92f
+    private fun diceX(i: Int, n: Int) = vw * .66f + (i - (n - 1) / 2f) * 76f
     private val pipAt = arrayOf(intArrayOf(4), intArrayOf(0, 8), intArrayOf(0, 4, 8), intArrayOf(0, 2, 6, 8), intArrayOf(0, 2, 4, 6, 8), intArrayOf(0, 2, 3, 5, 6, 8))
     private fun drawDie(c: Canvas, x: Float, y: Float, size: Float, eye: Int, col: Int, rot: Float) {
         c.save(); c.rotate(rot, x, y)
@@ -219,21 +219,21 @@ object World {
         val r = rollRes ?: return
         val n = r.ids.size; val y0 = diceY()
         val a = if (rollT > ROLL_END - .5f) (ROLL_END - rollT) / .5f else min(1f, rollT / .2f)
-        fill.color = ((a * 110).toInt() shl 24); c.drawRect(0f, y0 - 74, vw, y0 + 84, fill)
+        fill.color = ((a * 110).toInt() shl 24); dR.set(vw * .66f - 125, y0 - 52, vw * .66f + 125, y0 + 80); c.drawRoundRect(dR, 16f, 16f, fill)
         c.saveLayerAlpha(0f, y0 - 200, vw, y0 + 100, (a * 255).toInt())
         for (i in 0 until n) {
             val x = diceX(i, n); val id = r.ids[i]
             if (rollT < ROLL_LAND) {
                 val p = (rollT + i * .12f) / ROLL_LAND
                 val y = y0 - 150 * (1 - p) * abs(cos(p * 9f)).toFloat()
-                drawDie(c, x, y, 50f, tumble[i], 0xFF8A86A8.toInt(), rollT * 900 + i * 70)
+                drawDie(c, x, y, 46f, tumble[i], 0xFF8A86A8.toInt(), rollT * 900 + i * 70)
             } else {
                 val k = Dice.facesOf(id)[r.eyes[i] - 1]; val f = Dice.FACES[k]!!
                 val pop = 1 + .25f * max(0f, 1 - (rollT - ROLL_LAND) / .25f)
                 if (r.gains[i] > 1) { addP.alpha = ((.5f + .3f * sin(tod * 8)) * 255).toInt(); cellAt(c, Sprites["e/glow_spark"], 32, 0, if (r.gains[i] >= 3) 4 else 2, x, y0, 110f, addP); addP.alpha = 255 }
-                drawDie(c, x, y0, 54f * pop, r.eyes[i], f.col, 0f)
-                outlined(c, f.nm + " +" + r.gains[i], x, y0 + 50, 15f, f.col, Paint.Align.CENTER, 3f)
-                outlined(c, H(id).nm, x, y0 + 68, 11f, 0xFFDAD6E8.toInt(), Paint.Align.CENTER, 3f)
+                drawDie(c, x, y0, 48f * pop, r.eyes[i], f.col, 0f)
+                outlined(c, f.nm + " +" + r.gains[i], x, y0 + 46, 14f, f.col, Paint.Align.CENTER, 3f)
+                outlined(c, H(id).nm, x, y0 + 64, 11f, 0xFFDAD6E8.toInt(), Paint.Align.CENTER, 3f)
             }
         }
         c.restore()
