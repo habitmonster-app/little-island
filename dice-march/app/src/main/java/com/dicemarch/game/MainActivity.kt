@@ -33,9 +33,9 @@ class MainActivity : Activity() {
     private val rows = ArrayList<() -> Unit>()
     private val mulBtns = ArrayList<Button>()
     private val tabBtns = ArrayList<Button>()
-    private var builtInv = -1; private var builtHero = -1
+    private var builtInv = -1; private var builtHero = -1; private var builtShop = -1
     private val tick = object : Runnable { override fun run() {
-        if ((tab == 2 && builtInv != Game.invVer) || (tab == 1 && builtHero != Game.heroVer)) buildList()
+        if ((tab == 2 && builtInv != Game.invVer) || (tab == 1 && builtHero != Game.heroVer) || (tab == 3 && builtShop != Game.shopVer)) buildList()
         refresh(); ui.postDelayed(this, 250)
     } }
 
@@ -68,17 +68,17 @@ class MainActivity : Activity() {
         val pan = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xFF171725.toInt()) }
         root.addView(pan, LinearLayout.LayoutParams(-1, 0, 40f))
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(8f), dpi(8f), dpi(8f), dpi(6f)) }
-        for ((i, label) in listOf("강화", "영웅", "장비").withIndex()) {
+        for ((i, label) in listOf("강화", "영웅", "장비", "상점").withIndex()) {
             val bt = btn(label, 0xFF25253A.toInt(), Color.WHITE, 15f)
             bt.setOnClickListener { tab = i; paintTabs(); buildList(); scroll.scrollTo(0, 0) }
-            tabBtns.add(bt); bar.addView(bt, LinearLayout.LayoutParams(dpi(58f), dpi(38f)).apply { rightMargin = dpi(5f) })
+            tabBtns.add(bt); bar.addView(bt, LinearLayout.LayoutParams(dpi(50f), dpi(38f)).apply { rightMargin = dpi(4f) })
         }
         bar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         for ((label, m) in listOf("x1" to 1, "x10" to 10, "최대" to 0)) {
             val bt = btn(label, 0xFF25253A.toInt(), Color.WHITE, 13f)
             bt.setOnClickListener { mul = m; paintMul(); refresh() }
             mulBtns.add(bt); bt.tag = m
-            bar.addView(bt, LinearLayout.LayoutParams(dpi(44f), dpi(38f)).apply { leftMargin = dpi(4f) })
+            bar.addView(bt, LinearLayout.LayoutParams(dpi(40f), dpi(38f)).apply { leftMargin = dpi(3f) })
         }
         pan.addView(bar)
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(10f), 0, dpi(10f), dpi(12f)) }
@@ -145,8 +145,8 @@ class MainActivity : Activity() {
 
     private fun buildList() {
         list.removeAllViews(); rows.clear()
-        when (tab) { 0 -> buildUp(); 1 -> buildHeroes(); else -> buildGear() }
-        builtInv = Game.invVer; builtHero = Game.heroVer
+        when (tab) { 0 -> buildUp(); 1 -> buildHeroes(); 2 -> buildGear(); else -> buildShop() }
+        builtInv = Game.invVer; builtHero = Game.heroVer; builtShop = Game.shopVer
         refresh()
     }
 
@@ -225,47 +225,129 @@ class MainActivity : Activity() {
 
     private fun gearIcon(it: Item?) = if (it == null) null else crop("g/" + it.def.ic, 0, 0, 0)
 
+    private fun gradeOf(it: Item) = Data.grades[it.def.g]
     private fun buildGear() {
+        row(iconView(crop("e/hit_spark", 48, 2, 3)), true, null, { Game.useBless = !Game.useBless; Game.save() }, { Game.useProtect = !Game.useProtect; Game.save() }) { t1, t2, a, b ->
+            t1.text = "강화 재료"; t2.text = "강화석 " + Game.fmt(Game.stones) + " · 축복 " + Game.bless + "장 · 보호 " + Game.protect + "장"
+            a?.let { setBtn(it, "축복\n" + (if (Game.useBless) "쓰기" else "안 씀"), true, col = if (Game.useBless) 0xFF8A6B1E.toInt() else 0xFF33334A.toInt()) }
+            setBtn(b, "보호 주문서\n" + (if (Game.useProtect) "쓰기" else "안 씀"), true, col = if (Game.useProtect) 0xFF2B5A8A.toInt() else 0xFF33334A.toInt())
+        }
         header("장착 장비 · 더 좋은 장비는 줍자마자 바로 껴요", null, null)
         for ((si, s) in Data.slots.withIndex()) {
             val it0 = Game.equip[si]
-            row(iconView(gearIcon(it0), it0?.let { Data.grades[it.def.g].color } ?: 0), false, null, null, {
+            row(iconView(gearIcon(it0), it0?.let { gradeOf(it).color } ?: 0), true, null, {
+                val it = Game.equip[si] ?: return@row
+                Game.reroll(it)?.let { n -> World.toast("g/" + n.def.ic, n.def.nm + " 옵션 바뀜: " + n.line(), gradeOf(n).color) }
+            }, {
                 val it = Game.equip[si] ?: return@row
                 if (it.enh >= 10) {
                     val nd = Data.items.firstOrNull { d -> d.slot == it.def.slot && d.g == it.def.g + 1 && d.key.split(":").last() == it.def.key.split(":").last() }
                     val c = it.enhCost() * 3
-                    if (nd != null && Game.gold >= c) { Game.gold -= c; World.goldShown = Game.gold; Game.equip[si] = Item(nd.key, it.ilvl, it.mr, it.sr, it.opts, 0); Game.invVer++; World.toast("g/" + nd.ic, "등급 올리기 성공! [" + Data.grades[nd.g].g + "] " + nd.nm, Data.grades[nd.g].color); Game.save() }
+                    if (nd != null && Game.gold >= c) { Game.gold -= c; World.goldShown = Game.gold; Game.equip[si] = Item(nd.key, it.ilvl, it.mr, it.sr, it.opts, 0); Game.invVer++; World.banner("등급 올리기 성공! [" + Data.grades[nd.g].g + "] " + nd.nm, Data.grades[nd.g].color); Game.save() }
                     return@row
                 }
-                val c = it.enhCost()
-                if (Game.gold < c) return@row
-                Game.gold -= c; World.goldShown = Game.gold
-                if (Random.nextDouble() < Data.enh[it.enh]) { it.enh++; World.toast("g/" + it.def.ic, it.def.nm + " +" + it.enh + " 강화 성공!", 0xFF7EE08A.toInt()) }
-                else { if (it.enh > 0) it.enh--; World.toast("g/" + it.def.ic, it.def.nm + " 강화 실패… +" + it.enh, 0xFFFF7A6E.toInt()) }
-                Game.invVer++; Game.save()
-            }) { t1, t2, _, b ->
+                val r = Game.enhance(it)
+                if (r >= 0) { World.goldShown = Game.gold; World.enhFx(r, it) }
+            }) { t1, t2, a, b ->
                 val it = Game.equip[si]
-                if (it == null) { t1.text = s.second + " · 비어 있음"; t2.text = "몬스터가 떨어뜨려요 (보스는 꼭)"; setBtn(b, "-", false); return@row }
-                val g = Data.grades[it.def.g]
+                if (it == null) { t1.text = s.second + " · 비어 있음"; t1.setTextColor(0xFFF4EFE2.toInt()); t2.text = "몬스터가 떨어뜨리거나 상점에서 사요"; a?.visibility = View.INVISIBLE; setBtn(b, "-", false); return@row }
+                val g = gradeOf(it)
                 t1.text = "[" + g.g + "] " + it.def.nm + (if (it.enh > 0) " +" + it.enh else ""); t1.setTextColor(g.color); t2.text = it.line()
+                a?.let { av -> av.visibility = if (it.def.ro > 0) View.VISIBLE else View.INVISIBLE; setBtn(av, "옵션\n결정 " + Game.rerollCost(it).toInt(), Game.crystals >= Game.rerollCost(it), col = 0xFF6B4AA8.toInt()) }
                 if (it.enh >= 10) { if (it.def.g >= 6) setBtn(b, "최고", false, true) else { val c = it.enhCost() * 3; setBtn(b, "등급 올리기\n" + Game.fmt(c), Game.gold >= c, col = 0xFF8A6B1E.toInt()) } }
-                else { val c = it.enhCost(); setBtn(b, "강화 " + (Data.enh[it.enh] * 100).toInt() + "%\n" + Game.fmt(c), Game.gold >= c) }
+                else { val c = it.enhCost(); val sn = Game.stoneNeed(it); setBtn(b, "강화 " + (Game.enhRate(it) * 100).toInt() + "%\n" + Game.fmt(c) + " · 석" + sn, Game.gold >= c && Game.stones >= sn) }
             }
         }
-        header("가방 " + Game.bag.size + "/20", if (Game.bag.isEmpty()) null else "모두 팔기") {
-            val v = Game.bag.sumOf { it.sellPrice() }; Game.bag.clear(); Game.gold += v; World.goldShown = Game.gold; Game.invVer++
-            World.toast(null, "가방 정리 +" + Game.fmt(v) + " 골드", 0xFFFFCF4A.toInt()); Game.save()
+        header("가방 " + Game.bag.size + "/20 · 분해하면 강화석", if (Game.bag.isEmpty()) null else "모두 분해") {
+            val v = Game.bag.sumOf { it.stoneValue() }; Game.bag.clear(); Game.stones += v; Game.invVer++
+            World.toast(null, "모두 분해 · 강화석 +" + v.toInt(), 0xFF8FC4FF.toInt()); Game.save()
         }
         for (it in Game.bag.sortedByDescending { it.score() }) {
-            val g = Data.grades[it.def.g]
-            row(iconView(gearIcon(it), g.color), false, null, null, {
+            val g = gradeOf(it)
+            row(iconView(gearIcon(it), g.color), true, null, {
+                Game.bag.remove(it); Game.stones += it.stoneValue(); Game.invVer++; World.toast("g/" + it.def.ic, it.def.nm + " 분해 · 강화석 +" + it.stoneValue().toInt(), 0xFF8FC4FF.toInt()); Game.save()
+            }, {
                 val si = Data.slots.indexOfFirst { s -> s.first == it.def.slot }
                 val cur = Game.equip[si]; Game.bag.remove(it); Game.equip[si] = it; if (cur != null) Game.bag.add(cur); Game.invVer++; World.heroHp = minOf(World.heroHp, Game.maxHp()); Game.save()
-            }) { t1, t2, _, b ->
+            }) { t1, t2, a, b ->
                 t1.text = "[" + g.g + "] " + it.def.nm + (if (it.enh > 0) " +" + it.enh else "") + " · " + it.def.slotKo; t1.setTextColor(g.color); t2.text = it.line()
+                a?.let { av -> setBtn(av, "분해\n+" + it.stoneValue().toInt(), true, col = 0xFF5A3A3A.toInt()) }
                 setBtn(b, "끼기", true, col = 0xFF2B3A6B.toInt())
             }
         }
+    }
+
+    private fun buildShop() {
+        Game.ensureDeals()
+        row(iconView(crop("e/xp_gem", 32, 1, 2)), false, null, null, {}) { t1, t2, _, b ->
+            t1.text = "가진 것"; t2.text = "결정 " + Game.fmt(Game.crystals) + " · 강화석 " + Game.fmt(Game.stones) + " · 축복 " + Game.bless + " · 보호 " + Game.protect
+            b.visibility = View.INVISIBLE
+        }
+        data class S(val icon: BitmapDrawable?, val nm: String, val sub: String, val price: () -> Double, val cur: Int, val buy: () -> Unit)
+        val shop = listOf(
+            S(crop("e/coin_burst", 192, 3, 0), "장비 상자", "지역보다 조금 좋은 장비 1개", { Game.boxCost() }, 0) { openBox(1, false) },
+            S(crop("e/coin_burst", 192, 4, 0), "장비 상자 10개", "B 등급 이상 1개 꼭 들어 있어요", { Game.boxCost() * 9 }, 0) { openBox(10, false) },
+            S(crop("e/explosion", 128, 3, 2), "고급 장비 상자", "B 등급 이상만 나와요", { 120.0 }, 1) { openBox(1, true) },
+            S(crop("e/hit_spark", 48, 2, 3), "강화석 20개", "장비 강화에 써요", { Game.boxCost() * 1.5 }, 0) { Game.stones += 20; World.toast(null, "강화석 +20", 0xFF8FC4FF.toInt()) },
+            S(crop("e/glow_spark", 32, 0, 4), "축복 주문서", "강화 성공 확률 +20%", { 30.0 }, 1) { Game.bless++; World.toast(null, "축복 주문서 +1", 0xFFFFD76A.toInt()) },
+            S(crop("e/glow_spark", 32, 0, 3), "보호 주문서", "강화가 실패해도 단계가 안 떨어져요", { 50.0 }, 1) { Game.protect++; World.toast(null, "보호 주문서 +1", 0xFF8FC4FF.toInt()) },
+            S(crop("e/coin_spin", 32, 0, 0), "골드 2배 물약", "10분 동안 골드 2배 (겹치면 시간 추가)", { 40.0 }, 1) { val n = System.currentTimeMillis(); Game.goldBuff = maxOf(Game.goldBuff, n) + 600_000L; World.banner("골드 2배!", 0xFFFFCF4A.toInt()) },
+            S(crop("e/glow_spark", 32, 0, 0), "힘의 물약", "10분 동안 공격력 2배", { 40.0 }, 1) { val n = System.currentTimeMillis(); Game.atkBuff = maxOf(Game.atkBuff, n) + 600_000L; World.banner("힘이 넘쳐요! 공격력 2배", 0xFFFF7A6E.toInt()) })
+        for (x in shop) row(iconView(x.icon), false, null, null, {
+            val p = x.price()
+            val ok = if (x.cur == 0) Game.gold >= p else Game.crystals >= p
+            if (ok) { if (x.cur == 0) { Game.gold -= p; World.goldShown = Game.gold } else Game.crystals -= p; x.buy(); Game.save() }
+        }) { t1, t2, _, b ->
+            t1.text = x.nm; t2.text = x.sub; val p = x.price()
+            setBtn(b, (if (x.cur == 0) "" else "결정 ") + Game.fmt(p), if (x.cur == 0) Game.gold >= p else Game.crystals >= p, col = if (x.cur == 0) 0xFF3D8C4A.toInt() else 0xFF6B4AA8.toInt())
+        }
+        val free = System.currentTimeMillis() > Game.freeRefresh
+        header("떠돌이 상인 · 4시간마다 바뀌어요", if (free) "무료 새로고침" else "새로고침 결정 20") {
+            if (System.currentTimeMillis() > Game.freeRefresh) { Game.freeRefresh = System.currentTimeMillis() + 3600_000L; Game.refreshDeals() }
+            else if (Game.crystals >= 20) { Game.crystals -= 20; Game.refreshDeals() }
+        }
+        row(iconView(crop("h/bolt_idle", 48, 0, 0)), false, null, null, {}) { t1, t2, _, b ->
+            val left = maxOf(0L, Game.dealsUntil - System.currentTimeMillis()) / 1000
+            t1.text = "다음 물건까지 " + (left / 3600) + ":" + String.format("%02d:%02d", left / 60 % 60, left % 60)
+            t2.text = if (System.currentTimeMillis() > Game.freeRefresh) "무료 새로고침이 있어요" else "무료 새로고침은 1시간마다"
+            b.visibility = View.INVISIBLE
+        }
+        for (d in Game.deals) {
+            val ic = if (d.item != null) gearIcon(d.item) else crop(if (d.kind == "stones") "e/hit_spark" else "e/glow_spark", if (d.kind == "stones") 48 else 32, if (d.kind == "stones") 2 else 0, if (d.kind == "stones") 3 else (if (d.kind == "bless") 4 else 3))
+            row(iconView(ic, d.item?.let { gradeOf(it).color } ?: 0), false, null, null, {
+                if (d.sold || Game.gold < d.price) return@row
+                Game.gold -= d.price; World.goldShown = Game.gold; d.sold = true
+                when (d.kind) {
+                    "gear" -> { val it = d.item!!; Game.pickUp(it); World.toast("g/" + it.def.ic, "[" + gradeOf(it).g + "] " + it.def.nm + (if (Game.isEquipped(it)) " 장착!" else " 가방에"), gradeOf(it).color) }
+                    "stones" -> Game.stones += d.amount
+                    "bless" -> Game.bless += d.amount
+                    else -> Game.protect += d.amount
+                }
+                Game.save()
+            }) { t1, t2, _, b ->
+                if (d.item != null) { val g = gradeOf(d.item); t1.text = "[" + g.g + "] " + d.item.def.nm + " · " + d.item.def.slotKo; t1.setTextColor(g.color); t2.text = d.item.line() }
+                else { t1.text = when (d.kind) { "stones" -> "강화석 " + d.amount + "개 묶음"; "bless" -> "축복 주문서 " + d.amount + "장"; else -> "보호 주문서 " + d.amount + "장" }; t2.text = "떠돌이 상인 특가" }
+                if (d.sold) setBtn(b, "팔림", false, true) else setBtn(b, Game.fmt(d.price), Game.gold >= d.price)
+            }
+        }
+    }
+
+    private fun openBox(n: Int, premium: Boolean) {
+        val got = Game.openBox(n, premium)
+        for (it in got) Game.pickUp(it)
+        val best = got.maxByOrNull { it.def.g }!!
+        World.banner("상자 열기! 최고 [" + gradeOf(best).g + "] " + best.def.nm, gradeOf(best).color)
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(14f), dpi(8f), dpi(14f), 0) }
+        var line: LinearLayout? = null
+        got.sortedByDescending { it.def.g }.forEachIndexed { i, it ->
+            if (i % 5 == 0) { line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }; box.addView(line) }
+            line!!.addView(iconView(gearIcon(it), gradeOf(it).color), LinearLayout.LayoutParams(dpi(50f), dpi(50f)).apply { setMargins(dpi(3f), dpi(3f), dpi(3f), dpi(3f)) })
+        }
+        val tx = TextView(this).apply { setTextColor(Color.WHITE); textSize = 14f; typeface = Sprites.font; setPadding(0, dpi(10f), 0, 0)
+            text = got.sortedByDescending { it.def.g }.take(5).joinToString("\n") { "[" + gradeOf(it).g + "] " + it.def.nm + (if (Game.isEquipped(it)) "  장착!" else "") } + (if (got.size > 5) "\n…" else "") }
+        box.addView(tx)
+        AlertDialog.Builder(this).setTitle(if (n > 1) "장비 상자 " + n + "개" else "장비 상자").setView(box).setPositiveButton("좋아요", null).show()
+        Game.invVer++; Game.save()
     }
 
     private fun refresh() { rows.forEach { it() } }

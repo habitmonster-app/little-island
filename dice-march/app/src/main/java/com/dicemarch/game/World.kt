@@ -28,6 +28,8 @@ object World {
     class Shot(var x: Float, var y: Float, val m: Mon, val h: Data.Hero) { val tr = ArrayList<FloatArray>() }
     class Actor { var st = "walk"; var t = 0f; var cd = .5f; var hitDone = false; var skT = 2f }
     class Toast(val icon: String?, val txt: String, val col: Int) { var t = 0f }
+    class Loot(val item: Item, val wx: Float) { var t = 0f; var fly = -1f; var x = 0f; var y = 0f }
+    private val loots = ArrayList<Loot>()
 
     // 화면 설정 (그리는 쪽이 매 프레임 알려 줌)
     var vw = 390f; var vh = 700f; var fieldH = 500f; var top = 0f; var wallpaper = false
@@ -145,7 +147,7 @@ object World {
         if (cry > 0) for (i in 0 until (if (m.kind == 'n') 1 else 3)) coins.add(Coin(sx, y - 25, (Random.nextFloat() - .5f) * 200, -200 - Random.nextFloat() * 100, .1f, cry / (if (m.kind == 'n') 1 else 3), 2))
         // 장비
         val dropP = when (m.kind) { 'b' -> 1.0; 'e' -> .4 + (if (has("gob")) .15 else 0.0); else -> .03 }
-        if (Random.nextDouble() < dropP) later(.5f) { drop() }
+        if (Random.nextDouble() < dropP) { dropX = m.wx; later(.4f) { drop() } }
         // 특성
         bump("kills", 1.0)
         if (m.kind == 'e') bump("elite", 1.0)
@@ -169,12 +171,26 @@ object World {
         Game.save()
     }
 
-    private fun drop() {
-        val it = Game.rollDrop()
-        val sold = Game.pickUp(it)
+    /** 몬스터가 장비를 떨어뜨림: 땅에 빛기둥과 함께 놓이고, 파티가 지나가면 주워요 */
+    private var dropX = 0f
+    private fun drop() { loots.add(Loot(Game.rollDrop(), dropX + Random.nextFloat() * 30 - 15)) }
+    private fun collect(l: Loot) {
+        val it = l.item
+        val got = Game.pickUp(it)
         bump("gear", 1.0)
         val g = Data.grades[it.def.g]
-        toast("g/" + it.def.ic, "[" + g.g + "] " + it.def.nm + (if (Game.equip.any { e -> e === it }) " 장착!" else " 가방에") + (if (sold > 0) " · 판매 +" + Game.fmt(sold) else ""), g.color)
+        toast("g/" + it.def.ic, "[" + g.g + "] " + it.def.nm + (if (Game.isEquipped(it)) " 장착!" else " 가방에") + (if (got > 0) " · 분해 강화석 +" + got.toInt() else ""), g.color)
+        if (it.def.g >= 4) { banner(g.g + " 등급 획득! " + it.def.nm, g.color); shake = .3f; boom(4, hx(), lane() - 40, 1.6f) }
+    }
+    /** 강화 결과 연출 (앱 화면에서 부름) */
+    fun enhFx(r: Int, it: Item) {
+        val g = Data.grades[it.def.g]
+        when (r) {
+            0 -> { banner("+" + it.enh + " 강화 성공! " + it.def.nm, if (it.enh >= 7) 0xFFFF7AD9.toInt() else 0xFF7EE08A.toInt()); boom(4, hx(), lane() - 40, 1.2f + it.enh * .08f); if (it.enh >= 7) { shake = .35f; boom(2, hx(), lane() - 40, 1.8f) } }
+            1 -> { banner("강화 실패… +" + it.enh, 0xFFFF7A6E.toInt()); shake = .2f }
+            2 -> { banner("보호 주문서가 지켜줬어요 (+" + it.enh + ")", 0xFF8FC4FF.toInt()) }
+        }
+        toast("g/" + it.def.ic, it.def.nm + " +" + it.enh + (if (r == 0) " 성공" else " 실패"), if (r == 0) g.color else 0xFFFF7A6E.toInt())
     }
 
     private fun slotOf(id: String) = max(0, Game.party.indexOf(id))
@@ -370,6 +386,18 @@ object World {
         fx.removeAll { it.t += dt; it.t * it.fps >= it.fr }
         nums.removeAll { it.t += dt; it.t >= .9f }
         toasts.removeAll { it.t += dt; it.t >= 3.2f }
+        val li = loots.iterator()
+        while (li.hasNext()) {
+            val l = li.next(); l.t += dt
+            if (l.fly < 0) {
+                if (l.wx - cam <= hx + 20 || l.t > 9) { l.fly = 0f; l.x = l.wx - cam; l.y = ln - 14 }
+            } else {
+                l.fly += dt
+                val tx = vw - 34; val ty = top + 60
+                l.x += (tx - l.x) * min(1f, dt * 6); l.y += (ty - l.y) * min(1f, dt * 6) - (if (l.fly < .25f) 160 * dt else 0f)
+                if (l.fly > .7f) { collect(l); li.remove() }
+            }
+        }
         val ci2 = coins.iterator()
         while (ci2.hasNext()) {
             val c = ci2.next(); c.t += dt
@@ -450,6 +478,21 @@ object World {
         if (has("peng") && !dead) for (i in 0 until min(5, Game.hl / 10)) {
             val pw = Sprites["h/pengpet_walk"]; sheet(c, pw, ((tod * 10).toInt() + i) % frames(pw), 2, hx - 128 - i * 24, ln + 46, 1.1f)
         }
+        for (l in loots) {
+            val g = Data.grades[l.item.def.g]
+            val x = if (l.fly < 0) l.wx - cam else l.x
+            val y = if (l.fly < 0) ln - 10 - abs(sin(l.t * 4)) * 8 else l.y
+            if (l.fly < 0) {
+                val bh = 60f + l.item.def.g * 22
+                fill.shader = LinearGradient(0f, ln - bh, 0f, ln, (g.color and 0x00FFFFFF), (g.color and 0x00FFFFFF) or 0xAA000000.toInt(), Shader.TileMode.CLAMP)
+                c.drawRect(x - 9 - l.item.def.g, ln - bh, x + 9 + l.item.def.g, ln, fill); fill.shader = null
+                addP.alpha = ((.5f + .3f * sin(tod * 6)) * 255).toInt(); cellAt(c, gs, 32, 0, 4, x, ln - 4, 40f + l.item.def.g * 6, addP); addP.alpha = 255
+            }
+            Sprites["g/" + l.item.def.ic]?.let { b -> dR.set(x - 15, y - 30, x + 15, y); c.drawBitmap(b, null, dR, smooth) }
+        }
+        // 장비 강화 합계 오라 (+12 파랑, +24 보라, +40 금빛)
+        val es = Game.equip.sumOf { it?.enh ?: 0 }
+        if (es >= 12 && !dead) { val row = if (es >= 40) 4 else if (es >= 24) 2 else 3; addP.alpha = ((.45f + .2f * sin(tod * 3)) * 255).toInt(); cellAt(c, gs, 32, 0, row, hx, ln - 8, 120f, addP); addP.alpha = 255 }
         data class E(val y: Float, val f: () -> Unit)
         val ents = ArrayList<E>()
         for (i in 0 until min(3, Game.party.size)) { val id = Game.party[i]; val yy = slotY(i); ents.add(E(yy) { drawHero(c, i, id, slotX(i), yy) }) }
@@ -540,6 +583,7 @@ object World {
         if (m.kind == 'e') outlined(c, m.nm, x, y - d * .92f, 13f, 0xFFFFD76A.toInt(), Paint.Align.CENTER, 3f)
     }
 
+    private fun mmss(ms: Long): String { val s = ms / 1000; return (s / 60).toString() + ":" + String.format("%02d", s % 60) }
     private fun drawHud(c: Canvas) {
         val t0 = top
         val z = zone(); val lap = Game.zone / ZONES.size
@@ -547,6 +591,10 @@ object World {
         outlined(c, "Lv " + Game.hl + " · 영웅 레벨", vw - 14, t0 + 24, 14f, 0xFFBFE6FF.toInt(), Paint.Align.RIGHT, 3f)
         fill.color = 0x88000000.toInt(); c.drawRect(vw - 106, t0 + 30, vw - 14, t0 + 35, fill)
         fill.color = 0xFF6FD3FF.toInt(); c.drawRect(vw - 106, t0 + 30, vw - 106 + 92 * min(1.0, Game.xp / Game.xpNeed()).toFloat(), t0 + 35, fill)
+        val now = System.currentTimeMillis(); val bf = ArrayList<String>()
+        if (Game.goldBuff > now) bf.add("골드x2 " + mmss(Game.goldBuff - now))
+        if (Game.atkBuff > now) bf.add("힘x2 " + mmss(Game.atkBuff - now))
+        if (bf.isNotEmpty()) outlined(c, bf.joinToString("  "), vw - 14, t0 + 52, 12f, 0xFFFFB36B.toInt(), Paint.Align.RIGHT, 3f)
         val g = Game.fmt(goldShown)
         txt.typeface = Sprites.font; txt.textSize = 40f
         val tw = txt.measureText(g); val cx = vw / 2 + 19
