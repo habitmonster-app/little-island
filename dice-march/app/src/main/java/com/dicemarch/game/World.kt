@@ -313,8 +313,10 @@ object World {
             val s = if (t < .25f) 1.6f - .6f * (t / .25f) else 1f
             val ty = y0 - DS * .5f - 44
             val tc = if (r.kind == 4) Color.HSVToColor(floatArrayOf((tod * 360) % 360, .55f, 1f)) else r.comboCol
-            c.save(); c.scale(s, s, vw / 2, ty - 10)
-            outlined(c, (if (r.kind == 4) "잭팟! " else "") + r.combo, vw / 2, ty, if (r.kind >= 3) 34f else 28f, tc, Paint.Align.CENTER, 6f, Sprites.title)
+            val title = (if (r.kind == 4) "잭팟! " else "") + r.combo; val tsz = if (r.kind >= 3) 34f else 28f
+            txt.typeface = Sprites.title; txt.textSize = tsz; val fit = min(1f, (vw - 28) / max(1f, txt.measureText(title) + 12))
+            c.save(); c.scale(s * fit, s * fit, vw / 2, ty - 10)
+            outlined(c, title, vw / 2, ty, tsz, tc, Paint.Align.CENTER, 6f, Sprites.title)
             c.restore()
             val sub = (if (r.streak >= 2) r.streak.toString() + "연속 트리플! · " else "") + (if (r.buffTxt.isNotEmpty()) "다음 보스까지 " + r.buffTxt else "진화 주사위") + " · 결정 +" + r.cry.toInt()
             outlined(c, sub, vw / 2, ty + 20, 13f, if (r.mul > 1) 0xFFFFE9A0.toInt() else 0xFFE8E2FF.toInt(), Paint.Align.CENTER, 3f)
