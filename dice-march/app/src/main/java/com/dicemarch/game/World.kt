@@ -802,7 +802,7 @@ object World {
 
     private fun mmss(ms: Long): String { val s = ms / 1000; return (s / 60).toString() + ":" + String.format("%02d", s % 60) }
     private fun drawHudWp(c: Canvas) {
-        val gy = (lane() - 6 - (bg("trees")?.height ?: 30) * 2f) * Z + 44; val z = zone()  // 나무 줄 바로 위 하늘에
+        val gy = (lane() - 6 - (bg("trees")?.height ?: 30) * 2f) * Z - 14; val z = zone()  // 나무 줄 위 하늘에 (머리 위 이름과 안 겹치게)
         outlined(c, (Game.zone + 1).toString() + "구역 " + z.nm + " · 전투 " + (Game.step + 1) + "/10", 14f, gy - 64, 12f, 0xFFFFF3DC.toInt(), Paint.Align.LEFT, 3f)
         goldX = 22f; goldY = gy - 48
         cellAt(c, Sprites["e/coin_spin"], 32, ((tod * 16).toInt()) % 8, 0, goldX, goldY - 4, 16f, pix)
