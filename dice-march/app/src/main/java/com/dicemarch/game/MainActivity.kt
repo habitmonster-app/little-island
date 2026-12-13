@@ -10,6 +10,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
@@ -33,11 +34,11 @@ class MainActivity : Activity() {
     private lateinit var scroll: ScrollView
     private val rows = ArrayList<() -> Unit>()
     private val mulBtns = ArrayList<Button>()
-    private val tabBtns = ArrayList<Pair<LinearLayout, TextView>>()
+    private val tabBtns = ArrayList<Pair<LinearLayout, TextView>>(); private val tabDots = HashMap<Int, View>()
     private var builtInv = -1; private var builtHero = -1; private var builtShop = -1
     private val tick = object : Runnable { override fun run() {
         if ((tab == 2 && builtInv != Game.invVer) || (tab == 1 && builtHero != Game.heroVer) || (tab == 3 && builtShop != Game.shopVer) || (tab == 4 && builtDice != Dice.ver) || (tab == 5 && builtTree != Tree.ver)) buildList()
-        refresh(); ui.postDelayed(this, 250)
+        refresh(); updDots(); ui.postDelayed(this, 250)
     } }
 
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics)
@@ -68,10 +69,10 @@ class MainActivity : Activity() {
         if (intent?.getStringExtra("wp") == "1") { setContentView(GameView(this, true)); return }
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xFF0B0B12.toInt()) }
         root.addView(GameView(this), LinearLayout.LayoutParams(-1, 0, 60f))
-        val pan = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFF1D1B30.toInt(), 0xFF12121D.toInt())) }
-        root.addView(View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0x00FFC94A, 0xCCFFC94A.toInt(), 0x00FFC94A)) }, LinearLayout.LayoutParams(-1, dpi(2f)))
+        val pan = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = android.graphics.drawable.LayerDrawable(arrayOf(tile(R.drawable.pix_wood), nine(R.drawable.pix_stone))); setPadding(dpi(7f), dpi(2f), dpi(7f), dpi(7f)) }
+        root.addView(View(this).apply { background = tile(R.drawable.pix_beam) }, LinearLayout.LayoutParams(-1, dpi(4f)))
         root.addView(pan, LinearLayout.LayoutParams(-1, 0, 40f))
-        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(6f), dpi(6f), dpi(6f), dpi(5f)); setBackgroundColor(0xFF0E0D18.toInt()) }
+        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(4f), dpi(6f), dpi(4f), dpi(6f)); background = tile(R.drawable.pix_beam) }
         val leader = Data.heroById[Game.party.firstOrNull() ?: "bolt"]
         val tabIcons = mapOf(0 to crop("e/hit_spark", 48, 2, 4), 4 to Sprites["d/gold"]?.let { BitmapDrawable(resources, it) }, 5 to Sprites["d/purple_3"]?.let { BitmapDrawable(resources, it) },
             1 to leader?.let { heroIcon(it) }, 2 to (Game.equip.firstOrNull { it != null } ?: Game.bag.firstOrNull())?.let { gearIcon(it) }, 3 to crop("e/coin_spin", 32, 0, 0))
@@ -82,7 +83,11 @@ class MainActivity : Activity() {
             t.addView(lt, LinearLayout.LayoutParams(-2, -2))
             t.tag = i
             t.setOnClickListener { tab = i; paintTabs(); buildList(); scroll.scrollTo(0, 0) }
-            tabBtns.add(Pair(t, lt)); bar.addView(t, LinearLayout.LayoutParams(0, dpi(50f), 1f).apply { rightMargin = dpi(3f) })
+            val fr = FrameLayout(this); fr.addView(t, FrameLayout.LayoutParams(-1, -1))
+            val dot = View(this).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xFFFF3B30.toInt()); setStroke(dpi(1.5f), 0xFF3A0A06.toInt()) }; visibility = View.GONE }
+            fr.addView(dot, FrameLayout.LayoutParams(dpi(11f), dpi(11f), Gravity.TOP or Gravity.END).apply { topMargin = dpi(1f); rightMargin = dpi(1f) })
+            tabDots[i] = dot
+            tabBtns.add(Pair(t, lt)); bar.addView(fr, LinearLayout.LayoutParams(0, dpi(52f), 1f).apply { rightMargin = dpi(3f) })
         }
         pan.addView(bar)
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(10f), 0, dpi(10f), dpi(12f)) }
@@ -98,20 +103,41 @@ class MainActivity : Activity() {
         background = round(bg, 10f); setPadding(dpi(6f), 0, dpi(6f), 0); minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0
         stateListAnimator = null; setLineSpacing(0f, .92f)
     }
+    private var dotT = 0
+    private fun updDots() {
+        if (dotT++ % 4 != 0) return
+        val g = Tree.goal()
+        val d = mapOf(
+            0 to (g.cur >= g.need || (0..3).any { !Game.maxed(it) && Game.gold >= Game.cost(it, Game.lv[it]) }),
+            5 to Tree.NODES.any { Tree.open(it) && Tree.L(it.k) < it.max && Tree.has(it.c) >= Tree.cost(it) },
+            1 to Data.heroes.any { h -> if (!Game.owned.contains(h.id)) Game.gold >= Game.recruitCost(h) else if (Game.pr(h.id) < 5) Game.crystals >= Game.promoCost(h) else false },
+            3 to (System.currentTimeMillis() >= Game.freeRefresh))
+        for ((k, v) in tabDots) v.visibility = if (d[k] == true && k != tab) View.VISIBLE else View.GONE
+    }
     private fun paintTabs() {
         tabBtns.forEach { (v, lt) -> val on = v.tag == tab
-            v.background = if (on) GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFFFFE08A.toInt(), 0xFFE9A43A.toInt())).apply { cornerRadius = dp(12f) } else round(0xFF1C1B2C.toInt(), 12f)
-            lt.setTextColor(if (on) 0xFF3A2400.toInt() else 0xFFB9B4CC.toInt()); v.alpha = 1f }
+            v.background = if (on) pill(0xFFE9B04A.toInt()) else pill(0xFF7A4E2B.toInt())
+            lt.setTextColor(if (on) 0xFF3A2400.toInt() else 0xFFF1DFC0.toInt()); v.alpha = 1f }
     }
-    private fun paintMul() { for (b in mulBtns) { val on = b.tag == mul; b.background = if (on) pill(0xFFE9A43A.toInt(), 10f) else round(0xFF242338.toInt(), 10f); b.setTextColor(if (on) 0xFF2A1800.toInt() else 0xFFCFCBE0.toInt()) } }
+    private fun paintMul() { for (b in mulBtns) { val on = b.tag == mul; b.background = if (on) pill(0xFFE9B04A.toInt()) else pill(0xFF7A4E2B.toInt()); b.setTextColor(if (on) 0xFF2A1800.toInt() else 0xFFCFCBE0.toInt()) } }
     /** 입체 버튼: 아래쪽 진한 턱 + 위가 밝은 그라데이션 */
     private fun lighten(c: Int, k: Float) = Color.rgb(min(255, (Color.red(c) + (255 - Color.red(c)) * k).toInt()), min(255, (Color.green(c) + (255 - Color.green(c)) * k).toInt()), min(255, (Color.blue(c) + (255 - Color.blue(c)) * k).toInt()))
     private fun darken(c: Int, k: Float) = Color.rgb((Color.red(c) * k).toInt(), (Color.green(c) * k).toInt(), (Color.blue(c) * k).toInt())
-    private fun pill(col: Int, r: Float = 12f): android.graphics.drawable.Drawable {
-        val base = GradientDrawable().apply { setColor(darken(col, .55f)); cornerRadius = dp(r) }
-        val top = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(lighten(col, .28f), col)).apply { cornerRadius = dp(r); setStroke(dpi(1f), lighten(col, .45f)) }
-        return android.graphics.drawable.LayerDrawable(arrayOf(base, top)).apply { setLayerInset(1, 0, 0, 0, dpi(3f)) }
+    /** 픽셀 입체 버튼: 검은 테두리, 위 밝은 줄, 아래 진한 턱 (네모 모서리) */
+    private fun pill(col: Int, r: Float = 0f): android.graphics.drawable.Drawable {
+        val p = 3
+        val layers = arrayOf<android.graphics.drawable.Drawable>(
+            ColorDrawable(0xFF140B05.toInt()), ColorDrawable(darken(col, .6f)), ColorDrawable(col), ColorDrawable(lighten(col, .35f)), ColorDrawable(lighten(col, .18f)))
+        return android.graphics.drawable.LayerDrawable(layers).apply {
+            setLayerInset(1, p, p, p, p)
+            setLayerInset(2, p, p, p, p * 2)
+            setLayerInset(3, p, p, p, 0); setLayerGravity(3, Gravity.TOP or Gravity.FILL_HORIZONTAL); setLayerHeight(3, p)
+            setLayerInset(4, p, p * 2, 0, p * 2); setLayerGravity(4, Gravity.LEFT or Gravity.FILL_VERTICAL); setLayerWidth(4, p)
+        }
     }
+    private fun nine(id: Int) = resources.getDrawable(id, null).mutate().apply { isFilterBitmap = false }
+    private fun tile(id: Int) = BitmapDrawable(resources, android.graphics.BitmapFactory.decodeResource(resources, id, android.graphics.BitmapFactory.Options().apply { inScaled = false })).apply { setTileModeXY(android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT); isFilterBitmap = false }
+    private fun slotBg(edge: Int): android.graphics.drawable.Drawable = if (edge == 0) nine(R.drawable.pix_slot) else android.graphics.drawable.LayerDrawable(arrayOf(nine(R.drawable.pix_slot), GradientDrawable().apply { setColor(0); setStroke(dpi(2f), edge) }))
 
     private fun crop(name: String, cell: Int, f: Int, row: Int): BitmapDrawable? {
         val bm = Sprites[name] ?: return null
@@ -120,7 +146,7 @@ class MainActivity : Activity() {
     }
     private fun iconView(d: android.graphics.drawable.Drawable?, edge: Int = 0) = ImageView(this).apply {
         setImageDrawable(d); scaleType = ImageView.ScaleType.FIT_CENTER
-        background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFF151422.toInt(), 0xFF0B0A14.toInt())).apply { cornerRadius = dp(11f); setStroke(dpi(if (edge != 0) 2f else 1f), if (edge != 0) edge else 0xFF3A3856.toInt()) }
+        background = slotBg(edge)
         val p = dpi(3f); setPadding(p, p, p, p)
     }
     private fun tv(size: Float, col: Int) = TextView(this).apply { setTextColor(col); textSize = size; typeface = Sprites.font; maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
@@ -128,11 +154,13 @@ class MainActivity : Activity() {
     /** 한 줄: 아이콘, 두 줄 글, 버튼 1~2개 */
     private fun row(ic: ImageView, two: Boolean, onText: (() -> Unit)?, onA: (() -> Unit)?, onB: () -> Unit, update: (TextView, TextView, Button?, Button) -> Unit) {
         val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(8f), dpi(7f), dpi(8f), dpi(7f))
-            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFF26243C.toInt(), 0xFF1B1A2B.toInt())).apply { cornerRadius = dp(14f); setStroke(dpi(1f), 0xFF34324F.toInt()) } }
+            background = nine(R.drawable.pix_card) }
+        r.setPadding(dpi(8f), dpi(7f), dpi(8f), dpi(7f))
         lastCard = r
         r.addView(ic, LinearLayout.LayoutParams(dpi(44f), dpi(44f)))
         val tx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(9f), 0, dpi(6f), 0) }
-        val t1 = tv(15f, 0xFFF4EFE2.toInt()); val t2 = tv(12.5f, 0xFFA8A3B8.toInt())
+        val t1 = tv(15f, 0xFFFFF3DC.toInt()); val t2 = tv(12.5f, 0xFFD6BE98.toInt())
+        t1.setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt())
         tx.addView(t1); tx.addView(t2)
         if (onText != null) tx.setOnClickListener { onText() }
         r.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
@@ -148,7 +176,7 @@ class MainActivity : Activity() {
     private fun header(t: String, btnLabel: String?, on: (() -> Unit)?) {
         val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(2f), dpi(10f), dpi(2f), dpi(4f)) }
         r.addView(View(this).apply { background = round(0xFFFFC94A.toInt(), 2f) }, LinearLayout.LayoutParams(dpi(4f), dpi(16f)).apply { rightMargin = dpi(7f) })
-        val t1 = tv(14f, 0xFFFFD76A.toInt()); t1.text = t
+        val t1 = tv(14f, 0xFFFFD76A.toInt()); t1.text = t; t1.setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt())
         r.addView(t1, LinearLayout.LayoutParams(0, -2, 1f))
         if (btnLabel != null) { val b = btn(btnLabel, 0xFF6B2B2B.toInt(), Color.WHITE, 13f); b.setOnClickListener { on?.invoke(); refresh() }; r.addView(b, LinearLayout.LayoutParams(-2, dpi(34f))) }
         list.addView(r)
@@ -156,8 +184,8 @@ class MainActivity : Activity() {
 
     private fun setBtn(b: Button, label: String, enabled: Boolean, done: Boolean = false, col: Int = 0xFF3D8C4A.toInt()) {
         b.text = label; b.isEnabled = enabled && !done
-        b.background = if (done) round(0xFF221F33.toInt(), 12f, 0xFF6B5A2A.toInt()) else if (enabled) pill(col) else round(0xFF2A2940.toInt(), 12f)
-        b.setTextColor(if (done) 0xFFFFD76A.toInt() else if (enabled) Color.WHITE else 0xFF7F7B94.toInt())
+        b.background = if (done) nine(R.drawable.pix_slot) else if (enabled) pill(col) else pill(0xFF5A4A3C.toInt())
+        b.setTextColor(if (done) 0xFFFFD76A.toInt() else if (enabled) Color.WHITE else 0xFFB3A390.toInt())
         val nl = label.indexOf('\n')
         if (nl > 0) b.text = android.text.SpannableString(label).apply { setSpan(android.text.style.RelativeSizeSpan(.78f), nl, label.length, 0); setSpan(android.text.style.ForegroundColorSpan(if (enabled && !done) 0xD9FFFFFF.toInt() else 0xFF8D89A0.toInt()), nl, label.length, 0) }
         if (enabled && !done) b.setShadowLayer(2f, 0f, 1.5f, 0x88000000.toInt()) else b.setShadowLayer(0f, 0f, 0f, 0)
@@ -178,8 +206,7 @@ class MainActivity : Activity() {
             t2.text = "진행 " + Game.fmt(min(g.cur, g.need)) + "/" + Game.fmt(g.need) + " · 결정 " + g.cry.toInt() + " + " + Tree.BR.first { it.c == g.essC }.nm + " 정수 " + g.ess.toInt()
             t1.setTextColor(if (done) 0xFFFFD76A.toInt() else 0xFFF4EFE2.toInt())
             setBtn(b, if (done) "받기!" else Math.round(100 * min(1.0, g.cur / g.need)).toString() + "%", done, col = 0xFFD9962B.toInt())
-            lastGoal?.background = if (done) GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFF4A3A16.toInt(), 0xFF2A2214.toInt())).apply { cornerRadius = dp(14f); setStroke(dpi(2f), 0xFFFFC94A.toInt()) }
-                else GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFF2A2640.toInt(), 0xFF1D1B2E.toInt())).apply { cornerRadius = dp(14f); setStroke(dpi(1f), 0xFF5A4A2A.toInt()) }
+            lastGoal?.let { gv -> val want = if (done) 1 else 0; if (gv.tag != want) { gv.tag = want; gv.background = nine(if (done) R.drawable.pix_card_gold else R.drawable.pix_card); gv.setPadding(dpi(8f), dpi(7f), dpi(8f), dpi(7f)) } }
         }
         lastGoal = lastCard
         val seg = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(4f), dpi(8f), 0, dpi(1f)) }
@@ -274,7 +301,7 @@ class MainActivity : Activity() {
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         for ((i, b) in Tree.BR.withIndex()) {
             val on = i == treeBr
-            val c = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(0, dpi(4f), 0, dpi(3f)); background = round(if (on) 0xFF2E2A44.toInt() else 0xFF0D0D17.toInt(), 9f, if (on) b.col else 0) }
+            val c = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(0, dpi(4f), 0, dpi(3f)); background = if (on) pill(0xFFE9B04A.toInt()) else slotBg(0) }
             c.addView(ImageView(this).apply { setImageDrawable(dieIcon(b.c, 1)) }, LinearLayout.LayoutParams(dpi(30f), dpi(30f)))
             val t = tv(11f, b.col); t.gravity = Gravity.CENTER; t.text = b.nm + "\n" + Game.fmt(Tree.has(b.c)); t.maxLines = 2
             c.addView(t, LinearLayout.LayoutParams(-1, -2))
@@ -283,7 +310,7 @@ class MainActivity : Activity() {
         }
         list.addView(bar, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(2f); bottomMargin = dpi(4f) })
         val br = Tree.BR[treeBr]
-        val sub = tv(12f, 0xFFA8A3B8.toInt()); sub.maxLines = 3; sub.ellipsize = null
+        val sub = tv(12f, 0xFFD6BE98.toInt()); sub.maxLines = 3; sub.ellipsize = null
         sub.text = br.nm + " 갈래 (" + br.sub + ") · 정수 " + Game.fmt(Tree.has(br.c)) + "개\n앞 칸이 Lv3이 되면 다음 칸이 열려요"
         list.addView(sub)
         for (n in Tree.NODES.filter { it.c == br.c }) {
@@ -306,13 +333,13 @@ class MainActivity : Activity() {
     private var builtDice = -1
     private fun buildDice() {
         header("진화 주사위 · 보스를 잡을 때마다 파티가 함께 굴려요", null, null)
-        val info = tv(12f, 0xFFA8A3B8.toInt()); info.maxLines = 6; info.ellipsize = null
+        val info = tv(12f, 0xFFD6BE98.toInt()); info.maxLines = 6; info.ellipsize = null
         info.text = "나온 면이 +1 진화해요 (끝이 없어요)\n족보: 같은 색 3개 트리플 모두 +3 · 같은 색 2개 페어 +2 · ★황금은 어느 색으로도 쳐 줘요\n★황금 " + Dice.AWAKE_NEED + "개면 각성! 면을 누르면 고정하거나 바꿀 수 있어요"
         list.addView(info, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dpi(4f) })
         val ids = Game.party + Game.owned.filter { !Game.inParty(it) }
         for (id in ids) {
             val h = Data.heroById[id] ?: continue
-            val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(8f), dpi(7f), dpi(8f), dpi(8f)); background = round(if (Game.inParty(id)) 0xFF22223A.toInt() else 0xFF1B1B2B.toInt(), 12f, if (Dice.awOf(id) > 0) 0xFFFFD76A.toInt() else 0) }
+            val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(8f), dpi(7f), dpi(8f), dpi(8f)); background = nine(if (Dice.awOf(id) > 0) R.drawable.pix_card_gold else R.drawable.pix_card) }
             val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             top.addView(iconView(heroIcon(h)), LinearLayout.LayoutParams(dpi(34f), dpi(34f)))
             val t = tv(14f, 0xFFF4EFE2.toInt()); val star = Dice.lvOf(id, "star")
@@ -326,7 +353,7 @@ class MainActivity : Activity() {
             for (i in 0 until 6) {
                 val f = Dice.FACES[fs[i]]!!; val locked = Dice.lock[id] == i
                 val c = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(0, dpi(3f), 0, dpi(2f)) }
-                c.background = round(0xFF0D0D17.toInt(), 8f, if (locked) 0xFFFFC94A.toInt() else (f.col and 0x00FFFFFF) or 0x55000000)
+                c.background = slotBg(if (locked) 0xFFFFC94A.toInt() else 0)
                 val im = ImageView(this).apply { setImageDrawable(Sprites[Dice.img(fs[i], i)]?.let { BitmapDrawable(resources, it) }); scaleType = ImageView.ScaleType.FIT_CENTER }
                 c.addView(im, LinearLayout.LayoutParams(dpi(38f), dpi(38f)))
                 val lt = tv(11f, f.col); lt.gravity = Gravity.CENTER; lt.text = (if (locked) "고정 " else "") + f.nm + " +" + Dice.lvOf(id, fs[i])
