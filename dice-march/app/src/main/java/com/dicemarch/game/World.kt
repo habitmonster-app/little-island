@@ -695,7 +695,7 @@ object World {
             val a = if (p < .12f) p / .12f else if (p > .8f) (1 - p) / .2f else 1f
             val s = if (p < .12f) 1.6f - .6f * (p / .12f) else 1f
             val by = if (wallpaper) lane() * Z - 112 else top + 154f
-            fill.color = ((a * 200).toInt() shl 24); c.drawRect(0f, by - 26, vw, by + 16, fill)
+            fill.color = ((a * (if (wallpaper) 80 else 200)).toInt() shl 24); c.drawRect(0f, by - 26, vw, by + 16, fill)
             c.save(); c.scale(s, s, vw / 2, by - 5)
             outlined(c, bannerTxt, vw / 2, by + 4, 24f, (bannerCol and 0x00FFFFFF) or ((a * 255).toInt() shl 24))
             c.restore()
@@ -742,16 +742,18 @@ object World {
         bg("trees")?.let { tileX(c, it, .45f, gTop - it.height * 2f + 6) }
         val gr = bg("ground") ?: return
         tileX(c, gr, 1f, gTop)
-        // 더 깊은 땅: 아래쪽 지층을 되풀이하고 점점 어둡게
-        val gh = gr.height * 2f; var y = gTop + gh
-        sR2.set(0, 24, gr.width, gr.height)
-        val w = gr.width * 2f
-        while (y < wh) {
-            var x = -(cam % w) - w
-            while (x < ww + w) { dR.set(floor(x), y, floor(x) + w + 1, y + (gr.height - 24) * 2f); c.drawBitmap(gr, sR2, dR, bgP); x += w }
-            y += (gr.height - 24) * 2f
+        // 더 깊은 땅: 줄무늬 없는 흙 + 드문 돌멩이, 아래로 갈수록 어둡게
+        val gh = gr.height * 2f; val dp = bg("deep")
+        if (dp != null) {
+            val w = dp.width * 2f; val h = dp.height * 2f; var y = gTop + gh - 8
+            while (y < wh) {
+                var x = -(cam % w) - w
+                while (x < ww + w) { dR.set(floor(x), y, floor(x) + w + 1, y + h + 1); c.drawBitmap(dp, null, dR, bgP); x += w }
+                y += h
+            }
+            tileX(c, gr, 1f, gTop)
         }
-        fill.shader = LinearGradient(0f, gTop + 40, 0f, wh, 0x00000000, 0xE6000000.toInt(), Shader.TileMode.CLAMP); c.drawRect(0f, gTop + 40, ww, wh + 10, fill); fill.shader = null
+        fill.shader = LinearGradient(0f, gTop + 70, 0f, gTop + 70 + (wh - gTop) * .7f, 0x00000000, 0xF2000000.toInt(), Shader.TileMode.CLAMP); c.drawRect(0f, gTop + 40, ww, wh + 10, fill); fill.shader = null
     }
     private fun drawBlades(c: Canvas) { bg("blades")?.let { tileX(c, it, 1f, lane() - 6 - it.height * 2f + 2) } }
 
@@ -765,15 +767,17 @@ object World {
         val fps = when (a) { "attack" -> 22f; "walk" -> 16f; else -> 6f }
         val img = hs(id, a)
         sheet(c, img, if (a == "attack") (s.t * fps).toInt() else (s.t * fps).toInt() % frames(img), 2, x, y, sc)
-        if (i == 0) {
-            val w = 54f; val hp = max(0.0, heroHp / Game.maxHp()).toFloat()
-            fill.color = 0xBB000000.toInt(); c.drawRect(x - w / 2 - 1, y + 4, x + w / 2 + 1, y + 10, fill)
-            fill.color = if (hp > .35f) 0xFF5FE07A.toInt() else 0xFFFF5A4E.toInt(); c.drawRect(x - w / 2, y + 5, x - w / 2 + w * hp, y + 9, fill)
-        }
+        // RPG 머리 위 표시: 레벨·이름 + 작은 체력바 (화면 크기 기준으로 일정하게)
         val h = H(id)
         val w = Dice.awOf(id)
         val awCol = intArrayOf(0xFF8FC4FF.toInt(), 0xFF7EE08A.toInt(), 0xFFC9A2FF.toInt(), 0xFFFF9A6E.toInt(), 0xFFFFE9A0.toInt())
-        if (!wallpaper) outlined(c, (if (w > 0) "◆" + w + " " else "") + (if (Game.tf.contains(id)) h.tf else h.nm), x, y + (if (i == 0) 30 else 20) + i * 14, 11f / Z * .62f, if (w > 0) awCol[(w - 1) % 5] else if (Game.tf.contains(id)) 0xFFFFD76A.toInt() else Color.WHITE, Paint.Align.CENTER, 3f)
+        val u = 1f / Z; val top = y - 78 - i * 4
+        val hp = max(0.0, heroHp / Game.maxHp()).toFloat(); val bw = 22 * u
+        fill.color = 0xCC000000.toInt(); c.drawRect(x - bw / 2 - u, top - u, x + bw / 2 + u, top + 3 * u, fill)
+        fill.color = if (hp > .35f) 0xFF5FE07A.toInt() else 0xFFFF5A4E.toInt(); c.drawRect(x - bw / 2, top, x - bw / 2 + bw * hp, top + 2 * u, fill)
+        val col = if (w > 0) awCol[(w - 1) % 5] else if (Game.tf.contains(id)) 0xFFFFD76A.toInt() else 0xFFFFE6B0.toInt()
+        val lvTxt = if (i == 0) "Lv" + Game.hl + " " else ""
+        outlined(c, lvTxt + (if (w > 0) "◆" + w + " " else "") + (if (Game.tf.contains(id)) h.tf else h.nm), x, top - 3 * u, 8.5f * u, col, Paint.Align.CENTER, 2.5f * u)
     }
 
     private fun drawMon(c: Canvas, m: Mon) {
@@ -789,16 +793,16 @@ object World {
         if (m.frz > 0) { addP.alpha = 110; cellAt(c, Sprites["e/glow_spark"], 32, 0, 3, x, y - d * .4f, d * .8f, addP); addP.alpha = 255 }
         if (m.psnT > 0) { addP.alpha = 90; cellAt(c, Sprites["e/glow_spark"], 32, 0, 1, x, y - d * .4f, d * .6f, addP); addP.alpha = 255 }
         if (m.kind != 'b' && m.hp < m.max) {
-            val bw = min(60f, d * .5f)
-            fill.color = 0xBB000000.toInt(); c.drawRect(x - bw / 2 - 1, y + 3, x + bw / 2 + 1, y + 9, fill)
-            fill.color = if (m.kind == 'e') 0xFFFFB340.toInt() else 0xFFFF5A4E.toInt(); c.drawRect(x - bw / 2, y + 4, x - bw / 2 + bw * (m.hp / m.max).toFloat(), y + 8, fill)
+            val u = 1f / Z; val bw = 18 * u; val ty = y - d * .78f
+            fill.color = 0xCC000000.toInt(); c.drawRect(x - bw / 2 - u, ty - u, x + bw / 2 + u, ty + 3 * u, fill)
+            fill.color = if (m.kind == 'e') 0xFFFFB340.toInt() else 0xFFFF5A4E.toInt(); c.drawRect(x - bw / 2, ty, x - bw / 2 + bw * (m.hp / m.max).toFloat(), ty + 2 * u, fill)
         }
-        if (m.kind == 'e' && !wallpaper) outlined(c, m.nm, x, y - d * .92f, 11f / Z * .62f, 0xFFFFD76A.toInt(), Paint.Align.CENTER, 3f)
+        if (m.kind == 'e') outlined(c, m.nm, x, y - d * .78f - 4 / Z, 8.5f / Z, 0xFFFFB36B.toInt(), Paint.Align.CENTER, 2.5f / Z)
     }
 
     private fun mmss(ms: Long): String { val s = ms / 1000; return (s / 60).toString() + ":" + String.format("%02d", s % 60) }
     private fun drawHudWp(c: Canvas) {
-        val gy = lane() * Z; val z = zone()
+        val gy = (lane() - 6 - (bg("trees")?.height ?: 30) * 2f) * Z + 44; val z = zone()  // 나무 줄 바로 위 하늘에
         outlined(c, (Game.zone + 1).toString() + "구역 " + z.nm + " · 전투 " + (Game.step + 1) + "/10", 14f, gy - 64, 12f, 0xFFFFF3DC.toInt(), Paint.Align.LEFT, 3f)
         goldX = 22f; goldY = gy - 48
         cellAt(c, Sprites["e/coin_spin"], 32, ((tod * 16).toInt()) % 8, 0, goldX, goldY - 4, 16f, pix)

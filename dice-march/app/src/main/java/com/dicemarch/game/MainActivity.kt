@@ -49,7 +49,7 @@ class MainActivity : Activity() {
         override fun onDraw(c: Canvas) {
             val s = width / 390f
             World.vw = 390f; World.vh = height / s; World.fieldH = height / s; World.top = if (wp) 34f else 0f; World.wallpaper = wp
-            World.Z = kotlin.math.max(2, Math.round(if (wp) .4f else .5f * 2 * s)) / (2 * s)  // 도트 1칸 = 화면 정수 픽셀
+            World.Z = kotlin.math.max(2, Math.round((if (wp) .4f else .5f) * 2 * s)) / (2 * s)  // 도트 1칸 = 화면 정수 픽셀
             World.tick(SystemClock.uptimeMillis())
             World.render(c, s)
             postInvalidateOnAnimation()
@@ -232,6 +232,7 @@ class MainActivity : Activity() {
     private fun heroIcon(h: Data.Hero) = crop("h/" + h.id + (if (Game.tf.contains(h.id)) "2" else "") + "_idle", 48, 0, 0)
 
     private fun buildHeroes() {
+        addDoll()
         header("출전 " + Game.party.size + "/3 · 이름을 누르면 자세히 보여요", null, null)
         val order = Data.heroes.sortedWith(compareBy({ if (Game.inParty(it.id)) Game.party.indexOf(it.id) else 99 }, { if (Game.owned.contains(it.id)) 0 else 1 }, { Game.recruitCost(it) }))
         for (h in order) {
@@ -383,7 +384,68 @@ class MainActivity : Activity() {
     private fun gearIcon(it: Item?) = if (it == null) null else crop("g/" + it.def.ic, 0, 0, 0)
 
     private fun gradeOf(it: Item) = Data.grades[it.def.g]
+
+    /** RPG 장비 창: 가운데 대장 영웅(정면, 도트 그대로), 양옆 장비 6칸, 위에 LV 판 */
+    inner class Doll(c: Context) : View(c) {
+        private val px = android.graphics.Paint().apply { isFilterBitmap = false; isAntiAlias = false }
+        private val tp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { typeface = Sprites.font; textAlign = android.graphics.Paint.Align.CENTER }
+        private val sp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { typeface = Sprites.font; textAlign = android.graphics.Paint.Align.CENTER; style = android.graphics.Paint.Style.STROKE; color = 0xFF140B05.toInt() }
+        private val fl = android.graphics.Paint()
+        private val card = nine(R.drawable.pix_card); private val slot = nine(R.drawable.pix_slot); private val gold = nine(R.drawable.pix_card_gold)
+        private val r = android.graphics.Rect(); private val rf = android.graphics.RectF()
+        private fun txt(c: Canvas, s: String, x: Float, y: Float, size: Float, col: Int, al: android.graphics.Paint.Align = android.graphics.Paint.Align.CENTER) {
+            tp.textSize = size; sp.textSize = size; sp.strokeWidth = size * .22f; tp.textAlign = al; sp.textAlign = al
+            c.drawText(s, x, y, sp); tp.color = col; c.drawText(s, x, y, tp)
+        }
+        override fun onDraw(c: Canvas) {
+            val w = width.toFloat(); val h = height.toFloat()
+            card.setBounds(0, 0, width, height); card.draw(c)
+            val id = Game.party.firstOrNull() ?: return
+            val hero = Data.heroes.firstOrNull { it.id == id }
+            // 장비 칸: 왼쪽 3, 오른쪽 3
+            val ss = (h - dp(30f)) / 3.3f; val gap = (h - dp(14f) - ss * 3) / 2
+            for (si in 0 until min(6, Data.slots.size)) {
+                val left = si < 3; val k = si % 3
+                val x = if (left) dp(12f) else w - dp(12f) - ss; val y = dp(10f) + k * (ss + gap)
+                val it = Game.equip[si]
+                slot.setBounds(x.toInt(), y.toInt(), (x + ss).toInt(), (y + ss).toInt()); slot.draw(c)
+                if (it != null) {
+                    val g = Data.grades[it.def.g]
+                    fl.style = android.graphics.Paint.Style.STROKE; fl.strokeWidth = dp(2f); fl.color = g.color
+                    c.drawRect(x + dp(1f), y + dp(1f), x + ss - dp(1f), y + ss - dp(1f), fl); fl.style = android.graphics.Paint.Style.FILL
+                    Sprites["g/" + it.def.ic]?.let { b -> val p = ss * .14f; rf.set(x + p, y + p, x + ss - p, y + ss - p); px.isFilterBitmap = true; c.drawBitmap(b, null, rf, px); px.isFilterBitmap = false }
+                    if (it.enh > 0) txt(c, "+" + it.enh, x + ss - dp(4f), y + ss - dp(5f), dp(11f), 0xFFFFE9A0.toInt(), android.graphics.Paint.Align.RIGHT)
+                } else txt(c, Data.slots[si].second, x + ss / 2, y + ss / 2 + dp(4f), dp(10f), 0xFF7A6A55.toInt())
+            }
+            // 가운데 무대
+            val cx = w / 2; val sx0 = dp(12f) + ss + dp(10f); val sx1 = w - dp(12f) - ss - dp(10f)
+            gold.setBounds(sx0.toInt(), dp(10f).toInt(), sx1.toInt(), (h - dp(10f)).toInt()); gold.draw(c)
+            fl.color = 0x66000000; c.drawRect(sx0 + dp(5f), dp(15f), sx1 - dp(5f), h - dp(15f), fl)
+            val img = Sprites["h/" + id + (if (Game.tf.contains(id)) "2" else "") + "_idle"]
+            if (img != null) {
+                val cell = img.height / 4; val fr = img.width / cell
+                val f = ((SystemClock.uptimeMillis() / 160) % fr).toInt()
+                val sc = kotlin.math.max(1, ((h - dp(64f)) / cell).toInt())   // 정수 배율 = 도트 그대로
+                val dw = cell * sc; val dx = (cx - dw / 2).toInt(); val dy = (h - dp(34f) - dw).toInt()
+                fl.color = 0x55000000; rf.set(cx - dw * .22f, dy + dw * .86f, cx + dw * .22f, dy + dw * .95f); c.drawOval(rf, fl)
+                r.set(f * cell, 0, f * cell + cell, cell); c.drawBitmap(img, r, android.graphics.Rect(dx, dy, dx + dw, dy + dw), px)
+            }
+            // LV 판
+            val lv = "LV. " + Game.hl
+            tp.textSize = dp(13f); val lw = tp.measureText(lv) + dp(16f)
+            slot.setBounds((cx - lw / 2).toInt(), dp(14f).toInt(), (cx + lw / 2).toInt(), dp(36f).toInt()); slot.draw(c)
+            txt(c, lv, cx, dp(30f), dp(13f), 0xFFFFD76A.toInt())
+            fl.color = 0x88000000.toInt(); c.drawRect(cx - lw / 2 + dp(4f), dp(37f), cx + lw / 2 - dp(4f), dp(40f), fl)
+            fl.color = 0xFF6FD3FF.toInt(); c.drawRect(cx - lw / 2 + dp(4f), dp(37f), cx - lw / 2 + dp(4f) + (lw - dp(8f)) * min(1.0, Game.xp / Game.xpNeed()).toFloat(), dp(40f), fl)
+            val nm = if (hero == null) "" else (if (Game.tf.contains(id)) hero.tf else hero.nm) + (if (Game.st(id) > 0) " " + "★".repeat(Game.st(id)) else "")
+            txt(c, nm, cx, h - dp(22f), dp(13f), if (Game.tf.contains(id)) 0xFFFFD76A.toInt() else 0xFFFFF3DC.toInt())
+            txt(c, "공격 " + Game.fmt(Game.dmg()) + " · 체력 " + Game.fmt(Game.maxHp()), cx, h - dp(8f), dp(10.5f), 0xFFD6BE98.toInt())
+            postInvalidateDelayed(160)
+        }
+    }
+    private fun addDoll() { list.addView(Doll(this), LinearLayout.LayoutParams(-1, dpi(196f)).apply { topMargin = dpi(6f) }) }
     private fun buildGear() {
+        addDoll()
         row(iconView(crop("e/hit_spark", 48, 2, 3)), true, null, { Game.useBless = !Game.useBless; Game.save() }, { Game.useProtect = !Game.useProtect; Game.save() }) { t1, t2, a, b ->
             t1.text = "강화 재료"; t2.text = "강화석 " + Game.fmt(Game.stones) + " · 축복 " + Game.bless + "장 · 보호 " + Game.protect + "장"
             a?.let { setBtn(it, "축복\n" + (if (Game.useBless) "쓰기" else "안 씀"), true, col = if (Game.useBless) 0xFF8A6B1E.toInt() else 0xFF33334A.toInt()) }
