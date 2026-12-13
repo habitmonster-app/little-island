@@ -164,7 +164,7 @@ object World {
             Game.zone++; Game.step = 0; boneUsed = false
             banner("보스 처치!", 0xFFFFD76A.toInt())
             later(.9f) { fade = 1f; keepArt(); banner(zone().nm + " 도착", 0xFFBFE6FF.toInt()) }
-            later(2.6f) { rollNow() }
+            later(3.2f) { rollNow() }
         } else {
             groupLeft--
             if (groupLeft <= 0) Game.step++
@@ -175,67 +175,114 @@ object World {
     /** 몬스터가 장비를 떨어뜨림: 땅에 빛기둥과 함께 놓이고, 파티가 지나가면 주워요 */
     private var dropX = 0f
 
-    // ---------- 진화 주사위 굴림 연출 ----------
-    private var rollRes: Dice.Result? = null; private var rollT = 9f; private var rollFx = false
-    private val tumble = IntArray(3) { 1 }; private var tumbleT = 0f
-    fun rollNow() { val r = Dice.roll() ?: return; rollRes = r; rollT = 0f; rollFx = false }
-    private val ROLL_LAND = 1.4f; private val ROLL_END = 5.2f
+    // ---------- 진화 주사위 굴림 연출 (다이스 서바이버 원작 굴림 방식) ----------
+    private class Reel(val res: Int, val start: Int, val T: Float, val held: Boolean, val slow: Boolean) { val K = 18 + ((res - start + 6) % 6); var done = false; var pop = 0f; var flash = 0f }
+    private var rollRes: Dice.Result? = null; private var rollT = 0f; private var rollEnd = 0f; private var shown = false
+    private val reels = ArrayList<Reel>(); private val sparks = ArrayList<FloatArray>() // x y vx vy life col
+    private var teaseT = 0f; private var redT = 0f
+    fun rollNow() {
+        val r = Dice.roll() ?: return
+        rollRes = r; rollT = 0f; shown = false; reels.clear(); sparks.clear()
+        val n = r.ids.size
+        // 앞 두 칸이 같으면 마지막 칸은 두근두근 천천히
+        val ks = r.ids.mapIndexed { i, id -> Dice.facesOf(id)[r.eyes[i] - 1] }
+        val tease = n == 3 && (ks[0] == ks[1] || ks[0] == "star" || ks[1] == "star") && !r.held[2]
+        var last = 0f
+        for (i in 0 until n) {
+            val T = if (r.held[i]) 0f else if (i == 2 && tease) 4.65f else 1.1f + i * .95f
+            reels.add(Reel(r.eyes[i] - 1, Random.nextInt(6), T, r.held[i], i == 2 && tease)); last = max(last, T)
+        }
+        teaseT = if (tease) 2.05f else 99f
+        rollEnd = last + (if (r.kind >= 3) 3.4f else 2.6f)
+    }
+    private fun reelIdx(R: Reel): Int {
+        if (R.done || R.held) return R.res
+        val p = min(1f, rollT / max(.01f, R.T)); val pos = R.K * (1 - (1 - p).pow(if (R.slow) 4.5f else 3f))
+        return (R.start + floor(pos).toInt()) % 6
+    }
     private fun updRoll(dt: Float) {
         val r = rollRes ?: return
         rollT += dt
-        if (rollT < ROLL_LAND) { tumbleT -= dt; if (tumbleT <= 0) { tumbleT = .07f; for (i in 0 until 3) tumble[i] = Random.nextInt(6) + 1 } }
-        else if (!rollFx) {
-            rollFx = true
-            val big = r.combo != "꽝"
-            banner("진화 주사위 · " + r.combo + "  결정 +" + r.cry.toInt(), r.comboCol)
-            if (r.gains.any { it >= 3 }) shake = .5f else if (big) shake = .25f
+        for (q in sparks) { q[4] -= dt; q[0] += q[2] * dt; q[1] += q[3] * dt; q[3] += 260 * dt; q[2] *= .97f }
+        sparks.removeAll { it[4] <= 0 }
+        for (R in reels) { R.pop = max(0f, R.pop - dt); R.flash = max(0f, R.flash - dt) }
+        if (rollT > teaseT && reels.any { !it.done }) { redT -= dt; if (redT <= 0) { redT = .55f - .3f * min(1f, (rollT - teaseT) / 2.6f); shake = max(shake, .1f) } }
+        for (R in reels) if (!R.done && !R.held && rollT >= R.T) { R.done = true; R.pop = .5f; R.flash = .3f; shake = max(shake, .18f) }
+        if (!shown && reels.all { it.done || it.held }) {
+            shown = true
+            val n = r.ids.size; val y0 = diceY()
+            val cnt = when (r.kind) { 4, 3 -> 140; 2 -> 70; else -> 24 }
+            val vmax = when (r.kind) { 4, 3 -> 500f; 2 -> 350f; else -> 200f }
+            for (k in 0 until cnt) {
+                val i = k % n; if (r.kind == 2 && !r.match[i]) continue
+                val col = Dice.FACES[Dice.facesOf(r.ids[i])[r.eyes[i] - 1]]!!.col
+                val a = Random.nextFloat() * 6.283f; val v = 80 + Random.nextFloat() * (vmax - 80)
+                sparks.add(floatArrayOf(diceX(i, n), y0, cos(a) * v, sin(a) * v - 120, 1.1f * (.6f + Random.nextFloat() * .4f), col.toFloat()))
+            }
+            shake = when (r.kind) { 4, 3 -> .7f; 2 -> .35f; else -> .12f }
             for ((i, id) in r.ids.withIndex()) {
                 val f = Dice.FACES[Dice.facesOf(id)[r.eyes[i] - 1]]!!
                 num(slotX(i) + 10, slotY(i) - 92, f.nm + " +" + r.gains[i], f.col, r.gains[i] > 1)
-                if (r.gains[i] > 1) boom(H(id).ess, diceX(i, r.ids.size), diceY(), 1.1f)
             }
-            if (r.awoke.isNotEmpty()) later(1.3f) {
+            if (r.awoke.isNotEmpty()) later(rollEnd - rollT + .2f) {
                 for (id in r.awoke.distinct()) { val i = slotOf(id); banner(H(id).nm + " " + Dice.awName(id) + "!", 0xFFFFE9A0.toInt()); boom(4, slotX(i), slotY(i) - 30, 2f); boom(2, slotX(i), slotY(i) - 30, 1.6f) }
                 shake = .5f; Game.heroVer++
             }
         }
-        if (rollT > ROLL_END) rollRes = null
+        if (rollT > rollEnd) rollRes = null
     }
-    private fun diceY() = fieldH * .44f
-    private fun diceX(i: Int, n: Int) = vw * .66f + (i - (n - 1) / 2f) * 76f
-    private val pipAt = arrayOf(intArrayOf(4), intArrayOf(0, 8), intArrayOf(0, 4, 8), intArrayOf(0, 2, 6, 8), intArrayOf(0, 2, 4, 6, 8), intArrayOf(0, 2, 3, 5, 6, 8))
-    private fun drawDie(c: Canvas, x: Float, y: Float, size: Float, eye: Int, col: Int, rot: Float) {
-        c.save(); c.rotate(rot, x, y)
-        val h = size / 2
-        fill.color = 0x66000000; dR.set(x - h + 3, y - h + 5, x + h + 3, y + h + 5); c.drawRoundRect(dR, 10f, 10f, fill)
-        fill.color = col; dR.set(x - h - 3, y - h - 3, x + h + 3, y + h + 3); c.drawRoundRect(dR, 12f, 12f, fill)
-        fill.color = 0xFFF8F4EA.toInt(); dR.set(x - h, y - h, x + h, y + h); c.drawRoundRect(dR, 10f, 10f, fill)
-        fill.color = if (eye == 6) 0xFFD08A10.toInt() else 0xFF2A2440.toInt()
-        val g = size * .27f; val pr = size * .085f
-        for (p in pipAt[eye - 1]) c.drawCircle(x + (p % 3 - 1) * g, y + (p / 3 - 1) * g, pr, fill)
+    private val DS = 60f
+    private fun diceY() = if (wallpaper) top + 300f else fieldH * .43f
+    private fun diceX(i: Int, n: Int) = vw / 2 + (i - (n - 1) / 2f) * min(vw * .3f, DS * 1.55f)
+    private val flashP = Paint().apply { isFilterBitmap = true }
+    /** 원작 면 그림: 176칸, 앞면(88) 가운데 = (76, 94) */
+    private fun drawDie(c: Canvas, x: Float, y: Float, S: Float, img: String, rotDeg: Float, flash: Float) {
+        val b = Sprites[img] ?: return
+        val k = S / 88f
+        c.save(); c.rotate(rotDeg, x, y)
+        dR.set(x - 76 * k, y - 94 * k, x + 100 * k, y + 82 * k); c.drawBitmap(b, null, dR, smooth)
+        if (flash > 0) { flashP.colorFilter = PorterDuffColorFilter((((flash / .3f) * 230).toInt() shl 24) or 0xFFFFFF, PorterDuff.Mode.SRC_ATOP); c.drawBitmap(b, null, dR, flashP) }
         c.restore()
     }
     private fun drawRoll(c: Canvas) {
         val r = rollRes ?: return
         val n = r.ids.size; val y0 = diceY()
-        val a = if (rollT > ROLL_END - .5f) (ROLL_END - rollT) / .5f else min(1f, rollT / .2f)
-        fill.color = ((a * 110).toInt() shl 24); dR.set(vw * .66f - 125, y0 - 52, vw * .66f + 125, y0 + 80); c.drawRoundRect(dR, 16f, 16f, fill)
-        c.saveLayerAlpha(0f, y0 - 200, vw, y0 + 100, (a * 255).toInt())
+        val a = min(1f, rollT / .25f) * (if (rollT > rollEnd - .4f) max(0f, (rollEnd - rollT) / .4f) else 1f)
+        fill.color = ((a * 170).toInt() shl 24) or 0x06080D; c.drawRect(-20f, -20f, vw + 20, fieldH + 20, fill)
+        if (rollT > teaseT && reels.any { !it.done }) { fill.color = (((redT / .55f) * 70).toInt().coerceIn(0, 255) shl 24) or 0xFF2020; c.drawRect(-20f, -20f, vw + 20, fieldH + 20, fill) }
+        c.saveLayerAlpha(-20f, -20f, vw + 20, fieldH + 20, (a * 255).toInt())
         for (i in 0 until n) {
-            val x = diceX(i, n); val id = r.ids[i]
-            if (rollT < ROLL_LAND) {
-                val p = (rollT + i * .12f) / ROLL_LAND
-                val y = y0 - 150 * (1 - p) * abs(cos(p * 9f)).toFloat()
-                drawDie(c, x, y, 46f, tumble[i], 0xFF8A86A8.toInt(), rollT * 900 + i * 70)
-            } else {
-                val k = Dice.facesOf(id)[r.eyes[i] - 1]; val f = Dice.FACES[k]!!
-                val pop = 1 + .25f * max(0f, 1 - (rollT - ROLL_LAND) / .25f)
-                if (r.gains[i] > 1) { addP.alpha = ((.5f + .3f * sin(tod * 8)) * 255).toInt(); cellAt(c, Sprites["e/glow_spark"], 32, 0, if (r.gains[i] >= 3) 4 else 2, x, y0, 110f, addP); addP.alpha = 255 }
-                drawDie(c, x, y0, 48f * pop, r.eyes[i], f.col, 0f)
-                outlined(c, f.nm + " +" + r.gains[i], x, y0 + 46, 14f, f.col, Paint.Align.CENTER, 3f)
-                outlined(c, H(id).nm, x, y0 + 64, 11f, 0xFFDAD6E8.toInt(), Paint.Align.CENTER, 3f)
+            val R = reels[i]; val id = r.ids[i]; val x = diceX(i, n)
+            val idx = reelIdx(R); val k = Dice.facesOf(id)[idx]
+            val spinning = !R.done && !R.held
+            val p = if (spinning) min(1f, rollT / max(.01f, R.T)) else 1f
+            val dy = if (spinning) -abs(sin(rollT * 11)) * DS * .12f * (1 - p) else 0f
+            val rot = if (spinning) sin(rollT * 14) * .3f * (1 - p) * 57.3f else 0f
+            val sc = 1 + .25f * (R.pop / .5f)
+            val S = DS * sc
+            // 그림자
+            fill.color = 0x73000000; dR.set(x - S * .375f, y0 + S * .5f - S * .07f, x + S * .375f, y0 + S * .5f + S * .07f); c.drawOval(dR, fill)
+            // 빛 (굴리는 중 .6, 멈춤 .4, 맞은 칸 1.0)
+            val ga = if (spinning) .6f else if (shown && r.match[i]) 1f else .4f
+            Sprites[Dice.glow(k)]?.let { g -> val gs = 282f * S / 88f; addP.alpha = (ga * 255).toInt(); dR.set(x - gs / 2 + S * .06f, y0 + dy - gs / 2 - S * .06f, x + gs / 2 + S * .06f, y0 + dy + gs / 2 - S * .06f); c.drawBitmap(g, null, dR, addP); addP.alpha = 255 }
+            drawDie(c, x, y0 + dy, S, Dice.img(k, idx), rot, R.flash)
+            if (R.held) Sprites["d/hold"]?.let { h -> val hs = 112f * S / 88f; dR.set(x - hs / 2, y0 - hs / 2, x + hs / 2, y0 + hs / 2); c.drawBitmap(h, null, dR, smooth) }
+            if (!spinning) {
+                val f = Dice.FACES[k]!!
+                outlined(c, f.nm + (if (shown) " +" + r.gains[i] else ""), x, y0 + S * .5f + 22, 14f, f.col, Paint.Align.CENTER, 3f)
+                outlined(c, H(id).nm, x, y0 + S * .5f + 38, 11f, 0xFFDAD6E8.toInt(), Paint.Align.CENTER, 3f)
             }
         }
+        for (q in sparks) { fill.color = ((min(1f, q[4] / .5f) * 255).toInt() shl 24) or (q[5].toInt() and 0xFFFFFF); c.drawRect(q[0] - 2, q[1] - 2, q[0] + 2, q[1] + 2, fill) }
+        if (shown) {
+            val t = rollT - reels.maxOf { it.T }
+            val s = if (t < .25f) 1.6f - .6f * (t / .25f) else 1f
+            val ty = y0 - DS * .5f - 44
+            c.save(); c.scale(s, s, vw / 2, ty - 10)
+            outlined(c, r.combo, vw / 2, ty, if (r.kind >= 3) 34f else 28f, r.comboCol, Paint.Align.CENTER, 6f, Sprites.title)
+            c.restore()
+            outlined(c, "진화 주사위 · 결정 +" + r.cry.toInt(), vw / 2, ty + 20, 13f, 0xFFE8E2FF.toInt(), Paint.Align.CENTER, 3f)
+        } else outlined(c, "진화 주사위", vw / 2, y0 - DS * .5f - 44, 24f, 0xFFE8E2FF.toInt(), Paint.Align.CENTER, 5f, Sprites.title)
         c.restore()
     }
 
@@ -509,8 +556,8 @@ object World {
         sR.set(f * cell, row * cell, (f + 1) * cell, (row + 1) * cell); dR.set(x - size / 2, y - size / 2, x + size / 2, y + size / 2)
         c.drawBitmap(b, sR, dR, p)
     }
-    private fun outlined(c: Canvas, s: String, x: Float, y: Float, size: Float, col: Int, align: Paint.Align = Paint.Align.CENTER, sw: Float = 4f) {
-        txt.typeface = Sprites.font; stroke.typeface = Sprites.font
+    private fun outlined(c: Canvas, s: String, x: Float, y: Float, size: Float, col: Int, align: Paint.Align = Paint.Align.CENTER, sw: Float = 4f, tf: Typeface = Sprites.font) {
+        txt.typeface = tf; stroke.typeface = tf
         txt.textSize = size; stroke.textSize = size; stroke.strokeWidth = sw; txt.textAlign = align; stroke.textAlign = align
         stroke.alpha = Color.alpha(col)
         c.drawText(s, x, y, stroke); txt.color = col; c.drawText(s, x, y, txt)

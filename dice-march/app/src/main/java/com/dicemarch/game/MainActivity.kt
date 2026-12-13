@@ -62,7 +62,7 @@ class MainActivity : Activity() {
         Game.init(this)
         window.statusBarColor = Color.BLACK
         intent?.getStringExtra("demo")?.toIntOrNull()?.let { Game.demo(it); World.heroHp = Game.maxHp(); World.goldShown = Game.gold; World.keepArt() }
-        if (intent?.getStringExtra("roll") == "1") ui.postDelayed({ World.rollNow() }, 2500)
+        intent?.getStringExtra("roll")?.let { rv -> if (rv == "3") { Dice.lock.clear(); Dice.forceKind = "atk" }; ui.postDelayed({ World.rollNow() }, 2500) }
         if (intent?.getStringExtra("wp") == "1") { setContentView(GameView(this, true)); return }
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xFF0B0B12.toInt()) }
         root.addView(GameView(this), LinearLayout.LayoutParams(-1, 0, 60f))
@@ -228,7 +228,7 @@ class MainActivity : Activity() {
     private fun buildDice() {
         header("진화 주사위 · 보스를 잡을 때마다 파티가 함께 굴려요", null, null)
         val info = tv(12f, 0xFFA8A3B8.toInt()); info.maxLines = 3
-        info.text = "나온 면이 +1 진화해요 (끝이 없어요)\n족보: 트리플 모두 +3 · 스트레이트 모두 +2 · 페어 짝꿍 +2\n★전설 " + Dice.AWAKE_NEED + "개면 각성! 면을 누르면 고정하거나 바꿀 수 있어요"
+        info.text = "나온 면이 +1 진화해요 (끝이 없어요)\n족보: 같은 색 3개 트리플 모두 +3 · 같은 색 2개 페어 +2 · ★황금은 어느 색으로도 쳐 줘요\n★황금 " + Dice.AWAKE_NEED + "개면 각성! 면을 누르면 고정하거나 바꿀 수 있어요"
         list.addView(info, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dpi(4f) })
         val ids = Game.party + Game.owned.filter { !Game.inParty(it) }
         for (id in ids) {
@@ -246,11 +246,14 @@ class MainActivity : Activity() {
             val fs = Dice.facesOf(id)
             for (i in 0 until 6) {
                 val f = Dice.FACES[fs[i]]!!; val locked = Dice.lock[id] == i
-                val c = tv(11.5f, f.col); c.maxLines = 2; c.gravity = Gravity.CENTER
-                c.text = (i + 1).toString() + " " + f.nm + "\n+" + Dice.lvOf(id, fs[i])
-                c.background = round(0xFF0D0D17.toInt(), 8f, if (locked) 0xFFFFD76A.toInt() else (f.col and 0x00FFFFFF) or 0x66000000)
+                val c = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(0, dpi(3f), 0, dpi(2f)) }
+                c.background = round(0xFF0D0D17.toInt(), 8f, if (locked) 0xFFFFC94A.toInt() else (f.col and 0x00FFFFFF) or 0x55000000)
+                val im = ImageView(this).apply { setImageDrawable(Sprites[Dice.img(fs[i], i)]?.let { BitmapDrawable(resources, it) }); scaleType = ImageView.ScaleType.FIT_CENTER }
+                c.addView(im, LinearLayout.LayoutParams(dpi(38f), dpi(38f)))
+                val lt = tv(11f, f.col); lt.gravity = Gravity.CENTER; lt.text = (if (locked) "고정 " else "") + f.nm + " +" + Dice.lvOf(id, fs[i])
+                c.addView(lt, LinearLayout.LayoutParams(-1, -2))
                 c.setOnClickListener { faceMenu(id, i) }
-                fr.addView(c, LinearLayout.LayoutParams(0, dpi(42f), 1f).apply { if (i < 5) rightMargin = dpi(3f) })
+                fr.addView(c, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i < 5) rightMargin = dpi(3f) })
             }
             box.addView(fr)
             list.addView(box, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(6f) })
@@ -264,15 +267,15 @@ class MainActivity : Activity() {
             if (!Dice.setLock(id, idx)) toast("결정이 모자라요")
         })
         if (idx != 5) opts.add(("다른 면으로 바꾸기 · 결정 " + Game.fmt(Dice.changeCost(id))) to { changeMenu(id, idx) })
-        AlertDialog.Builder(this).setTitle(h.nm + " · " + (idx + 1) + "번 면 " + f.nm + " +" + Dice.lvOf(id, f.k))
-            .setMessage(f.desc + (if (idx == 5) "\n(★전설면은 바꿀 수 없어요)" else ""))
+        AlertDialog.Builder(this).setTitle(h.nm + " · " + (idx + 1) + "번 면 " + f.el + " · " + f.nm + " +" + Dice.lvOf(id, f.k))
+            .setMessage(f.desc + (if (idx == 5) "\n(★황금면은 바꿀 수 없어요)" else ""))
             .setItems(opts.map { it.first }.toTypedArray()) { _, w -> opts[w].second(); buildList() }
             .setNegativeButton("닫기", null).show()
     }
     private fun changeMenu(id: String, idx: Int) {
         val ks = Dice.FACES.keys.filter { it != "star" && it != Dice.facesOf(id)[idx] }
         AlertDialog.Builder(this).setTitle((idx + 1).toString() + "번 면을 무엇으로? (결정 " + Game.fmt(Dice.changeCost(id)) + ")")
-            .setItems(ks.map { Dice.FACES[it]!!.nm + " · " + Dice.FACES[it]!!.desc }.toTypedArray()) { _, w ->
+            .setItems(ks.map { Dice.FACES[it]!!.el + " · " + Dice.FACES[it]!!.nm + " · " + Dice.FACES[it]!!.desc }.toTypedArray()) { _, w ->
                 if (!Dice.change(id, idx, ks[w])) toast("결정이 모자라요") else World.banner(Data.heroById[id]!!.nm + " 주사위 면 변경!", 0xFFC9A2FF.toInt())
                 buildList()
             }.setNegativeButton("취소", null).show()

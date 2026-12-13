@@ -153,7 +153,7 @@ object Game {
     fun maxHp() = (120 + lv[1] * 25) * 1.07.pow(lv[1]) * (1 + (hl - 1) * .05) * teamHpMul() * (1 + gear("hp") / 100) * Dice.hpMul()
     fun baseIntv() = .9 / (1 + lv[2] * .07)
     fun gmul() = (1 + lv[3] * .15) * 1.04.pow(lv[3]) * (1 + (party.sumOf { Data.heroById[it]!!.mg } + gear("mag")) / 200) * (if (goldBuff > System.currentTimeMillis()) 2.0 else 1.0) * Dice.goldMul()
-    fun xpMul() = 1 + (party.sumOf { Data.heroById[it]!!.xp } + gear("xp")) / 100
+    fun xpMul() = (1 + (party.sumOf { Data.heroById[it]!!.xp } + gear("xp")) / 100) * Dice.goldMul()
     fun walkMul() = 1 + (party.map { Data.heroById[it]!!.sp }.average().let { if (it.isNaN()) 0.0 else it } + gear("spd")) / 100
     fun xpNeed() = floor(10 * 1.18.pow(hl - 1))
 
@@ -321,10 +321,12 @@ object Sprites {
     private val cache = HashMap<String, Bitmap?>()
     private var ctx: Context? = null
     var font: Typeface = Typeface.DEFAULT_BOLD
+    var title: Typeface = Typeface.DEFAULT_BOLD
 
     fun init(c: Context) {
         ctx = c
         try { font = Typeface.createFromAsset(c.assets, "jua.ttf") } catch (e: Exception) { }
+        try { title = Typeface.createFromAsset(c.assets, "bhs.ttf") } catch (e: Exception) { title = font }
     }
 
     operator fun get(name: String): Bitmap? {
