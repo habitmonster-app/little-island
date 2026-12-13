@@ -777,72 +777,72 @@ object World {
     private fun px2(v: Float) = floor(v / 2f) * 2f
     private fun drawWeather(c: Canvas) {
         val (w, a) = wxNow(); if (w == "clear" || a <= 0f) return
-        val gT = lane() + 4; val t = tod; val W = ww + 40
+        val gT = lane() + 4; val t = tod; val W = ww + 40; val dn = (ww * gT / 260000f).coerceIn(1f, 3f)
         fun md(v: Float, m: Float) = ((v % m) + m) % m
         fun dot(x: Float, y: Float, dw: Float, dh: Float, col: Int) { fill.color = col; c.drawRect(px2(x), px2(y), px2(x) + dw, px2(y) + dh, fill) }
         val al = { base: Int -> ((base * a).toInt().coerceIn(0, 255) shl 24) }
         when (w) {
             "rain", "storm" -> {
-                val n = if (w == "storm") 110 else 70; val vx = if (w == "storm") -90f else -30f
+                val n = ((if (w == "storm") 150 else 100) * dn).toInt(); val vx = if (w == "storm") -90f else -30f
                 fill.color = al(if (w == "storm") 70 else 40) or 0x101828; c.drawRect(0f, 0f, ww, gT, fill)
                 for (i in 0 until n) {
                     val sp = 520f + hsh(i, 1) * 260
                     val y = md(hsh(i, 2) * gT + t * sp, gT + 20) - 20; val x = md(hsh(i, 3) * W + t * vx - cam * .9f + y * (vx / sp), W) - 20
-                    dot(x, y, 2f, 8f, al(150) or 0xA8C8F0); dot(x - 2, y + 8, 2f, 4f, al(110) or 0xA8C8F0)
+                    dot(x, y, 2f, 12f, al(190) or 0xB8D8FF); dot(x - 2, y + 12, 2f, 8f, al(150) or 0xB8D8FF)
                     if (y > gT - 30) dot(x - 4, gT - 4, 6f, 2f, al(120) or 0xD0E4FF)
                 }
                 if (w == "storm") { val ph = md(t, 6.3f); if (ph < .09f || (ph > .16f && ph < .22f)) { fill.color = al(130) or 0xE8F0FF; c.drawRect(0f, 0f, ww, wh, fill) } }
             }
             "snow", "blizzard" -> {
-                val n = if (w == "blizzard") 120 else 60; val vx = if (w == "blizzard") -160f else -12f
+                val n = ((if (w == "blizzard") 170 else 90) * dn).toInt(); val vx = if (w == "blizzard") -160f else -12f
                 if (w == "blizzard") { fill.color = al(60) or 0xE8F2FF; c.drawRect(0f, 0f, ww, wh, fill) }
                 for (i in 0 until n) {
-                    val sp = (if (w == "blizzard") 120f else 40f) + hsh(i, 1) * 40; val sz = if (hsh(i, 4) > .75f) 4f else 2f
+                    val sp = (if (w == "blizzard") 120f else 40f) + hsh(i, 1) * 40; val sz = if (hsh(i, 4) > .6f) 6f else 4f
                     val y = md(hsh(i, 2) * gT + t * sp, gT + 10) - 10
                     val x = md(hsh(i, 3) * W + t * vx + sin(t * 1.3f + i) * 10 - cam * .9f, W) - 20
-                    dot(x, y, sz, sz, al(230) or 0xFFFFFF)
+                    dot(x, y, sz, sz, al(235) or 0xFFFFFF); if (sz > 4f) dot(x + 2, y + 2, 2f, 2f, al(235) or 0xC8DCF0)
                 }
             }
             "wind" -> {
-                for (i in 0 until 26) {
+                for (i in 0 until (40 * dn).toInt()) {
                     val sp = 160f + hsh(i, 1) * 120
                     val x = W - md(hsh(i, 3) * W + t * sp + cam * .9f, W) - 20; val y = gT * (.35f + hsh(i, 2) * .62f) + sin(t * 3 + i) * 16
                     val col = if (i % 3 == 0) 0x9ACD5A else if (i % 3 == 1) 0x6FA83E else 0xE8D870
-                    if (sin(t * 8 + i) > 0) dot(x, y, 4f, 2f, al(230) or col) else dot(x, y, 2f, 4f, al(230) or col)
+                    if (sin(t * 8 + i) > 0) dot(x, y, 6f, 4f, al(240) or col) else dot(x, y, 4f, 6f, al(240) or col)
                 }
-                for (i in 0 until 8) { val x = W - md(hsh(i, 5) * W + t * 380, W) - 20; dot(x, gT * (.3f + hsh(i, 6) * .6f), 24f, 2f, al(70) or 0xFFFFFF) }
+                for (i in 0 until (12 * dn).toInt()) { val x = W - md(hsh(i, 5) * W + t * 380, W) - 20; dot(x, gT * (.3f + hsh(i, 6) * .6f), 40f, 2f, al(110) or 0xFFFFFF) }
             }
             "sand" -> {
-                fill.color = al(55) or 0xD8A860; c.drawRect(0f, 0f, ww, wh, fill)
-                for (i in 0 until 70) {
+                fill.color = al(75) or 0xD8A860; c.drawRect(0f, 0f, ww, wh, fill)
+                for (i in 0 until (110 * dn).toInt()) {
                     val sp = 260f + hsh(i, 1) * 200
                     val x = W - md(hsh(i, 3) * W + t * sp + cam * .9f, W) - 20; val y = gT * (.25f + hsh(i, 2) * .78f) + sin(t * 2 + i) * 6
-                    dot(x, y, if (i % 4 == 0) 14f else 4f, 2f, al(170) or (if (i % 2 == 0) 0xF0D498 else 0xC89A58))
+                    dot(x, y, if (i % 3 == 0) 22f else 6f, if (i % 3 == 0) 2f else 4f, al(200) or (if (i % 2 == 0) 0xF0D498 else 0xC89A58))
                 }
             }
             "ash", "ember" -> {
-                fill.color = al(45) or 0x401810; c.drawRect(0f, 0f, ww, gT, fill)
-                for (i in 0 until 60) {
+                fill.color = al(70) or 0x401810; c.drawRect(0f, 0f, ww, gT, fill)
+                for (i in 0 until (100 * dn).toInt()) {
                     val sp = 26f + hsh(i, 1) * 30; val y = md(hsh(i, 2) * gT + t * sp, gT + 10) - 10
                     val x = md(hsh(i, 3) * W - t * 14 + sin(t * .9f + i * 1.7f) * 14 - cam * .9f, W) - 20
-                    dot(x, y, 2f, 2f, al(200) or (if (i % 3 == 0) 0x8A8480 else 0x5A5450))
+                    dot(x, y, 4f, 4f, al(225) or (if (i % 3 == 0) 0xA8A29C else 0x4A4440)); if (i % 3 == 0) dot(x + 4, y + 2, 2f, 2f, al(200) or 0x6A6460)
                 }
-                val ne = if (w == "ember") 34 else 16
+                val ne = ((if (w == "ember") 50 else 24) * dn).toInt()
                 for (i in 0 until ne) {
                     val sp = 40f + hsh(i, 7) * 50; val y = gT - md(hsh(i, 8) * gT + t * sp, gT * .9f)
                     val x = md(hsh(i, 9) * W + sin(t * 2 + i) * 12 - cam * .9f, W) - 20
                     val fl = (sin(t * 12 + i * 3) + 1) / 2
-                    dot(x, y, 2f, 2f, al((140 + 115 * fl).toInt()) or (if (fl > .5f) 0xFFC04A else 0xFF6A2A))
+                    dot(x, y, 4f, 4f, al((140 + 115 * fl).toInt()) or (if (fl > .5f) 0xFFC04A else 0xFF6A2A))
                 }
             }
             "spore" -> {
                 fill.color = al(35) or 0x60208A; c.drawRect(0f, 0f, ww, wh, fill)
-                for (i in 0 until 40) {
+                for (i in 0 until (60 * dn).toInt()) {
                     val sp = 12f + hsh(i, 1) * 18; val y = gT - md(hsh(i, 2) * gT + t * sp, gT)
                     val x = md(hsh(i, 3) * W + sin(t * .8f + i) * 20 - cam * .9f, W) - 20
                     val pul = (sin(t * 3 + i) + 1) / 2
-                    dot(x - 2, y - 2, 6f, 6f, al((40 * pul).toInt()) or (if (i % 2 == 0) 0xB57BE0 else 0x9EF07A))
-                    dot(x, y, 2f, 2f, al(200) or (if (i % 2 == 0) 0xD8A8FF else 0xC8FFA8))
+                    dot(x - 4, y - 4, 12f, 12f, al((70 * pul).toInt()) or (if (i % 2 == 0) 0xB57BE0 else 0x9EF07A))
+                    dot(x, y, 4f, 4f, al(230) or (if (i % 2 == 0) 0xD8A8FF else 0xC8FFA8))
                 }
             }
             "fog" -> {
@@ -850,7 +850,7 @@ object World {
                     val bh = 22f + b * 6; val y = gT - 30 - b * 26f
                     val bw = 260f; val off = md(t * (10f + b * 6) - cam * (.6f + b * .1f), bw * 2)
                     var x = -off
-                    while (x < ww) { fill.color = al(46 - b * 8) or 0xD8D8F0; c.drawRect(px2(x), px2(y), px2(x + bw), px2(y + bh), fill); x += bw * 2 }
+                    while (x < ww) { fill.color = al(70 - b * 10) or 0xD8D8F0; c.drawRect(px2(x), px2(y), px2(x + bw), px2(y + bh), fill); x += bw * 2 }
                 }
                 fill.color = al(38) or 0xC0C0E0; c.drawRect(0f, gT - 60, ww, gT + 20, fill)
             }
