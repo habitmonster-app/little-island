@@ -66,6 +66,7 @@ class MainActivity : Activity() {
         window.statusBarColor = Color.BLACK
         intent?.getStringExtra("demo")?.toIntOrNull()?.let { Game.demo(it); World.heroHp = Game.maxHp(); World.goldShown = Game.gold; World.keepArt() }
         intent?.getStringExtra("roll")?.let { rv -> if (rv == "3") { Dice.lock.clear(); Dice.forceKind = "atk" }; if (rv == "4") { Dice.lock.clear(); Dice.forceKind = "star" }; ui.postDelayed({ World.rollNow() }, 2500) }
+        intent?.getStringExtra("wx")?.let { World.forceWx = it }
         if (intent?.getStringExtra("fever") == "1") ui.postDelayed({ World.addFever(100.0) }, 2500)
         if (intent?.getStringExtra("wp") == "1") { setContentView(GameView(this, true)); return }
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xFF0B0B12.toInt()) }
@@ -581,6 +582,7 @@ class MainActivity : Activity() {
 
     override fun onNewIntent(i: Intent?) {
         super.onNewIntent(i); if (i == null) return
+        i.getStringExtra("wx")?.let { World.forceWx = it }
         i.getStringExtra("roll")?.let { rv -> if (rv == "3") { Dice.lock.clear(); Dice.forceKind = "atk" }; if (rv == "4") { Dice.lock.clear(); Dice.forceKind = "star" }; ui.postDelayed({ World.rollNow() }, 1200) }
         if (i.getStringExtra("fever") == "1") ui.postDelayed({ World.addFever(100.0) }, 1200)
         i.getStringExtra("tab")?.toIntOrNull()?.let { tab = it; paintTabs(); buildList(); scroll.scrollTo(0, 0) }
