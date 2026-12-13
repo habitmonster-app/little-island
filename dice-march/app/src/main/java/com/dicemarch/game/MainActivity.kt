@@ -525,6 +525,13 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onNewIntent(i: Intent?) {
+        super.onNewIntent(i); if (i == null) return
+        i.getStringExtra("roll")?.let { rv -> if (rv == "3") { Dice.lock.clear(); Dice.forceKind = "atk" }; if (rv == "4") { Dice.lock.clear(); Dice.forceKind = "star" }; ui.postDelayed({ World.rollNow() }, 1200) }
+        if (i.getStringExtra("fever") == "1") ui.postDelayed({ World.addFever(100.0) }, 1200)
+        i.getStringExtra("tab")?.toIntOrNull()?.let { tab = it; paintTabs(); buildList(); scroll.scrollTo(0, 0) }
+    }
+
     override fun onResume() {
         super.onResume()
         if (!::list.isInitialized) return
