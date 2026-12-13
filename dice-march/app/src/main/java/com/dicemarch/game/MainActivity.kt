@@ -73,9 +73,8 @@ class MainActivity : Activity() {
         root.addView(View(this).apply { background = tile(R.drawable.pix_beam) }, LinearLayout.LayoutParams(-1, dpi(4f)))
         root.addView(pan, LinearLayout.LayoutParams(-1, 0, 40f))
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(4f), dpi(6f), dpi(4f), dpi(6f)); background = tile(R.drawable.pix_beam) }
-        val leader = Data.heroById[Game.party.firstOrNull() ?: "bolt"]
-        val tabIcons = mapOf(0 to crop("e/hit_spark", 48, 2, 4), 4 to Sprites["d/gold"]?.let { BitmapDrawable(resources, it) }, 5 to Sprites["d/purple_3"]?.let { BitmapDrawable(resources, it) },
-            1 to leader?.let { heroIcon(it) }, 2 to (Game.equip.firstOrNull { it != null } ?: Game.bag.firstOrNull())?.let { gearIcon(it) }, 3 to crop("e/coin_spin", 32, 0, 0))
+        // 탭 아이콘도 전부 주사위 (색 = 그 탭의 성격)
+        val tabIcons = mapOf(0 to die("red", 6), 4 to die("gold", 0), 5 to die("purple", 5), 1 to die("blue", 4), 2 to die("green", 3), 3 to die("yellow", 2))
         for ((i, label) in listOf(0 to "강화", 4 to "주사위", 5 to "스킬", 1 to "영웅", 2 to "장비", 3 to "상점")) {
             val t = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(0, dpi(3f), 0, dpi(2f)) }
             t.addView(ImageView(this).apply { setImageDrawable(tabIcons[i]); scaleType = ImageView.ScaleType.FIT_CENTER }, LinearLayout.LayoutParams(dpi(24f), dpi(24f)))
@@ -84,8 +83,8 @@ class MainActivity : Activity() {
             t.tag = i
             t.setOnClickListener { tab = i; paintTabs(); buildList(); scroll.scrollTo(0, 0) }
             val fr = FrameLayout(this); fr.addView(t, FrameLayout.LayoutParams(-1, -1))
-            val dot = View(this).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xFFFF3B30.toInt()); setStroke(dpi(1.5f), 0xFF3A0A06.toInt()) }; visibility = View.GONE }
-            fr.addView(dot, FrameLayout.LayoutParams(dpi(11f), dpi(11f), Gravity.TOP or Gravity.END).apply { topMargin = dpi(1f); rightMargin = dpi(1f) })
+            val dot = ImageView(this).apply { setImageDrawable(die("red", 1)); visibility = View.GONE }
+            fr.addView(dot, FrameLayout.LayoutParams(dpi(16f), dpi(16f), Gravity.TOP or Gravity.END).apply { topMargin = dpi(-2f); rightMargin = dpi(-1f) })
             tabDots[i] = dot
             tabBtns.add(Pair(t, lt)); bar.addView(fr, LinearLayout.LayoutParams(0, dpi(52f), 1f).apply { rightMargin = dpi(3f) })
         }
@@ -123,18 +122,10 @@ class MainActivity : Activity() {
     /** 입체 버튼: 아래쪽 진한 턱 + 위가 밝은 그라데이션 */
     private fun lighten(c: Int, k: Float) = Color.rgb(min(255, (Color.red(c) + (255 - Color.red(c)) * k).toInt()), min(255, (Color.green(c) + (255 - Color.green(c)) * k).toInt()), min(255, (Color.blue(c) + (255 - Color.blue(c)) * k).toInt()))
     private fun darken(c: Int, k: Float) = Color.rgb((Color.red(c) * k).toInt(), (Color.green(c) * k).toInt(), (Color.blue(c) * k).toInt())
-    /** 픽셀 입체 버튼: 검은 테두리, 위 밝은 줄, 아래 진한 턱 (네모 모서리) */
-    private fun pill(col: Int, r: Float = 0f): android.graphics.drawable.Drawable {
-        val p = 3
-        val layers = arrayOf<android.graphics.drawable.Drawable>(
-            ColorDrawable(0xFF140B05.toInt()), ColorDrawable(darken(col, .6f)), ColorDrawable(col), ColorDrawable(lighten(col, .35f)), ColorDrawable(lighten(col, .18f)))
-        return android.graphics.drawable.LayerDrawable(layers).apply {
-            setLayerInset(1, p, p, p, p)
-            setLayerInset(2, p, p, p, p * 2)
-            setLayerInset(3, p, p, p, 0); setLayerGravity(3, Gravity.TOP or Gravity.FILL_HORIZONTAL); setLayerHeight(3, p)
-            setLayerInset(4, p, p * 2, 0, p * 2); setLayerGravity(4, Gravity.LEFT or Gravity.FILL_VERTICAL); setLayerWidth(4, p)
-        }
-    }
+    /** 도트 입체 버튼: 회색 9칸 그림에 색을 곱해요 (테두리·모서리 깎임·위 밝은 줄·아래 턱) */
+    private fun pill(col: Int, r: Float = 0f): android.graphics.drawable.Drawable =
+        nine(R.drawable.pix_btn).apply { colorFilter = android.graphics.PorterDuffColorFilter(lighten(col, .12f), android.graphics.PorterDuff.Mode.MULTIPLY) }
+    private fun die(c: String, eye: Int) = Sprites[if (c == "gold" || c == "xp") "d/$c" else "d/${c}_$eye"]?.let { BitmapDrawable(resources, it) }
     private fun nine(id: Int) = resources.getDrawable(id, null).mutate().apply { isFilterBitmap = false }
     private fun tile(id: Int) = BitmapDrawable(resources, android.graphics.BitmapFactory.decodeResource(resources, id, android.graphics.BitmapFactory.Options().apply { inScaled = false })).apply { setTileModeXY(android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT); isFilterBitmap = false }
     private fun slotBg(edge: Int): android.graphics.drawable.Drawable = if (edge == 0) nine(R.drawable.pix_slot) else android.graphics.drawable.LayerDrawable(arrayOf(nine(R.drawable.pix_slot), GradientDrawable().apply { setColor(0); setStroke(dpi(2f), edge) }))
@@ -200,7 +191,7 @@ class MainActivity : Activity() {
 
     private fun buildUp() {
         // 목표 보상
-        row(iconView(crop("e/xp_gem", 32, 1, 4)), false, null, null, { if (Tree.claim()) World.banner("목표 달성! 보상 받기", 0xFFFFD76A.toInt()) }) { t1, t2, _, b ->
+        row(iconView(die("gold", 0)), false, null, null, { if (Tree.claim()) World.banner("목표 달성! 보상 받기", 0xFFFFD76A.toInt()) }) { t1, t2, _, b ->
             val g = Tree.goal(); val done = g.cur >= g.need
             t1.text = "목표 " + (Tree.goalN + 1) + " · " + g.txt
             t2.text = "진행 " + Game.fmt(min(g.cur, g.need)) + "/" + Game.fmt(g.need) + " · 결정 " + g.cry.toInt() + " + " + Tree.BR.first { it.c == g.essC }.nm + " 정수 " + g.ess.toInt()
@@ -220,10 +211,10 @@ class MainActivity : Activity() {
             seg.addView(bt, LinearLayout.LayoutParams(dpi(50f), dpi(32f)).apply { leftMargin = dpi(4f) })
         }
         list.addView(seg); paintMul()
-        val icons = listOf(Triple("e/hit_spark", 48, intArrayOf(2, 4)), Triple("e/glow_spark", 32, intArrayOf(0, 0)), Triple("e/hit_spark", 48, intArrayOf(1, 3)), Triple("e/coin_spin", 32, intArrayOf(0, 0)))
+        // 훈련 = 주사위 색: 공격 불꽃, 체력 서리, 속도 번개, 골드 경험치
+        val dice = listOf(die("red", 1), die("blue", 2), die("yellow", 3), die("xp", 0))
         for (i in 0..3) {
-            val (n, cell, fr) = icons[i]
-            row(iconView(crop(n, cell, fr[0], fr[1])), false, null, null, {
+            row(iconView(dice[i]), false, null, null, {
                 val (k, c) = Game.plan(i, mul)
                 if (!Game.maxed(i) && k > 0 && Game.gold >= c) { Game.gold -= c; World.goldShown = Game.gold; Game.lv[i] += k; if (i == 1) World.heroHp = Game.maxHp(); Game.save() }
             }) { t1, t2, _, b ->
