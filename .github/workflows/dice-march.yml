@@ -98,6 +98,18 @@ jobs:
             sleep 1
             adb exec-out screencap -p > shots/7b_triple.png
             adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es tab 5 --es roll 4
+            sleep 9
+            adb exec-out screencap -p > shots/8_jackpot.png
+            sleep 1
+            adb exec-out screencap -p > shots/8b_jackpot.png
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es fever 1
+            sleep 7
+            adb exec-out screencap -p > shots/9_fever.png
+            sleep 4
+            adb exec-out screencap -p > shots/9b_fever.png
+            adb shell am force-stop com.dicemarch.game
             adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1
             sleep 8
             adb exec-out screencap -p > shots/5_wallpaper.png

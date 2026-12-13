@@ -119,7 +119,7 @@ object Game {
             zone = o.optInt("zone"); step = o.optInt("step")
             xp = o.optDouble("xp", 0.0); hl = o.optInt("hl", 1); last = o.optLong("last", System.currentTimeMillis())
             gps = o.optDouble("gps", 0.0)
-            Dice.fromJson(o.optJSONObject("dice"))
+            Dice.fromJson(o.optJSONObject("dice")); Tree.fromJson(o.optJSONObject("tree"))
         } catch (e: Exception) { last = System.currentTimeMillis() }
     }
 
@@ -133,7 +133,7 @@ object Game {
         o.put("eq", JSONArray(equip.map { it?.toJson() ?: JSONObject.NULL })); o.put("bag", JSONArray(bag.map { it.toJson() }))
         o.put("stn", stones); o.put("bls", bless); o.put("prt", protect); o.put("ub", useBless); o.put("up", useProtect)
         o.put("gb", goldBuff); o.put("ab", atkBuff); o.put("du", dealsUntil); o.put("fr", freeRefresh); o.put("deals", JSONArray(deals.map { it.toJson() }))
-        o.put("zone", zone); o.put("step", step); o.put("xp", xp); o.put("hl", hl); o.put("last", last); o.put("gps", gps); o.put("dice", Dice.toJson())
+        o.put("zone", zone); o.put("step", step); o.put("xp", xp); o.put("hl", hl); o.put("last", last); o.put("gps", gps); o.put("dice", Dice.toJson()); o.put("tree", Tree.toJson())
         prefs?.edit()?.putString("s", o.toString())?.apply()
     }
 
@@ -148,13 +148,13 @@ object Game {
     fun st(id: String) = stars[id] ?: 0
 
     // ---------- 공식 ----------
-    fun dmg() = (8 + lv[0] * 4) * 1.07.pow(lv[0]) * (1 + (hl - 1) * .05) * (if (atkBuff > System.currentTimeMillis()) 2.0 else 1.0)
+    fun dmg() = (8 + lv[0] * 4) * 1.07.pow(lv[0]) * (1 + (hl - 1) * .05) * (if (atkBuff > System.currentTimeMillis()) 2.0 else 1.0) * (1 + Tree.f("r1")) * Dice.buffDmg()
     fun teamHpMul() = party.map { Data.heroById[it]!!.hp / 100 + min(pr(it), 4) * .05 }.average().let { if (it.isNaN()) 1.0 else it }
-    fun maxHp() = (120 + lv[1] * 25) * 1.07.pow(lv[1]) * (1 + (hl - 1) * .05) * teamHpMul() * (1 + gear("hp") / 100) * Dice.hpMul()
+    fun maxHp() = (120 + lv[1] * 25) * 1.07.pow(lv[1]) * (1 + (hl - 1) * .05) * teamHpMul() * (1 + gear("hp") / 100) * Dice.hpMul() * (1 + Tree.f("b1")) * Dice.buffHp()
     fun baseIntv() = .9 / (1 + lv[2] * .07)
-    fun gmul() = (1 + lv[3] * .15) * 1.04.pow(lv[3]) * (1 + (party.sumOf { Data.heroById[it]!!.mg } + gear("mag")) / 200) * (if (goldBuff > System.currentTimeMillis()) 2.0 else 1.0) * Dice.goldMul()
+    fun gmul() = (1 + lv[3] * .15) * 1.04.pow(lv[3]) * (1 + (party.sumOf { Data.heroById[it]!!.mg } + gear("mag")) / 200) * (if (goldBuff > System.currentTimeMillis()) 2.0 else 1.0) * Dice.goldMul() * (1 + Tree.f("g2")) * Dice.buffGold()
     fun xpMul() = (1 + (party.sumOf { Data.heroById[it]!!.xp } + gear("xp")) / 100) * Dice.goldMul()
-    fun walkMul() = 1 + (party.map { Data.heroById[it]!!.sp }.average().let { if (it.isNaN()) 0.0 else it } + gear("spd")) / 100
+    fun walkMul() = 1 + (party.map { Data.heroById[it]!!.sp }.average().let { if (it.isNaN()) 0.0 else it } + gear("spd")) / 100 * (1 + Tree.f("y2"))
     fun xpNeed() = floor(10 * 1.18.pow(hl - 1))
 
     /** 영웅 한 명의 한 번 공격 피해 (무기 세기와 쿨타임, 고유 보너스, 승급, 장비 반영). */
@@ -163,7 +163,7 @@ object Game {
         val bonus = 1 + (h.dp + min(pr(h.id), 4) * 3 + gear("dmg") + (if (h.id == "hoya") tails * 3.0 else 0.0)) / 100
         return dmg() * per * bonus * Dice.dmgMul(h.id)
     }
-    fun heroIntv(h: Data.Hero) = h.cd * baseIntv() / .9 / (1 + (h.cr + gear("cd")) / 100) / Dice.spdMul(h.id)
+    fun heroIntv(h: Data.Hero) = h.cd * baseIntv() / .9 / (1 + (h.cr + gear("cd")) / 100) / Dice.spdMul(h.id) / (1 + Tree.f("y1")) / Dice.buffSpd()
     fun area(h: Data.Hero) = 1 + (h.ar + gear("size")) / 100
 
     class Up(val nm: String, val base: Double, val g: Double, val max: Int)
@@ -200,7 +200,7 @@ object Game {
     fun offlineGold(): Pair<Double, Long> {
         val away = (System.currentTimeMillis() - last) / 1000
         if (away < 60 || gps <= 0) return Pair(0.0, away)
-        return Pair(gps * min(away.toDouble(), 8 * 3600.0) * .5, away)
+        return Pair(gps * min(away.toDouble(), 8 * 3600.0) * .5 * (1 + Tree.f("y4")), away)
     }
 
     fun fmt(v: Double): String {
@@ -230,8 +230,11 @@ object Game {
             tf.addAll(listOf("mor", "bolt", "phoenix")); stars["bolt"] = 2; stars["mor"] = 1; cnt["peng"] = 3.0
             gearUp(4, 6)
         }
-        Dice.fromJson(null)
+        Dice.fromJson(null); Tree.fromJson(null)
         if (n == 2) {
+            for (c in listOf("red", "yellow", "blue", "purple", "green", "gold")) Tree.ess[c] = 40.0 + c.length * 7
+            Tree.lv.putAll(mapOf("r1" to 6, "r2" to 3, "r3" to 1, "y1" to 4, "b1" to 3, "p1" to 3, "p2" to 1, "g1" to 2, "s1" to 3, "s2" to 1))
+            Tree.goalN = 4; Tree.stat["enh"] = 3.0; Dice.fever = 72.0; Dice.buffK = "atk"; Dice.buffMul = 3.0
             Dice.evo["mor"] = hashMapOf("atk" to 9, "sk" to 6, "star" to 4, "crit" to 3); Dice.aw["mor"] = 2
             Dice.evo["bolt"] = hashMapOf("atk" to 5, "spd" to 4, "hp" to 3, "star" to 2); Dice.aw["bolt"] = 1
             Dice.evo["phoenix"] = hashMapOf("atk" to 3, "gold" to 4, "star" to 5); Dice.lock["phoenix"] = 5
@@ -258,7 +261,7 @@ object Game {
 
     // ---------- 강화 ----------
     fun stoneNeed(it: Item) = 1 + it.enh / 2 + it.def.g / 2
-    fun enhRate(it: Item) = min(1.0, Data.enh[it.enh] + (if (useBless && bless > 0 && Data.enh[it.enh] < 1.0) .2 else 0.0))
+    fun enhRate(it: Item) = min(1.0, Data.enh[it.enh] + (if (Data.enh[it.enh] < 1.0) (if (useBless && bless > 0) .2 else 0.0) + Tree.f("g4") else 0.0))
     /** 0 성공, 1 실패(떨어짐), 2 실패(보호), -1 못 함 */
     fun enhance(it: Item): Int {
         val c = it.enhCost(); val sn = stoneNeed(it)
@@ -267,7 +270,7 @@ object Game {
         val usedBless = useBless && bless > 0 && Data.enh[it.enh] < 1.0
         val ok = Random.nextDouble() < enhRate(it)
         if (usedBless) bless--
-        val r = if (ok) { it.enh++; 0 } else if (it.enh > 0 && useProtect && protect > 0) { protect--; 2 } else { if (it.enh > 0) it.enh--; 1 }
+        val r = if (ok) { it.enh++; Tree.add("enh"); 0 } else if (it.enh > 0 && useProtect && protect > 0) { protect--; 2 } else { if (it.enh > 0) it.enh--; 1 }
         invVer++; save(); return r
     }
     fun rerollCost(it: Item) = 40.0 * (it.def.g + 1)

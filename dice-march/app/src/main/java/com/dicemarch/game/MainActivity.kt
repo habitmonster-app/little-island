@@ -21,6 +21,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.widget.*
+import kotlin.math.min
 import kotlin.random.Random
 
 /** 앱 화면: 위에는 싸우는 장면, 아래에는 강화 / 영웅 / 장비 탭. */
@@ -35,7 +36,7 @@ class MainActivity : Activity() {
     private val tabBtns = ArrayList<Button>()
     private var builtInv = -1; private var builtHero = -1; private var builtShop = -1
     private val tick = object : Runnable { override fun run() {
-        if ((tab == 2 && builtInv != Game.invVer) || (tab == 1 && builtHero != Game.heroVer) || (tab == 3 && builtShop != Game.shopVer) || (tab == 4 && builtDice != Dice.ver)) buildList()
+        if ((tab == 2 && builtInv != Game.invVer) || (tab == 1 && builtHero != Game.heroVer) || (tab == 3 && builtShop != Game.shopVer) || (tab == 4 && builtDice != Dice.ver) || (tab == 5 && builtTree != Tree.ver)) buildList()
         refresh(); ui.postDelayed(this, 250)
     } }
 
@@ -62,15 +63,16 @@ class MainActivity : Activity() {
         Game.init(this)
         window.statusBarColor = Color.BLACK
         intent?.getStringExtra("demo")?.toIntOrNull()?.let { Game.demo(it); World.heroHp = Game.maxHp(); World.goldShown = Game.gold; World.keepArt() }
-        intent?.getStringExtra("roll")?.let { rv -> if (rv == "3") { Dice.lock.clear(); Dice.forceKind = "atk" }; ui.postDelayed({ World.rollNow() }, 2500) }
+        intent?.getStringExtra("roll")?.let { rv -> if (rv == "3") { Dice.lock.clear(); Dice.forceKind = "atk" }; if (rv == "4") { Dice.lock.clear(); Dice.forceKind = "star" }; ui.postDelayed({ World.rollNow() }, 2500) }
+        if (intent?.getStringExtra("fever") == "1") ui.postDelayed({ World.addFever(100.0) }, 2500)
         if (intent?.getStringExtra("wp") == "1") { setContentView(GameView(this, true)); return }
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xFF0B0B12.toInt()) }
         root.addView(GameView(this), LinearLayout.LayoutParams(-1, 0, 60f))
         val pan = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xFF171725.toInt()) }
         root.addView(pan, LinearLayout.LayoutParams(-1, 0, 40f))
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(8f), dpi(8f), dpi(8f), dpi(6f)) }
-        for ((i, label) in listOf(0 to "강화", 4 to "주사위", 1 to "영웅", 2 to "장비", 3 to "상점")) {
-            val bt = btn(label, 0xFF25253A.toInt(), Color.WHITE, 14f); bt.tag = i
+        for ((i, label) in listOf(0 to "강화", 4 to "주사위", 5 to "스킬", 1 to "영웅", 2 to "장비", 3 to "상점")) {
+            val bt = btn(label, 0xFF25253A.toInt(), Color.WHITE, 13f); bt.tag = i; bt.setPadding(0, 0, 0, 0)
             bt.setOnClickListener { tab = i; paintTabs(); buildList(); scroll.scrollTo(0, 0) }
             tabBtns.add(bt); bar.addView(bt, LinearLayout.LayoutParams(0, dpi(38f), if (i == 4) 1.3f else 1f).apply { rightMargin = dpi(3f) })
         }
@@ -145,12 +147,20 @@ class MainActivity : Activity() {
 
     private fun buildList() {
         list.removeAllViews(); rows.clear()
-        when (tab) { 0 -> buildUp(); 1 -> buildHeroes(); 2 -> buildGear(); 4 -> buildDice(); else -> buildShop() }
-        builtInv = Game.invVer; builtHero = Game.heroVer; builtShop = Game.shopVer; builtDice = Dice.ver
+        when (tab) { 0 -> buildUp(); 1 -> buildHeroes(); 2 -> buildGear(); 4 -> buildDice(); 5 -> buildTree(); else -> buildShop() }
+        builtInv = Game.invVer; builtHero = Game.heroVer; builtShop = Game.shopVer; builtDice = Dice.ver; builtTree = Tree.ver
         refresh()
     }
 
     private fun buildUp() {
+        // 목표 보상
+        row(iconView(crop("e/xp_gem", 32, 1, 4)), false, null, null, { if (Tree.claim()) World.banner("목표 달성! 보상 받기", 0xFFFFD76A.toInt()) }) { t1, t2, _, b ->
+            val g = Tree.goal(); val done = g.cur >= g.need
+            t1.text = "목표 " + (Tree.goalN + 1) + " · " + g.txt
+            t2.text = "진행 " + Game.fmt(min(g.cur, g.need)) + "/" + Game.fmt(g.need) + " · 결정 " + g.cry.toInt() + " + " + Tree.BR.first { it.c == g.essC }.nm + " 정수 " + g.ess.toInt()
+            t1.setTextColor(if (done) 0xFFFFD76A.toInt() else 0xFFF4EFE2.toInt())
+            setBtn(b, if (done) "받기!" else Math.round(100 * min(1.0, g.cur / g.need)).toString() + "%", done, col = 0xFFB8862B.toInt())
+        }
         val icons = listOf(Triple("e/hit_spark", 48, intArrayOf(2, 4)), Triple("e/glow_spark", 32, intArrayOf(0, 0)), Triple("e/hit_spark", 48, intArrayOf(1, 3)), Triple("e/coin_spin", 32, intArrayOf(0, 0)))
         for (i in 0..3) {
             val (n, cell, fr) = icons[i]
@@ -221,6 +231,41 @@ class MainActivity : Activity() {
         msg.append("변신 · ").append(h.tf).append("\n조건: 승급 5단계 뒤 ").append(h.ct).append("\n기술: ").append(h.sk)
         msg.append("\n\n승급 1~4단계: 단계마다 피해 +3%, 체력 +5%\n별 ★: 변신 기술 +10%, 변신 조건 10% 쉬워짐")
         AlertDialog.Builder(this).setTitle(h.nm + " · " + h.cls).setMessage(msg.toString()).setPositiveButton("닫기", null).show()
+    }
+
+    // ---------- 정수 스킬 트리 ----------
+    private var builtTree = -1; private var treeBr = 0
+    private fun flatIcon(c: String) = Sprites["d/flat_" + c]?.let { BitmapDrawable(resources, it) }
+    private fun buildTree() {
+        header("정수 스킬 트리 · 주사위에서 나온 색으로 정수가 모여요", null, null)
+        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        for ((i, b) in Tree.BR.withIndex()) {
+            val on = i == treeBr
+            val c = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(0, dpi(4f), 0, dpi(3f)); background = round(if (on) 0xFF2E2A44.toInt() else 0xFF0D0D17.toInt(), 9f, if (on) b.col else 0) }
+            c.addView(ImageView(this).apply { setImageDrawable(flatIcon(b.c)) }, LinearLayout.LayoutParams(dpi(24f), dpi(24f)))
+            val t = tv(11f, b.col); t.gravity = Gravity.CENTER; t.text = b.nm + "\n" + Game.fmt(Tree.has(b.c)); t.maxLines = 2
+            c.addView(t, LinearLayout.LayoutParams(-1, -2))
+            c.setOnClickListener { treeBr = i; buildList() }
+            bar.addView(c, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i < 5) rightMargin = dpi(3f) })
+        }
+        list.addView(bar, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(2f); bottomMargin = dpi(4f) })
+        val br = Tree.BR[treeBr]
+        val sub = tv(12f, 0xFFA8A3B8.toInt()); sub.maxLines = 3; sub.ellipsize = null
+        sub.text = br.nm + " 갈래 (" + br.sub + ") · 정수 " + Game.fmt(Tree.has(br.c)) + "개\n앞 칸이 Lv3이 되면 다음 칸이 열려요"
+        list.addView(sub)
+        for (n in Tree.NODES.filter { it.c == br.c }) {
+            row(iconView(flatIcon(br.c), if (Tree.L(n.k) > 0) br.col else 0), false, null, null, { if (Tree.buy(n)) World.banner(n.nm + " Lv " + Tree.L(n.k) + "!", br.col) }) { t1, t2, _, b ->
+                val l = Tree.L(n.k); val open = Tree.open(n)
+                t1.text = (n.tier + 1).toString() + "단계 · " + n.nm + "  Lv " + l + "/" + n.max
+                t1.setTextColor(if (!open) 0xFF77748A.toInt() else if (l > 0) br.col else 0xFFF4EFE2.toInt())
+                t2.text = if (!open) "잠김 · 앞 칸 Lv3 필요" else if (l == 0) Tree.desc(n, 1) else if (l >= n.max) Tree.desc(n) else Tree.desc(n) + " → " + Tree.desc(n, l + 1).replace(Regex("^.*?([+-]?[0-9.]+%).*$"), "$1")
+                when {
+                    !open -> setBtn(b, "잠김", false)
+                    l >= n.max -> setBtn(b, "최고", false, true)
+                    else -> { val c = Tree.cost(n); setBtn(b, "정수 " + Game.fmt(c) + "\n" + (if (l == 0) "배우기" else "+1"), Tree.has(n.c) >= c, col = Color.rgb(Color.red(br.col) * 5 / 10, Color.green(br.col) * 5 / 10, Color.blue(br.col) * 5 / 10)) }
+                }
+            }
+        }
     }
 
     // ---------- 진화 주사위 ----------

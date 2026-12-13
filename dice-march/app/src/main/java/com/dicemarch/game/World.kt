@@ -87,7 +87,7 @@ object World {
         for (i in 0 until n) {
             val m = when (kind) { 'b' -> z.b; 'e' -> z.e; else -> z.n[Random.nextInt(z.n.size)] }
             val mul = when (kind) { 'b' -> doubleArrayOf(9.0, 1.7, 25.0); 'e' -> doubleArrayOf(4.0, 1.4, 6.0); else -> doubleArrayOf(1.0 / (1 + (n - 1) * .35), 1.0 / (1 + (n - 1) * .3), 1.0 / n * 1.3) }
-            val hp = 22 * 1.16.pow(ml) * mul[0]
+            val hp = 22 * 1.16.pow(ml) * mul[0] * (if (kind == 'b') 1 - Tree.f("b4") else 1.0)
             val sc = when (kind) { 'n' -> 2f; 'e' -> 1.8f; else -> 1.7f }
             mons.add(Mon(m.first, m.second, kind, hp, hp, 5 * 1.14.pow(ml) * mul[1], 3 * 1.15.pow(ml) * mul[2], if (kind == 'b') 25.0 else if (kind == 'e') 8.0 else 2.0, cam + vw * 1.1f + i * 48, sc).apply { if (kind == 'b') skT = (Data.bosses[k]?.every ?: 6.0).toFloat() + 2 })
         }
@@ -109,9 +109,10 @@ object World {
 
     /** 영웅 h 의 공격이 m 에 맞음. 범위형이면 둘레 적도 같이. */
     private fun heroStrike(h: Data.Hero, m: Mon, mul: Double, ranged: Boolean) {
-        val crit = Random.nextFloat() < .12f + Dice.crit(h.id).toFloat()
+        val crit = Random.nextFloat() < .12f + Dice.crit(h.id).toFloat() + Tree.f("g1").toFloat() + Dice.buffCrit().toFloat()
         if (crit) { critRow++; if (critRow >= 3) { critRow = 0; bump("triple", 1.0) } } else critRow = 0
-        val d = Game.heroHit(h) * mul * (if (crit) 2.0 else 1.0) * (.9 + Random.nextDouble() * .2)
+        val d = Game.heroHit(h) * mul * (if (crit) 2.0 * (1 + Tree.f("r2")) else 1.0) * (.9 + Random.nextDouble() * .2) * (if (slotOf(h.id) > 0) 1 + Tree.f("p2") else 1.0)
+        if (Random.nextDouble() < Tree.f("y3")) later(.12f) { mons.filter { !it.dead && it.wx - cam < vw }.randomOrNull()?.let { t -> addFx("hit_spark", 48, 5, 25f, 4, t.wx - cam, lane() - 60, 2f, true); hit(t, d * .6, 4, false) } }
         val targets = if (h.aoe) mons.filter { !it.dead && abs(it.wx - m.wx) < 70 * Game.area(h) } else listOf(m)
         if (h.aoe && ranged) boom(h.ess, m.wx - cam, lane() - 18, .7f * Game.area(h).toFloat())
         for (t in targets) {
@@ -122,7 +123,7 @@ object World {
 
     fun hit(m: Mon, d0: Double, col: Int, crit: Boolean) {
         if (m.dead) return
-        val d = d0 * partyMul(m)
+        val d = d0 * partyMul(m) * (if (m.kind == 'b') 1 + Tree.f("r4") else 1.0)
         m.hp -= d; m.ht = .1f
         val sx = m.wx - cam; val y = lane() - 30
         addFx("hit_spark", 48, 5, 25f, col, sx - 10 + Random.nextFloat() * 20, y - Random.nextFloat() * 20, 1.3f, true)
@@ -159,8 +160,15 @@ object World {
         if (has("rumi")) { rumiKills++; if (rumiKills % 30 == 0) later(.1f) { val h = H("rumi"); boom(0, sx, y - 30, 1.6f); shake = .3f; say(slotOf("rumi"), "불씨 폭발!", 0xFFFF9A6E.toInt()); mons.filter { !it.dead }.forEach { hit(it, Game.heroHit(h) * 3, 0, false) } } }
         if (has("mor") && Random.nextFloat() < .15f) { soulT = 10f; say(slotOf("mor"), "영혼 수확 +25%", 0xFFC9A2FF.toInt()) }
         if (has("pim") && Random.nextFloat() < .25f) acidT = 4f
+        // 스킬 트리
+        if (Tree.L("b3") > 0) heroHp = min(Game.maxHp(), heroHp + Game.maxHp() * Tree.f("b3"))
+        if (Random.nextDouble() < Tree.f("r3")) later(.05f) { boom(0, sx, y - 30, 1.2f); mons.filter { !it.dead && abs(it.wx - m.wx) < 90 }.forEach { t -> hit(t, Game.heroHit(H(Game.party[0])) * 1.5, 0, false) } }
+        // 피버 게이지 · 정수
+        addFever(when (m.kind) { 'b' -> 8.0; 'e' -> 4.0; else -> .8 })
+        if (m.kind != 'n') { val c = Tree.ZONE_C[Game.zone % 6]; val a = if (m.kind == 'b') 3.0 else 1.0; Tree.gain(c, a); Tree.add("ess", a) }
+        if (m.kind == 'e' && Random.nextDouble() < Tree.f("s2")) later(1f) { rollNow() }
         if (m.kind == 'b') {
-            bump("boss", 1.0)
+            bump("boss", 1.0); Tree.add("boss")
             Game.zone++; Game.step = 0; boneUsed = false
             banner("보스 처치!", 0xFFFFD76A.toInt())
             later(.9f) { fade = 1f; keepArt(); banner(zone().nm + " 도착", 0xFFBFE6FF.toInt()) }
@@ -180,8 +188,21 @@ object World {
     private var rollRes: Dice.Result? = null; private var rollT = 0f; private var rollEnd = 0f; private var shown = false
     private val reels = ArrayList<Reel>(); private val sparks = ArrayList<FloatArray>() // x y vx vy life col
     private var teaseT = 0f; private var redT = 0f
-    fun rollNow() {
-        val r = Dice.roll() ?: return
+    private val rains = ArrayList<FloatArray>(); private var countT = 0f
+    private var pendingFever = false
+    fun addFever(v: Double) {
+        if (Dice.feverOn()) return
+        Dice.fever = min(100.0, Dice.fever + v)
+        if (Dice.fever >= 100) {
+            Dice.fever = 0.0; Dice.feverUntil = System.currentTimeMillis() + 30_000
+            banner("피버 타임! 공격 속도·골드 x2", 0xFFFFC94A.toInt()); shake = .4f
+            if (rollRes == null) later(.8f) { rollNow(true) } else pendingFever = true
+        }
+    }
+    fun rollNow(fever: Boolean = false) {
+        if (rollRes != null) { if (fever) pendingFever = true; return }
+        val r = Dice.roll(fever, max(gpsNow, Game.gps)) ?: return
+        rains.clear(); countT = 0f
         rollRes = r; rollT = 0f; shown = false; reels.clear(); sparks.clear()
         val n = r.ids.size
         // 앞 두 칸이 같으면 마지막 칸은 두근두근 천천히
@@ -220,6 +241,9 @@ object World {
                 sparks.add(floatArrayOf(diceX(i, n), y0, cos(a) * v, sin(a) * v - 120, 1.1f * (.6f + Random.nextFloat() * .4f), col.toFloat()))
             }
             shake = when (r.kind) { 4, 3 -> .7f; 2 -> .35f; else -> .12f }
+            val rn = when (r.kind) { 4 -> 160; 3 -> 90; 2 -> 35; else -> 0 }
+            for (k in 0 until rn) rains.add(floatArrayOf(Random.nextFloat() * vw, -20 - Random.nextFloat() * 300, (Random.nextFloat() - .5f) * 40, 80 + Random.nextFloat() * 120, Random.nextFloat()))
+            goldShown = Game.gold
             for ((i, id) in r.ids.withIndex()) {
                 val f = Dice.FACES[Dice.facesOf(id)[r.eyes[i] - 1]]!!
                 num(slotX(i) + 10, slotY(i) - 92, f.nm + " +" + r.gains[i], f.col, r.gains[i] > 1)
@@ -229,7 +253,15 @@ object World {
                 shake = .5f; Game.heroVer++
             }
         }
-        if (rollT > rollEnd) rollRes = null
+        if (shown) countT += dt
+        for (q in rains) { q[1] += q[3] * dt; q[3] += 300 * dt; q[0] += q[2] * dt; q[4] += dt }
+        rains.removeAll { it[1] > fieldH + 30 }
+        if (rollT > rollEnd) {
+            val tease = teaseT < 90
+            rollRes = null
+            if (r.kind == 0 && tease && !r.fever) { addFever(30.0); toast(null, "아깝다! 피버 게이지 +30", 0xFFFFB36B.toInt()) }
+            if (pendingFever) { pendingFever = false; later(.6f) { rollNow(true) } }
+        }
     }
     private val DS = 60f
     private fun diceY() = if (wallpaper) top + 300f else fieldH * .43f
@@ -274,15 +306,23 @@ object World {
             }
         }
         for (q in sparks) { fill.color = ((min(1f, q[4] / .5f) * 255).toInt() shl 24) or (q[5].toInt() and 0xFFFFFF); c.drawRect(q[0] - 2, q[1] - 2, q[0] + 2, q[1] + 2, fill) }
+        val cs = Sprites["e/coin_spin"]
+        for (q in rains) cellAt(c, cs, 32, ((q[4] * 16).toInt() + (q[0].toInt() % 8)) % 8, 0, q[0], q[1], 22f, pix)
         if (shown) {
             val t = rollT - reels.maxOf { it.T }
             val s = if (t < .25f) 1.6f - .6f * (t / .25f) else 1f
             val ty = y0 - DS * .5f - 44
+            val tc = if (r.kind == 4) Color.HSVToColor(floatArrayOf((tod * 360) % 360, .55f, 1f)) else r.comboCol
             c.save(); c.scale(s, s, vw / 2, ty - 10)
-            outlined(c, r.combo, vw / 2, ty, if (r.kind >= 3) 34f else 28f, r.comboCol, Paint.Align.CENTER, 6f, Sprites.title)
+            outlined(c, (if (r.kind == 4) "잭팟! " else "") + r.combo, vw / 2, ty, if (r.kind >= 3) 34f else 28f, tc, Paint.Align.CENTER, 6f, Sprites.title)
             c.restore()
-            outlined(c, "진화 주사위 · 결정 +" + r.cry.toInt(), vw / 2, ty + 20, 13f, 0xFFE8E2FF.toInt(), Paint.Align.CENTER, 3f)
-        } else outlined(c, "진화 주사위", vw / 2, y0 - DS * .5f - 44, 24f, 0xFFE8E2FF.toInt(), Paint.Align.CENTER, 5f, Sprites.title)
+            val sub = (if (r.streak >= 2) r.streak.toString() + "연속 트리플! · " else "") + (if (r.buffTxt.isNotEmpty()) "다음 보스까지 " + r.buffTxt else "진화 주사위") + " · 결정 +" + r.cry.toInt()
+            outlined(c, sub, vw / 2, ty + 20, 13f, if (r.mul > 1) 0xFFFFE9A0.toInt() else 0xFFE8E2FF.toInt(), Paint.Align.CENTER, 3f)
+            // 골드가 촤르르 올라가요
+            if (r.gold > 0) { val k = min(1f, countT / 1.4f); val v = r.gold * (1 - (1 - k) * (1 - k) * (1 - k))
+                outlined(c, "+" + Game.fmt(v) + " 골드", vw / 2, y0 + DS * .5f + 62, if (r.kind >= 3) 26f else 19f, 0xFFFFD23F.toInt(), Paint.Align.CENTER, 5f, Sprites.title) }
+            if (r.essTxt.isNotEmpty()) outlined(c, "정수 " + r.essTxt, vw / 2, y0 + DS * .5f + 82, 12f, 0xFFC9E6FF.toInt(), Paint.Align.CENTER, 3f)
+        } else outlined(c, if (r.fever) "피버 굴림! ★황금 고정" else "진화 주사위", vw / 2, y0 - DS * .5f - 44, 24f, if (r.fever) 0xFFFFC94A.toInt() else 0xFFE8E2FF.toInt(), Paint.Align.CENTER, 5f, Sprites.title)
         c.restore()
     }
 
@@ -313,7 +353,7 @@ object World {
         for (id in Game.party) {
             val h = H(id)
             if (h.ck != key || Game.pr(id) < 5 || Game.tf.contains(id)) continue
-            Game.cnt[id] = if (key == "nohit") max(Game.cnt[id] ?: 0.0, v) else (Game.cnt[id] ?: 0.0) + v
+            Game.cnt[id] = if (key == "nohit") max(Game.cnt[id] ?: 0.0, v) else (Game.cnt[id] ?: 0.0) + v * (1 + Tree.f("p3"))
         }
     }
     private fun checkTf() {
@@ -344,6 +384,7 @@ object World {
         if (shield) { shield = false; say(slotOf("serin"), "얼음 방패", 0xFF8FE4FF.toInt()); return }
         var d = d0
         if (yetiT > 0) d *= .7
+        d *= 1 - Tree.f("b2")
         heroHp -= d; noHitT = 0f; standT = 0f
         hitFlash = .15f
         bump("hits", 1.0)
@@ -427,7 +468,7 @@ object World {
             // 변신 기술
             if (Game.tf.contains(id) && tg != null && tg.wx - cam < vw * .95f && a.skT <= 0) {
                 a.skT = h.scd.toFloat()
-                val p = Game.heroHit(h) * h.sx * (1 + .1 * Game.st(id)) * Dice.skMul(id)
+                val p = Game.heroHit(h) * h.sx * (1 + .1 * Game.st(id)) * Dice.skMul(id) * (1 + Tree.f("p1")) * Dice.buffSk()
                 num(slotX(i), slotY(i) - 104, h.tf, 0xFFFFD76A.toInt(), false)
                 for (m in mons.filter { !it.dead && it.wx - cam < vw }) { boom(h.ess, m.wx - cam, ln - 36, 1.1f); hit(m, p, h.ess, false) }
             }
@@ -637,6 +678,11 @@ object World {
             outlined(c, n.txt, n.x, n.y - p * 34, sz, (n.col and 0x00FFFFFF) or ((a * 255).toInt() shl 24))
         }
         if (hitFlash > 0) { fill.color = ((hitFlash / .15f * 60).toInt() shl 24) or 0xFF2020; c.drawRect(0f, 0f, vw, fh, fill) }
+        if (Dice.feverOn()) {
+            val a = ((.35f + .15f * sin(tod * 6)) * 255).toInt()
+            fill.shader = LinearGradient(0f, 0f, 0f, 70f, (a shl 24) or 0xFFC94A, 0x00FFC94A, Shader.TileMode.CLAMP); c.drawRect(0f, 0f, vw, 70f, fill)
+            fill.shader = LinearGradient(0f, fh - 70, 0f, fh, 0x00FFC94A, (a shl 24) or 0xFFC94A, Shader.TileMode.CLAMP); c.drawRect(0f, fh - 70, vw, fh, fill); fill.shader = null
+        }
         drawHud(c)
         mons.firstOrNull { it.kind == 'b' && !it.dead }?.let { b ->
             val bw = vw * .8f; val bx = vw * .1f; val by = top + 192
@@ -712,6 +758,13 @@ object World {
         val now = System.currentTimeMillis(); val bf = ArrayList<String>()
         if (Game.goldBuff > now) bf.add("골드x2 " + mmss(Game.goldBuff - now))
         if (Game.atkBuff > now) bf.add("힘x2 " + mmss(Game.atkBuff - now))
+        if (Dice.buffMul > 1) bf.add(Dice.buffName())
+        // 피버 게이지
+        val fon = Dice.feverOn()
+        fill.color = 0x88000000.toInt(); c.drawRect(14f, t0 + 33, 112f, t0 + 39, fill)
+        fill.color = if (fon) Color.HSVToColor(floatArrayOf(40 + 15 * sin(tod * 8), .8f, 1f)) else 0xFFFF9A3C.toInt()
+        c.drawRect(14f, t0 + 33, 14f + 98 * (if (fon) (Dice.feverUntil - now) / 30000f else (Dice.fever / 100).toFloat()), t0 + 39, fill)
+        outlined(c, if (fon) "피버! " + mmss(Dice.feverUntil - now) else "피버 " + Dice.fever.toInt() + "%", 14f, t0 + 52, 11f, if (fon) 0xFFFFC94A.toInt() else 0xFFFFB36B.toInt(), Paint.Align.LEFT, 3f)
         if (bf.isNotEmpty()) outlined(c, bf.joinToString("  "), vw - 14, t0 + 52, 12f, 0xFFFFB36B.toInt(), Paint.Align.RIGHT, 3f)
         val g = Game.fmt(goldShown)
         txt.typeface = Sprites.font; txt.textSize = 40f

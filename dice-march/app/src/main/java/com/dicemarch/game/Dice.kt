@@ -57,7 +57,7 @@ object Dice {
     fun lvOf(id: String, k: String) = evo[id]?.get(k) ?: 0
     fun total(id: String) = evo[id]?.filterKeys { it != "star" }?.values?.sum() ?: 0
     fun awOf(id: String) = aw[id] ?: 0
-    fun awMul(id: String) = 1 + .5 * awOf(id)
+    fun awMul(id: String) = 1 + .5 * awOf(id) * (1 + Tree.f("p4"))
     fun awName(id: String) = AW_NAMES[min(awOf(id), AW_NAMES.size - 1)].let { if (awOf(id) >= AW_NAMES.size) it + " " + (awOf(id) - AW_NAMES.size + 2) else it }
 
     // ---------- 능력치에 주는 효과 ----------
@@ -68,9 +68,23 @@ object Dice {
     fun hpMul() = 1 + Game.party.sumOf { .03 * lvOf(it, "hp") * awMul(it) }
     fun goldMul() = 1 + Game.party.sumOf { .04 * lvOf(it, "gold") * awMul(it) }
 
+    // ---------- 잭팟 배율 (보스 굴림 결과 → 다음 보스까지) · 피버 ----------
+    var buffK = ""; var buffMul = 1.0; var streak = 0
+    var fever = 0.0; var feverUntil = 0L
+    fun bm(k: String) = if (buffMul > 1 && (buffK == k || buffK == "star")) buffMul else 1.0
+    fun feverOn() = feverUntil > System.currentTimeMillis()
+    fun buffDmg() = bm("atk")
+    fun buffSpd() = (1 + (bm("spd") - 1) * .5) * (if (feverOn()) 2.0 else 1.0)
+    fun buffHp() = bm("hp")
+    fun buffSk() = bm("sk")
+    fun buffCrit() = min(.4, (bm("crit") - 1) * .08)
+    fun buffGold() = bm("gold") * (if (buffK == "crit") 1.0 else 1.0) * (if (feverOn()) 2.0 else 1.0)
+    fun buffName(): String = if (buffMul <= 1) "" else (if (buffK == "star") "전부" else FACES[buffK]!!.nm) + " x" + fmtMul(buffMul)
+    fun fmtMul(m: Double) = if (m == Math.floor(m)) m.toInt().toString() else String.format("%.1f", m)
+
     // ---------- 결정으로 손대기 ----------
-    fun changeCost(id: String) = 60.0 + 20 * (faces[id]?.let { cur -> cur.indices.count { cur[it] != baseFaces(Data.heroById[id]!!)[it] } } ?: 0)
-    const val LOCK_COST = 40.0
+    fun changeCost(id: String) = (1 - Tree.f("s4")) * (60.0 + 20 * (faces[id]?.let { cur -> cur.indices.count { cur[it] != baseFaces(Data.heroById[id]!!)[it] } } ?: 0))
+    val LOCK_COST get() = Math.round(40.0 * (1 - Tree.f("s4"))).toDouble()
     fun change(id: String, idx: Int, k: String): Boolean {
         if (idx == 5 || k == "star") return false
         val c = changeCost(id); if (Game.crystals < c) return false
@@ -85,14 +99,17 @@ object Dice {
 
     // ---------- 굴림 ----------
     /** kind: 3 트리플, 4 황금 트리플, 2 페어, 0 꽝. held = 고정해서 안 구른 칸 */
-    class Result(val ids: List<String>, val eyes: List<Int>, val gains: List<Int>, val combo: String, val comboCol: Int, val cry: Double, val awoke: List<String>, val kind: Int, val held: List<Boolean>, val match: List<Boolean>)
+    class Result(val ids: List<String>, val eyes: List<Int>, val gains: List<Int>, val combo: String, val comboCol: Int, val cry: Double, val awoke: List<String>, val kind: Int, val held: List<Boolean>, val match: List<Boolean>,
+                 val mul: Double, val buffTxt: String, val gold: Double, val fever: Boolean, val streak: Int, val essTxt: String)
 
-    fun roll(): Result? {
+    /** fever: 첫 칸이 ★황금으로 고정된 채 굴러요 */
+    fun roll(isFever: Boolean = false, gps: Double = 0.0): Result? {
         val ids = Game.party.take(3)
         if (ids.isEmpty()) return null
-        val held = ids.map { lock.containsKey(it) }
+        val held = ids.mapIndexed { i, id -> (isFever && i == 0) || lock.containsKey(id) }
         val fk = forceKind; forceKind = null
-        val eyes = ids.map { id -> lock.remove(id)?.let { it + 1 } ?: fk?.let { k -> facesOf(id).indexOf(k).let { if (it < 0) 6 else it + 1 } } ?: (Random.nextInt(6) + 1) }
+        val eyes = ids.mapIndexed { i, id -> if (isFever && i == 0) 6 else lock.remove(id)?.let { it + 1 } ?: fk?.let { k -> facesOf(id).indexOf(k).let { if (it < 0) 6 else it + 1 } } ?: (Random.nextInt(6) + 1) }
+        if (isFever) lock.remove(ids[0])
         val n = ids.size
         val ks = ids.mapIndexed { i, id -> facesOf(id)[eyes[i] - 1] }
         // 원작 규칙: 색이 같으면 족보, ★황금은 어느 색으로도 쳐 줌
@@ -107,6 +124,26 @@ object Dice {
             same >= 2 -> { val k = best?.takeIf { it.value + stars >= 2 }?.key; combo = (if (k != null) FACES[k]!!.el + " " else "") + "페어!"; col = if (k != null) FACES[k]!!.col else 0xFFFFC94A.toInt(); cry = 15.0; kind = 2
                 for (i in 0 until n) if (ks[i] == "star" || ks[i] == k) { gains[i] = 2; match[i] = true } }
         }
+        // 잭팟 배율: 연속 트리플이면 x3 → x4 → x5 …
+        if (kind >= 3) streak++ else streak = 0
+        val mul = when (kind) { 4 -> 10.0 + (streak - 1) * 2; 3 -> 3.0 + (streak - 1); 2 -> 1.5; else -> 1.0 }
+        val bk = when (kind) { 4 -> "star"; 0 -> ""; else -> ks.firstOrNull { it != "star" && ks.count { x -> x == it || x == "star" } >= 2 } ?: "star" }
+        buffK = bk; buffMul = mul
+        val gold = if (kind >= 2) gps * 60 * mul * (if (kind == 4) 3 else 1) else gps * 20
+        if (kind == 4) cry *= 1 + (streak - 1) * .5
+        cry *= 1 + Tree.f("s1")
+        if (kind >= 2) Tree.add("combo")
+        // 피버 게이지: 페어 +20, 꽝 +6 (아깝게 빗나간 꽝은 World 에서 +30)
+        if (!isFever) fever = min(100.0, fever + (if (kind == 2) 20.0 else if (kind == 0) 6.0 else 0.0))
+        // 정수: 나온 색만큼
+        val essGot = LinkedHashMap<String, Double>()
+        for (i in 0 until n) {
+            val c = FACES[ks[i]]!!.c.let { if (it == "xp") Tree.BR[Random.nextInt(5)].c else it }
+            val amt = gains[i] * 2.0 * (1 + Game.zone / 4.0)
+            Tree.ess[c] = Tree.has(c) + amt; essGot[c] = (essGot[c] ?: 0.0) + amt
+            if (Random.nextDouble() < Tree.f("s3")) gains[i]++
+        }
+        val essTxt = essGot.entries.joinToString("  ") { (c, v) -> Tree.BR.first { it.c == c }.nm + " +" + v.toInt() }
         val awoke = ArrayList<String>()
         for (i in 0 until n) {
             val id = ids[i]; val k = facesOf(id)[eyes[i] - 1]
@@ -114,9 +151,9 @@ object Dice {
             m[k] = (m[k] ?: 0) + gains[i]
             if (k == "star") while ((m["star"] ?: 0) >= AWAKE_NEED) { m["star"] = (m["star"] ?: 0) - AWAKE_NEED; aw[id] = awOf(id) + 1; awoke.add(id) }
         }
-        Game.crystals += cry; rolls++; ver++; Game.heroVer++
+        Game.crystals += cry; Game.gold += gold; rolls++; ver++; Game.heroVer++; Tree.ver++
         Game.save()
-        return Result(ids, eyes, gains, combo, col, cry, awoke, kind, held, match)
+        return Result(ids, eyes, gains, combo, col, cry, awoke, kind, held, match, mul, if (kind >= 2) buffName() else "", gold, isFever, streak, essTxt)
     }
 
     // ---------- 저장 ----------
@@ -125,15 +162,17 @@ object Dice {
         o.put("f", JSONObject().apply { for ((k, v) in faces) put(k, JSONArray(v.toList())) })
         o.put("e", JSONObject().apply { for ((k, v) in evo) put(k, JSONObject(v as Map<*, *>)) })
         o.put("a", JSONObject(aw as Map<*, *>)); o.put("l", JSONObject(lock as Map<*, *>)); o.put("r", rolls)
+        o.put("bk", buffK).put("bm", buffMul).put("st", streak).put("fv", fever).put("fu", feverUntil)
         return o
     }
     fun fromJson(o: JSONObject?) {
-        faces.clear(); evo.clear(); aw.clear(); lock.clear(); rolls = 0
+        faces.clear(); evo.clear(); aw.clear(); lock.clear(); rolls = 0; buffK = ""; buffMul = 1.0; streak = 0; fever = 0.0; feverUntil = 0L
         if (o == null) return
         o.optJSONObject("f")?.let { f -> for (k in f.keys()) { val a = f.getJSONArray(k); if (a.length() == 6 && Data.heroById.containsKey(k)) faces[k] = Array(6) { a.getString(it) } } }
         o.optJSONObject("e")?.let { e -> for (k in e.keys()) { val m = HashMap<String, Int>(); val x = e.getJSONObject(k); for (f in x.keys()) m[f] = x.getInt(f); evo[k] = m } }
         o.optJSONObject("a")?.let { a -> for (k in a.keys()) aw[k] = a.getInt(k) }
         o.optJSONObject("l")?.let { a -> for (k in a.keys()) lock[k] = a.getInt(k) }
         rolls = o.optInt("r")
+        buffK = o.optString("bk", ""); buffMul = o.optDouble("bm", 1.0); streak = o.optInt("st"); fever = o.optDouble("fv", 0.0); feverUntil = o.optLong("fu")
     }
 }
