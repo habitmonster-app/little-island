@@ -227,7 +227,7 @@ class MainActivity : Activity() {
     private var builtDice = -1
     private fun buildDice() {
         header("진화 주사위 · 보스를 잡을 때마다 파티가 함께 굴려요", null, null)
-        val info = tv(12f, 0xFFA8A3B8.toInt()); info.maxLines = 3
+        val info = tv(12f, 0xFFA8A3B8.toInt()); info.maxLines = 6; info.ellipsize = null
         info.text = "나온 면이 +1 진화해요 (끝이 없어요)\n족보: 같은 색 3개 트리플 모두 +3 · 같은 색 2개 페어 +2 · ★황금은 어느 색으로도 쳐 줘요\n★황금 " + Dice.AWAKE_NEED + "개면 각성! 면을 누르면 고정하거나 바꿀 수 있어요"
         list.addView(info, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dpi(4f) })
         val ids = Game.party + Game.owned.filter { !Game.inParty(it) }
