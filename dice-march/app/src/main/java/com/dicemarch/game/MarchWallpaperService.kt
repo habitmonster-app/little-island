@@ -56,6 +56,7 @@ class MarchWallpaperService : WallpaperService() {
             val holder = surfaceHolder
             val s = w / 390f
             World.vw = 390f; World.vh = h / s; World.fieldH = h / s; World.top = 34f; World.wallpaper = true
+            World.Z = kotlin.math.max(2, Math.round(.4f * 2 * s)) / (2 * s)  // 도트 1칸 = 화면 정수 픽셀
             World.tick(SystemClock.uptimeMillis())
             val c = try { holder.lockHardwareCanvas() } catch (e: Exception) { null } ?: try { holder.lockCanvas() } catch (e: Exception) { null }
             if (c != null) {

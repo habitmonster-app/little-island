@@ -20,7 +20,7 @@ object World {
 
     class Mon(val k: String, val nm: String, val kind: Char, var hp: Double, val max: Double, val atk: Double, val gold: Double, val xp: Double, var wx: Float, val sc: Float) {
         var ht = 0f; var dead = false; var dt = 0f; var cd = 1.2f + Random.nextFloat() * .4f; var lunge = 0f; var t = Random.nextFloat() * 3
-        val oy = Random.nextFloat() * 8 - 4; var psnT = 0f; var psnD = 0.0; var frz = 0f; var mark = 0f; var skT = 6f; var warn = 0f
+        val oy = Random.nextFloat() * 4 - 2; var psnT = 0f; var psnD = 0.0; var frz = 0f; var mark = 0f; var skT = 6f; var warn = 0f
     }
     class Fx(val n: String, val cell: Int, val fr: Int, val fps: Float, val row: Int, val x: Float, val y: Float, val sc: Float, val add: Boolean) { var t = 0f }
     class Coin(var x: Float, var y: Float, var vx: Float, var vy: Float, var t: Float, val v: Double, val kind: Int) // 0 골드 1 경험치 2 결정
@@ -33,6 +33,10 @@ object World {
 
     // 화면 설정 (그리는 쪽이 매 프레임 알려 줌)
     var vw = 390f; var vh = 700f; var fieldH = 500f; var top = 0f; var wallpaper = false
+    /** 멀리서 보는 배율: 세상(전투)은 Z 만큼 작게 그려요. UI 는 그대로. */
+    var Z = .5f
+    val ww get() = vw / Z
+    val wh get() = fieldH / Z
     private var goldX = 160f; private var goldY = 60f
 
     var cam = 0f
@@ -58,12 +62,12 @@ object World {
     private var checkT = 1f; private var groupLeft = 0
 
     fun zone() = ZONES[Game.zone % ZONES.size]
-    private fun hx() = vw * .3f
-    private fun lane() = fieldH * (if (wallpaper) .64f else .66f)
+    private fun hx() = ww * .3f
+    private fun lane() = wh * (if (wallpaper) .56f else .7f)
     private fun has(id: String) = Game.party.contains(id)
     private fun H(id: String) = Data.heroById[id]!!
-    private fun slotX(i: Int) = if (i == 0) hx() else hx() - 74
-    private fun slotY(i: Int) = lane() + when (i) { 1 -> -34f; 2 -> 34f; else -> 0f }
+    private fun slotX(i: Int) = hx() - i * 54f
+    private fun slotY(i: Int) = lane() + when (i) { 1 -> -3f; 2 -> 3f; else -> 0f }
 
     private fun start() {
         if (started) return; started = true
@@ -75,7 +79,7 @@ object World {
     fun banner(t: String, col: Int) { bannerTxt = t; bannerCol = col; bannerT = 0f }
     fun toast(icon: String?, t: String, col: Int) { toasts.add(Toast(icon, t, col)); while (toasts.size > 3) toasts.removeAt(0) }
     private fun later(sec: Float, f: () -> Unit) { timers.add(Pair(tod + sec, f)) }
-    private fun num(x: Float, y: Float, s: String, col: Int, big: Boolean) { nums.add(Num(x.coerceIn(72f, vw - 72f), max(y, top + 214f), s, col, big)) }
+    private fun num(x: Float, y: Float, s: String, col: Int, big: Boolean) { nums.add(Num((x * Z).coerceIn(48f, vw - 48f), max(y * Z, top + (if (wallpaper) 60f else 132f)), s, col, big)) }
     private fun addFx(n: String, cell: Int, fr: Int, fps: Float, row: Int, x: Float, y: Float, sc: Float, add: Boolean) { fx.add(Fx(n, cell, fr, fps, row, x, y, sc, add)) }
     private fun boom(row: Int, x: Float, y: Float, sc: Float) = addFx("explosion", 128, 8, 21f, row, x, y, sc, true)
     private fun say(i: Int, s: String, col: Int) = num(slotX(i) + 10, slotY(i) - 104, s, col, false)
@@ -89,7 +93,7 @@ object World {
             val mul = when (kind) { 'b' -> doubleArrayOf(9.0, 1.7, 25.0); 'e' -> doubleArrayOf(4.0, 1.4, 6.0); else -> doubleArrayOf(1.0 / (1 + (n - 1) * .35), 1.0 / (1 + (n - 1) * .3), 1.0 / n * 1.3) }
             val hp = 22 * 1.16.pow(ml) * mul[0] * (if (kind == 'b') 1 - Tree.f("b4") else 1.0)
             val sc = when (kind) { 'n' -> 2f; 'e' -> 1.8f; else -> 1.7f }
-            mons.add(Mon(m.first, m.second, kind, hp, hp, 5 * 1.14.pow(ml) * mul[1], 3 * 1.15.pow(ml) * mul[2], if (kind == 'b') 25.0 else if (kind == 'e') 8.0 else 2.0, cam + vw * 1.1f + i * 48, sc).apply { if (kind == 'b') skT = (Data.bosses[k]?.every ?: 6.0).toFloat() + 2 })
+            mons.add(Mon(m.first, m.second, kind, hp, hp, 5 * 1.14.pow(ml) * mul[1], 3 * 1.15.pow(ml) * mul[2], if (kind == 'b') 25.0 else if (kind == 'e') 8.0 else 2.0, cam + ww * 1.02f + i * 48, sc).apply { if (kind == 'b') skT = (Data.bosses[k]?.every ?: 6.0).toFloat() + 2 })
         }
         groupLeft = n
         if (kind == 'b') { banner("보스 등장 · " + z.b.second, 0xFFFF7A6E.toInt()); shake = .5f; bump("bossmeet", 1.0) }
@@ -112,7 +116,7 @@ object World {
         val crit = Random.nextFloat() < .12f + Dice.crit(h.id).toFloat() + Tree.f("g1").toFloat() + Dice.buffCrit().toFloat()
         if (crit) { critRow++; if (critRow >= 3) { critRow = 0; bump("triple", 1.0) } } else critRow = 0
         val d = Game.heroHit(h) * mul * (if (crit) 2.0 * (1 + Tree.f("r2")) else 1.0) * (.9 + Random.nextDouble() * .2) * (if (slotOf(h.id) > 0) 1 + Tree.f("p2") else 1.0)
-        if (Random.nextDouble() < Tree.f("y3")) later(.12f) { mons.filter { !it.dead && it.wx - cam < vw }.randomOrNull()?.let { t -> addFx("hit_spark", 48, 5, 25f, 4, t.wx - cam, lane() - 60, 2f, true); hit(t, d * .6, 4, false) } }
+        if (Random.nextDouble() < Tree.f("y3")) later(.12f) { mons.filter { !it.dead && it.wx - cam < ww }.randomOrNull()?.let { t -> addFx("hit_spark", 48, 5, 25f, 4, t.wx - cam, lane() - 60, 2f, true); hit(t, d * .6, 4, false) } }
         val targets = if (h.aoe) mons.filter { !it.dead && abs(it.wx - m.wx) < 70 * Game.area(h) } else listOf(m)
         if (h.aoe && ranged) boom(h.ess, m.wx - cam, lane() - 18, .7f * Game.area(h).toFloat())
         for (t in targets) {
@@ -140,12 +144,12 @@ object World {
         addFx("coin_burst", 192, 12, 11f, 0, sx, y - 20, .6f, false)
         if (m.kind != 'n') boom(zone().c, sx, y - 40, 1.3f)
         val n = when (m.kind) { 'b' -> 14; 'e' -> 9; else -> 4 }
-        for (i in 0 until n) coins.add(Coin(sx, y - 30, (Random.nextFloat() - .5f) * 260, -180 - Random.nextFloat() * 200, -i * .03f, g / n, 0))
+        for (i in 0 until n) coins.add(Coin(sx * Z, (y - 30) * Z, (Random.nextFloat() - .5f) * 260, -180 - Random.nextFloat() * 200, -i * .03f, g / n, 0))
         val gn = if (m.kind == 'n') 1 else 4
-        for (i in 0 until gn) coins.add(Coin(sx, y - 20, (Random.nextFloat() - .5f) * 160, -150 - Random.nextFloat() * 120, 0f, m.xp * Game.xpMul() / gn, 1))
+        for (i in 0 until gn) coins.add(Coin(sx * Z, (y - 20) * Z, (Random.nextFloat() - .5f) * 160, -150 - Random.nextFloat() * 120, 0f, m.xp * Game.xpMul() / gn, 1))
         // 결정
         val cry = when (m.kind) { 'b' -> 30 * (1 + Game.zone * .3); 'e' -> 5 * (1 + Game.zone * .2); else -> if (Random.nextFloat() < .04f) 1.0 else 0.0 } + (if (m.kind != 'n' && has("gob")) 2.0 else 0.0)
-        if (cry > 0) for (i in 0 until (if (m.kind == 'n') 1 else 3)) coins.add(Coin(sx, y - 25, (Random.nextFloat() - .5f) * 200, -200 - Random.nextFloat() * 100, .1f, cry / (if (m.kind == 'n') 1 else 3), 2))
+        if (cry > 0) for (i in 0 until (if (m.kind == 'n') 1 else 3)) coins.add(Coin(sx * Z, (y - 25) * Z, (Random.nextFloat() - .5f) * 200, -200 - Random.nextFloat() * 100, .1f, cry / (if (m.kind == 'n') 1 else 3), 2))
         // 장비
         val dropP = when (m.kind) { 'b' -> 1.0; 'e' -> .4 + (if (has("gob")) .15 else 0.0); else -> .03 }
         if (Random.nextDouble() < dropP) { dropX = m.wx; later(.4f) { drop() } }
@@ -417,9 +421,9 @@ object World {
     fun tap(x: Float, y: Float) {
         if (y > fieldH) return
         val tg = target()
-        if (tg != null && tg.wx - cam < vw && !dead) hit(tg, Game.dmg() * .3, 4, false)
+        if (tg != null && tg.wx - cam < ww && !dead) hit(tg, Game.dmg() * .3, 4, false)
         else coins.add(Coin(x, y, (Random.nextFloat() - .5f) * 120, -200f, 0f, max(1.0, 3 * 1.15.pow(Game.zone * 10 + Game.step) * Game.gmul() * .25), 0))
-        addFx("hit_spark", 48, 5, 25f, 4, x, y, 1f, true)
+        addFx("hit_spark", 48, 5, 25f, 4, x / Z, y / Z, 1f, true)
     }
 
     fun tick(nowMs: Long) {
@@ -462,17 +466,17 @@ object World {
             } else {
                 val want = if (walking) "walk" else "idle"; if (a.st != want) { a.st = want; a.t = 0f }
             }
-            val canHit = if (i == 0) tg != null && tg.wx - cam - hx < range(tg) else tg != null && tg.wx - cam < vw * .98f
+            val canHit = if (i == 0) tg != null && tg.wx - cam - hx < range(tg) else tg != null && tg.wx - cam < ww * .98f
             if (canHit && a.cd <= 0 && a.st != "atk") {
                 a.st = "atk"; a.t = 0f; a.hitDone = false; a.cd = Game.heroIntv(h).toFloat()
                 if (i > 0) { val sx = slotX(i) + 20; val sy = slotY(i) - 44; val m = tg!!; later(.14f) { if (!m.dead) shots.add(Shot(sx, sy, m, h)) } }
             }
             // 변신 기술
-            if (Game.tf.contains(id) && tg != null && tg.wx - cam < vw * .95f && a.skT <= 0) {
+            if (Game.tf.contains(id) && tg != null && tg.wx - cam < ww * .95f && a.skT <= 0) {
                 a.skT = h.scd.toFloat()
                 val p = Game.heroHit(h) * h.sx * (1 + .1 * Game.st(id)) * Dice.skMul(id) * (1 + Tree.f("p1")) * Dice.buffSk()
                 num(slotX(i), slotY(i) - 104, h.tf, 0xFFFFD76A.toInt(), false)
-                for (m in mons.filter { !it.dead && it.wx - cam < vw }) { boom(h.ess, m.wx - cam, ln - 36, 1.1f); hit(m, p, h.ess, false) }
+                for (m in mons.filter { !it.dead && it.wx - cam < ww }) { boom(h.ess, m.wx - cam, ln - 36, 1.1f); hit(m, p, h.ess, false) }
             }
         }
         if (walking && !dead) {
@@ -484,7 +488,7 @@ object World {
         } else runT = 0f
         if (Game.party.isNotEmpty()) bump("time", dt.toDouble())
         // 시간 특성
-        if (!dead && tg != null && tg.wx - cam < vw * .9f) {
+        if (!dead && tg != null && tg.wx - cam < ww * .9f) {
             if (has("bolt") && boltCharge >= 400) { boltCharge = 0f; val h = H("bolt"); say(slotOf("bolt"), "정전기 방전!", 0xFFFFE066.toInt()); mons.filter { !it.dead && it.wx - cam < vw }.forEach { boom(4, it.wx - cam, ln - 30, .9f); hit(it, Game.heroHit(h) * 3, 4, false) } }
             if (has("orin")) { orinT -= dt; if (orinT <= 0) { orinT = 45f; val h = H("orin"); val s = mons.filter { !it.dead }.maxByOrNull { it.hp }!!; say(slotOf("orin"), "별똥별!", 0xFFFFB36B.toInt()); boom(0, s.wx - cam, ln - 40, 1.8f); shake = .3f; hit(s, Game.heroHit(h) * 8, 0, true) } }
             if (has("echo")) { echoT -= dt; if (echoT <= 0) { echoT = 1.2f; hit(tg, Game.heroHit(H("echo")) * .5, 2, false) } }
@@ -531,7 +535,7 @@ object World {
                 m.cd -= dt * (if (has("pori")) .8f else 1f)
                 if (m.cd <= 0) { m.cd = if (m.kind == 'b') 1.6f else 1.4f; m.lunge = .16f; hurt(m, m.atk * (.85 + Random.nextDouble() * .3)); if (m.kind == 'b') shake = .25f }
             }
-            if (m.kind == 'b' && !dead && sx < vw) {
+            if (m.kind == 'b' && !dead && sx < ww) {
                 val bs = Data.bosses[m.k]
                 m.skT -= dt
                 if (bs != null && m.skT <= 0 && m.warn <= 0) { m.warn = 1.2f; num(sx, ln - 150, bs.nm + "!", 0xFFFF7A6E.toInt(), true) }
@@ -546,7 +550,7 @@ object World {
         while (li.hasNext()) {
             val l = li.next(); l.t += dt
             if (l.fly < 0) {
-                if (l.wx - cam <= hx + 20 || l.t > 9) { l.fly = 0f; l.x = l.wx - cam; l.y = ln - 14 }
+                if (l.wx - cam <= hx + 20 || l.t > 9) { l.fly = 0f; l.x = (l.wx - cam) * Z; l.y = (ln - 14) * Z }
             } else {
                 l.fly += dt
                 val tx = vw - 34; val ty = top + 60
@@ -559,7 +563,7 @@ object World {
             val c = ci2.next(); c.t += dt
             if (c.t < 0) continue
             if (c.t < .45f) { c.vy += 620 * dt; c.x += c.vx * dt; c.y += c.vy * dt; continue }
-            val tx = if (c.kind == 1) hx else goldX; val ty = if (c.kind == 1) ln - 30 else goldY + (if (c.kind == 2) 34 else 0)
+            val tx = if (c.kind == 1) hx * Z else goldX; val ty = if (c.kind == 1) (ln - 30) * Z else goldY + (if (c.kind == 2) 34 else 0)
             val dx = tx - c.x; val dy = ty - c.y; val d = hypot(dx, dy); val sp = (300 + (c.t - .45f) * 1800) * dt
             if (d < sp + 6) { when (c.kind) { 0 -> gainGold(c.v); 1 -> gainXp(c.v); else -> Game.crystals += c.v }; ci2.remove(); continue }
             c.x += dx / d * sp; c.y += dy / d * sp
@@ -612,30 +616,18 @@ object World {
         c.save(); c.scale(scale, scale)
         if (shake > 0) c.translate((Random.nextFloat() - .5f) * 10 * shake, (Random.nextFloat() - .5f) * 10 * shake)
         c.drawColor(Color.BLACK)
-        Sprites["t_" + z.z]?.let { t ->
-            val ts = 192f; val ox = -(cam % ts)
-            var x = ox - ts
-            while (x < vw + ts) { var y = -ts / 2; while (y < vh + ts) { dR.set(x, y, x + ts, y + ts); c.drawBitmap(t, null, dR, smooth); y += ts }; x += ts }
-        }
-        if (shadeH != fh + ln) {
-            shadeH = fh + ln
-            shade = LinearGradient(0f, 0f, 0f, fh, intArrayOf(0xC705050C.toInt(), 0x2605050C, 0x0FFFF0C8, 0x8C05050C.toInt()),
-                floatArrayOf(0f, max(.01f, (ln - 150) / fh), min(.99f, (ln + 30) / fh), 1f), Shader.TileMode.CLAMP)
-        }
-        fill.shader = shade; c.drawRect(-20f, -20f, vw + 20, fh + 20, fill); fill.shader = null
+        c.save(); c.scale(Z, Z)
+        drawBg(c)
         val gs = Sprites["e/glow_spark"]
-        for (m in motes) {
-            addP.alpha = ((.25f + .25f * sin(tod * 2 + m[3])) * 255).toInt()
-            cellAt(c, gs, 32, 0, z.c, m[0] * vw, m[1] * fh, 10 + m[2] * 10, addP)
-        }
         addP.alpha = 255
         // 보스 기술 예고: 붉은 원
         mons.firstOrNull { it.warn > 0 }?.let { fill.color = (((.3f + .3f * sin(tod * 20)) * 255).toInt() shl 24) or 0xFF3030; dR.set(hx - 120, ln - 26, hx + 40, ln + 26); c.drawOval(dR, fill) }
         // 아기 펭귄 행렬
         if (has("peng") && !dead) for (i in 0 until min(5, Game.hl / 10)) {
-            val pw = Sprites["h/pengpet_walk"]; sheet(c, pw, ((tod * 10).toInt() + i) % frames(pw), 2, hx - 128 - i * 24, ln + 46, 1.1f)
+            val pw = Sprites["h/pengpet_walk"]; sheet(c, pw, ((tod * 10).toInt() + i) % frames(pw), 2, hx - 150 - i * 22, ln + 1, 1.1f)
         }
         for (l in loots) {
+            if (l.fly >= 0) continue
             val g = Data.grades[l.item.def.g]
             val x = if (l.fly < 0) l.wx - cam else l.x
             val y = if (l.fly < 0) ln - 10 - abs(sin(l.t * 4)) * 8 else l.y
@@ -665,6 +657,11 @@ object World {
             val b = Sprites["e/" + f.n] ?: continue
             cellAt(c, b, f.cell, min(f.fr - 1, (f.t * f.fps).toInt()), f.row, f.x, f.y, f.cell * f.sc, if (f.add) addP else pix)
         }
+        drawBlades(c)
+        c.restore()
+        // ---- 여기부터 UI (원래 크기) ----
+        if (!wallpaper) { fill.shader = LinearGradient(0f, 0f, 0f, 140f, 0x8C000000.toInt(), 0x00000000, Shader.TileMode.CLAMP); c.drawRect(0f, 0f, vw, 140f, fill); fill.shader = null }
+        for (l in loots) if (l.fly >= 0) Sprites["g/" + l.item.def.ic]?.let { b -> dR.set(l.x - 13, l.y - 26, l.x + 13, l.y); c.drawBitmap(b, null, dR, smooth) }
         val cs = Sprites["e/coin_spin"]; val gm = Sprites["e/xp_gem"]
         for (co in coins) {
             if (co.t < 0) continue
@@ -687,7 +684,7 @@ object World {
         }
         drawHud(c)
         mons.firstOrNull { it.kind == 'b' && !it.dead }?.let { b ->
-            val bw = vw * .8f; val bx = vw * .1f; val by = top + 192
+            val bw = vw * .8f; val bx = vw * .1f; val by = if (wallpaper) lane() * Z - 150 else top + 192
             fill.color = 0xAA000000.toInt(); c.drawRect(bx - 3, by - 3, bx + bw + 3, by + 13, fill)
             fill.color = 0xFF4A0F12.toInt(); c.drawRect(bx, by, bx + bw, by + 10, fill)
             fill.color = 0xFFFF5A4E.toInt(); c.drawRect(bx, by, bx + bw * max(0.0, b.hp / b.max).toFloat(), by + 10, fill)
@@ -697,7 +694,7 @@ object World {
             val p = bannerT / 2.2f
             val a = if (p < .12f) p / .12f else if (p > .8f) (1 - p) / .2f else 1f
             val s = if (p < .12f) 1.6f - .6f * (p / .12f) else 1f
-            val by = top + 154f
+            val by = if (wallpaper) lane() * Z - 112 else top + 154f
             fill.color = ((a * 200).toInt() shl 24); c.drawRect(0f, by - 26, vw, by + 16, fill)
             c.save(); c.scale(s, s, vw / 2, by - 5)
             outlined(c, bannerTxt, vw / 2, by + 4, 24f, (bannerCol and 0x00FFFFFF) or ((a * 255).toInt() shl 24))
@@ -707,6 +704,56 @@ object World {
         drawRoll(c)
         c.restore()
     }
+
+    // ---------- 옆모습 도트 배경 (도트 1칸 = 세상 2단위, 흐림 없이) ----------
+    private val bgP = Paint().apply { isFilterBitmap = false; isAntiAlias = false }
+    private val cloudP = Paint().apply { isFilterBitmap = false }
+    private var cloudZone = ""
+    private val sR2 = Rect()
+    private fun bg(n: String) = Sprites["bg/" + zone().z + "_" + n]
+    private fun tileX(c: Canvas, b: Bitmap?, par: Float, top: Float, P: Float = 2f) {
+        b ?: return
+        val w = b.width * P; val h = b.height * P
+        var x = -((cam * par) % w) - w
+        while (x < ww + w) { dR.set(floor(x), top, floor(x) + w + 1, top + h); c.drawBitmap(b, null, dR, bgP); x += w }
+    }
+    private fun drawBg(c: Canvas) {
+        val gTop = lane() - 6
+        Sprites["bg/" + zone().z + "_sky"]?.let { dR.set(0f, 0f, ww, gTop + 4); c.drawBitmap(it, null, dR, bgP) }
+        if (cloudZone != zone().z) {
+            cloudZone = zone().z
+            cloudP.colorFilter = when (cloudZone) {
+                "lava" -> PorterDuffColorFilter(0xFF7A4A40.toInt(), PorterDuff.Mode.MULTIPLY)
+                "grave" -> PorterDuffColorFilter(0xFF6A6290.toInt(), PorterDuff.Mode.MULTIPLY)
+                "moss" -> PorterDuffColorFilter(0xFFA8BCA8.toInt(), PorterDuff.Mode.MULTIPLY)
+                "sand" -> PorterDuffColorFilter(0xFFFFF0DC.toInt(), PorterDuff.Mode.MULTIPLY)
+                else -> null
+            }
+        }
+        for (i in 0 until 7) {
+            val b = Sprites["bg/cloud_" + (i % 3)] ?: continue
+            val w = b.width * 2f; val h = b.height * 2f
+            val span = ww + w + 80
+            val x = (((i * 211f + tod * (3f + (i % 3) * 2f) - cam * .03f) % span) + span) % span - w - 40
+            val y = gTop * (.06f + ((i * .37f) % .6f))
+            dR.set(floor(x), floor(y), floor(x) + w, floor(y) + h); c.drawBitmap(b, null, dR, cloudP)
+        }
+        bg("far")?.let { tileX(c, it, .12f, gTop - it.height * 2f - 20) }
+        bg("trees")?.let { tileX(c, it, .45f, gTop - it.height * 2f + 6) }
+        val gr = bg("ground") ?: return
+        tileX(c, gr, 1f, gTop)
+        // 더 깊은 땅: 아래쪽 지층을 되풀이하고 점점 어둡게
+        val gh = gr.height * 2f; var y = gTop + gh
+        sR2.set(0, 24, gr.width, gr.height)
+        val w = gr.width * 2f
+        while (y < wh) {
+            var x = -(cam % w) - w
+            while (x < ww + w) { dR.set(floor(x), y, floor(x) + w + 1, y + (gr.height - 24) * 2f); c.drawBitmap(gr, sR2, dR, bgP); x += w }
+            y += (gr.height - 24) * 2f
+        }
+        fill.shader = LinearGradient(0f, gTop + 40, 0f, wh, 0x00000000, 0xE6000000.toInt(), Shader.TileMode.CLAMP); c.drawRect(0f, gTop + 40, ww, wh + 10, fill); fill.shader = null
+    }
+    private fun drawBlades(c: Canvas) { bg("blades")?.let { tileX(c, it, 1f, lane() - 6 - it.height * 2f + 2) } }
 
     private fun shadow(c: Canvas, x: Float, y: Float, w: Float) { fill.color = 0x59000000; dR.set(x - w, y - 2 - w * .32f, x + w, y - 2 + w * .32f); c.drawOval(dR, fill) }
 
@@ -726,7 +773,7 @@ object World {
         val h = H(id)
         val w = Dice.awOf(id)
         val awCol = intArrayOf(0xFF8FC4FF.toInt(), 0xFF7EE08A.toInt(), 0xFFC9A2FF.toInt(), 0xFFFF9A6E.toInt(), 0xFFFFE9A0.toInt())
-        outlined(c, (if (w > 0) "◆" + w + " " else "") + (if (Game.tf.contains(id)) h.tf else h.nm), x, y + (if (i == 0) 24 else 14), 12f, if (w > 0) awCol[(w - 1) % 5] else if (Game.tf.contains(id)) 0xFFFFD76A.toInt() else Color.WHITE, Paint.Align.CENTER, 3f)
+        if (!wallpaper) outlined(c, (if (w > 0) "◆" + w + " " else "") + (if (Game.tf.contains(id)) h.tf else h.nm), x, y + (if (i == 0) 30 else 20) + i * 14, 11f / Z * .62f, if (w > 0) awCol[(w - 1) % 5] else if (Game.tf.contains(id)) 0xFFFFD76A.toInt() else Color.WHITE, Paint.Align.CENTER, 3f)
     }
 
     private fun drawMon(c: Canvas, m: Mon) {
@@ -746,11 +793,25 @@ object World {
             fill.color = 0xBB000000.toInt(); c.drawRect(x - bw / 2 - 1, y + 3, x + bw / 2 + 1, y + 9, fill)
             fill.color = if (m.kind == 'e') 0xFFFFB340.toInt() else 0xFFFF5A4E.toInt(); c.drawRect(x - bw / 2, y + 4, x - bw / 2 + bw * (m.hp / m.max).toFloat(), y + 8, fill)
         }
-        if (m.kind == 'e') outlined(c, m.nm, x, y - d * .92f, 13f, 0xFFFFD76A.toInt(), Paint.Align.CENTER, 3f)
+        if (m.kind == 'e' && !wallpaper) outlined(c, m.nm, x, y - d * .92f, 11f / Z * .62f, 0xFFFFD76A.toInt(), Paint.Align.CENTER, 3f)
     }
 
     private fun mmss(ms: Long): String { val s = ms / 1000; return (s / 60).toString() + ":" + String.format("%02d", s % 60) }
+    private fun drawHudWp(c: Canvas) {
+        val gy = lane() * Z; val z = zone()
+        outlined(c, (Game.zone + 1).toString() + "구역 " + z.nm + " · 전투 " + (Game.step + 1) + "/10", 14f, gy - 64, 12f, 0xFFFFF3DC.toInt(), Paint.Align.LEFT, 3f)
+        goldX = 22f; goldY = gy - 48
+        cellAt(c, Sprites["e/coin_spin"], 32, ((tod * 16).toInt()) % 8, 0, goldX, goldY - 4, 16f, pix)
+        val fon = Dice.feverOn()
+        outlined(c, Game.fmt(goldShown) + (if (fon) "   피버!" else if (Dice.buffMul > 1) "   " + Dice.buffName() else ""), 34f, gy - 44, 12f, 0xFFFFD76A.toInt(), Paint.Align.LEFT, 3f)
+        var ty = fieldH * .8f - (toasts.size - 1) * 30f
+        for (t in toasts) {
+            val a = if (t.t > 2.7f) (3.2f - t.t) / .5f else 1f
+            outlined(c, t.txt, vw / 2, ty, 12f, (t.col and 0x00FFFFFF) or ((a * 255).toInt() shl 24), Paint.Align.CENTER, 3f); ty += 30
+        }
+    }
     private fun drawHud(c: Canvas) {
+        if (wallpaper) { drawHudWp(c); return }
         val t0 = top
         val z = zone(); val lap = Game.zone / ZONES.size
         outlined(c, (Game.zone + 1).toString() + "구역 · " + z.nm + (if (lap > 0) " " + (lap + 1) + "회차" else ""), 14f, t0 + 26, 15f, 0xFFE8E2FF.toInt(), Paint.Align.LEFT, 3f)
