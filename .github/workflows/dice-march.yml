@@ -113,7 +113,7 @@ jobs:
             adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1
             sleep 8
             adb exec-out screencap -p > shots/5_wallpaper.png
-            adb shell am force-stop com.dicemarch.game; (adb shell screenrecord --time-limit 38 --bit-rate 6000000 /sdcard/demo.mp4 &) ; sleep 1; adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es roll 4; sleep 12; adb shell am start -n com.dicemarch.game/.MainActivity --es tab 5; sleep 5; adb shell am start -n com.dicemarch.game/.MainActivity --es tab 4 --es fever 1; sleep 13; adb shell am start -n com.dicemarch.game/.MainActivity --es tab 0; sleep 9; sleep 8; adb pull /sdcard/demo.mp4 shots/demo.mp4 || true
+            adb shell am force-stop com.dicemarch.game; (adb shell screenrecord --time-limit 38 --bit-rate 6000000 /sdcard/demo.mp4 &) ; sleep 1; adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es roll 4; sleep 12; adb shell am start --activity-single-top -n com.dicemarch.game/.MainActivity --es tab 5; sleep 5; adb shell am start --activity-single-top -n com.dicemarch.game/.MainActivity --es tab 4 --es fever 1; sleep 13; adb shell am start --activity-single-top -n com.dicemarch.game/.MainActivity --es tab 0; sleep 9; sleep 8; adb pull /sdcard/demo.mp4 shots/demo.mp4 || true
             adb logcat -d -s AndroidRuntime:E > shots/crash.txt || true
       - name: 화면 사진을 릴리스에 같이 올리기
         if: always()
