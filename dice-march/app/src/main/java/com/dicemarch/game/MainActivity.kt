@@ -65,6 +65,7 @@ class MainActivity : Activity() {
         Game.init(this)
         window.statusBarColor = Color.BLACK
         intent?.getStringExtra("demo")?.toIntOrNull()?.let { Game.demo(it); World.heroHp = Game.maxHp(); World.goldShown = Game.gold; World.keepArt() }
+        intent?.getStringExtra("die")?.toLongOrNull()?.let { ui.postDelayed({ World.debugDie() }, it * 1000) }
         intent?.getStringExtra("zone")?.toIntOrNull()?.let { Game.zone = it; Game.step = 1; World.keepArt() }
         intent?.getStringExtra("party")?.let { pv -> val ids = pv.split(","); Game.party.clear(); Game.party.addAll(ids); Game.owned.addAll(ids); ids.forEach { Game.promo[it] = 5; if (intent?.getStringExtra("tf") == "1") Game.tf.add(it) else Game.tf.remove(it) }; Game.step = 1; World.heroHp = Game.maxHp(); World.keepArt() }
         intent?.getStringExtra("roll")?.let { rv -> if (rv == "3") { Dice.lock.clear(); Dice.forceKind = "atk" }; if (rv == "4") { Dice.lock.clear(); Dice.forceKind = "star" }; ui.postDelayed({ World.rollNow() }, 2500) }
@@ -585,6 +586,7 @@ class MainActivity : Activity() {
     override fun onNewIntent(i: Intent?) {
         super.onNewIntent(i); if (i == null) return
         i.getStringExtra("wx")?.let { World.forceWx = it }
+        i.getStringExtra("die")?.toLongOrNull()?.let { ui.postDelayed({ World.debugDie() }, it * 1000) }
         i.getStringExtra("demo")?.toIntOrNull()?.let { Game.demo(it); World.heroHp = Game.maxHp(); World.goldShown = Game.gold; World.keepArt(); Game.heroVer++ }
         i.getStringExtra("roll")?.let { rv -> if (rv == "3") { Dice.lock.clear(); Dice.forceKind = "atk" }; if (rv == "4") { Dice.lock.clear(); Dice.forceKind = "star" }; ui.postDelayed({ World.rollNow() }, 1200) }
         if (i.getStringExtra("fever") == "1") ui.postDelayed({ World.addFever(100.0) }, 1200)

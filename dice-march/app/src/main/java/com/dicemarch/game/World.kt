@@ -408,6 +408,8 @@ object World {
         }
     }
 
+    /** 시험용: 파티를 바로 쓰러뜨려 쓰러짐 모션 보기 */
+    fun debugDie() { if (!dead) { boneUsed = true; heroHp = 0.0; heroDie() } }
     private fun heroDie() {
         if (has("bone") && !boneUsed) { boneUsed = true; heroHp = Game.maxHp() * .5; say(slotOf("bone"), "되살아나기!", 0xFFC9A2FF.toInt()); boom(2, hx(), lane() - 30, 1.2f); return }
         bump("revive", 1.0)

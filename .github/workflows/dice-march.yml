@@ -209,7 +209,7 @@ jobs:
             sleep 1.1
             adb exec-out screencap -p > shots/sk_7_2.png
             sleep 1.1
-            adb shell am force-stop com.dicemarch.game; (adb shell screenrecord --time-limit 34 --bit-rate 6000000 /sdcard/demo.mp4 &) ; sleep 1; adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es party bolt,aria,frost --es tf 1; sleep 34; sleep 8; adb pull /sdcard/demo.mp4 shots/demo.mp4 || true
+            adb shell am force-stop com.dicemarch.game; (adb shell screenrecord --time-limit 40 --bit-rate 8000000 /sdcard/demo.mp4 &) ; sleep 1; adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es party bolt,aria,frost --es tf 1 --es zone 0 --es wx clear --es die 17; sleep 26; adb shell am start --activity-single-top -n com.dicemarch.game/.MainActivity --es die 6; sleep 13; sleep 8; adb pull /sdcard/demo.mp4 shots/demo.mp4 || true
             adb logcat -d -s AndroidRuntime:E > shots/crash.txt || true
       - name: 화면 사진을 릴리스에 같이 올리기
         if: always()
