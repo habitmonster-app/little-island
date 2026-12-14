@@ -52,10 +52,12 @@ object Cast {
     private val p = Paint().apply { isAntiAlias = false }
     private val ln = Paint().apply { isAntiAlias = false; strokeCap = Paint.Cap.SQUARE; style = Paint.Style.STROKE }
 
+    /** 연출 크기: 영웅 발밑을 중심으로 키워서 그려요 (표적 위치는 거꾸로 줄여 저장) */
+    const val S = 1.6f
     fun start(id: String, hx: Float, hy: Float, targets: List<Float>, ground: Float) {
         val d = DEF[id] ?: return
-        val xs = (if (targets.isEmpty()) listOf(hx + 200f) else targets.take(6)).toFloatArray()
-        list.add(One(id, d, hx, hy, xs, ground, Random.nextInt(1000)))
+        val xs = (if (targets.isEmpty()) listOf(hx + 200f) else targets.take(6)).map { hx + (it - hx) / S }.toFloatArray()
+        list.add(One(id, d, hx, ground + (hy - ground) / S, xs, ground, Random.nextInt(1000)))
     }
     /** 각 표적에 "맞는 순간" (초): 이때 흔들림·번쩍임 */
     fun hitTime(o: One, i: Int): Float = when (o.d.st) {
@@ -81,12 +83,16 @@ object Cast {
     private fun rnd(o: One, k: Int) = ((o.seed * 7919 + k * 104729) % 1000) / 1000f
 
     fun draw(c: Canvas, glow: (Float, Float, Float, Int, Float) -> Unit) {
-        for (o in list) when (o.d.st) {
-            St.SKY -> sky(c, o, glow)
-            St.GROUND -> ground(c, o, glow)
-            St.SWEEP -> sweep(c, o, glow)
-            St.VOLLEY -> volley(c, o, glow)
-            St.BIND -> bind(c, o, glow)
+        for (o in list) {
+            c.save(); c.scale(S, S, o.hx, o.ground)
+            when (o.d.st) {
+                St.SKY -> sky(c, o, glow)
+                St.GROUND -> ground(c, o, glow)
+                St.SWEEP -> sweep(c, o, glow)
+                St.VOLLEY -> volley(c, o, glow)
+                St.BIND -> bind(c, o, glow)
+            }
+            c.restore()
         }
     }
 

@@ -510,7 +510,7 @@ object World {
                 if ((!hasProj || i == 0) && sfx.none { it.follow == i && it.key.endsWith("_atk") }) playSk(id, "atk", slotX(i), slotY(i) - 36, 0f, i)
             }
             // 변신 기술
-            if (Game.tf.contains(id) && tg != null && tg.wx - cam < ww * .95f && a.skT <= 0) {
+            if (Game.tf.contains(id) && tg != null && tg.wx - cam < ww * .62f && a.skT <= 0) {  // 적이 화면 가운데쯤 왔을 때
                 a.skT = h.scd.toFloat()
                 val p = Game.heroHit(h) * h.sx * (1 + .1 * Game.st(id)) * Dice.skMul(id) * (1 + Tree.f("p1")) * Dice.buffSk()
                 num(slotX(i), slotY(i) - 120 - i * 40, h.tf, 0xFFFFD76A.toInt(), false)
