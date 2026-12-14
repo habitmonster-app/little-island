@@ -114,6 +114,11 @@ jobs:
             sleep 8
             adb exec-out screencap -p > shots/5_wallpaper.png
             adb shell am force-stop com.dicemarch.game
+            adb shell am start -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT com.dicemarch.game/.MarchWallpaperService || true
+            sleep 9
+            adb exec-out screencap -p > shots/wp_preview.png
+            adb shell input keyevent KEYCODE_BACK
+            adb shell am force-stop com.dicemarch.game
             adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 1 --es zone 0 --es wx clear
             sleep 8
             adb exec-out screencap -p > shots/wp_0.png

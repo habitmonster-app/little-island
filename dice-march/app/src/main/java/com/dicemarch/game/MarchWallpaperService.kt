@@ -45,7 +45,7 @@ class MarchWallpaperService : WallpaperService() {
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> { downX = e.x; downY = e.y; downT = SystemClock.uptimeMillis() }
                 MotionEvent.ACTION_UP -> {
-                    val s = w / 390f
+                    val dw = resources.displayMetrics.widthPixels; val sw = if (dw > 0 && w > dw * 1.15f) dw else w; val s = sw / 390f
                     if (SystemClock.uptimeMillis() - downT < 250 && Math.abs(e.x - downX) < 20 * s && Math.abs(e.y - downY) < 20 * s) World.tap(e.x / s, e.y / s)
                 }
             }
@@ -54,13 +54,17 @@ class MarchWallpaperService : WallpaperService() {
         private fun drawFrame() {
             handler.removeCallbacks(frame)
             val holder = surfaceHolder
-            val s = w / 390f
+            // 런처가 배경화면을 화면보다 넓게(페이지 넘김용) 주면, 화면 폭 기준으로 크기를 잡고 가운데에 그려요
+            val dw = resources.displayMetrics.widthPixels
+            val sw = if (dw > 0 && w > dw * 1.15f) dw else w
+            val ox = (w - sw) / 2f
+            val s = sw / 390f
             World.vw = 390f; World.vh = h / s; World.fieldH = h / s; World.top = 34f; World.wallpaper = true
-            World.Z = kotlin.math.max(2, Math.round(.4f * 2 * s)) / (2 * s)  // 도트 1칸 = 화면 정수 픽셀
+            World.Z = World.pickZ(.4f, s)
             World.tick(SystemClock.uptimeMillis())
             val c = try { holder.lockHardwareCanvas() } catch (e: Exception) { null } ?: try { holder.lockCanvas() } catch (e: Exception) { null }
             if (c != null) {
-                try { World.render(c, s) } finally { try { holder.unlockCanvasAndPost(c) } catch (e: Exception) { } }
+                try { if (ox > 0) { c.drawColor(android.graphics.Color.BLACK); c.translate(ox, 0f) }; World.render(c, s) } finally { try { holder.unlockCanvasAndPost(c) } catch (e: Exception) { } }
             }
             if (visible) handler.postDelayed(frame, 33)
         }

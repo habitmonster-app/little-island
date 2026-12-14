@@ -49,7 +49,7 @@ class MainActivity : Activity() {
         override fun onDraw(c: Canvas) {
             val s = width / 390f
             World.vw = 390f; World.vh = height / s; World.fieldH = height / s; World.top = if (wp) 34f else 0f; World.wallpaper = wp
-            World.Z = kotlin.math.max(2, Math.round((if (wp) .4f else .5f) * 2 * s)) / (2 * s)  // 도트 1칸 = 화면 정수 픽셀
+            World.Z = World.pickZ(if (wp) .4f else .5f, s)  // 도트 1칸 = 화면 정수 픽셀
             World.tick(SystemClock.uptimeMillis())
             World.render(c, s)
             postInvalidateOnAnimation()

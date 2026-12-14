@@ -66,6 +66,8 @@ object World {
     // 화면 설정 (그리는 쪽이 매 프레임 알려 줌)
     var vw = 390f; var vh = 700f; var fieldH = 500f; var top = 0f; var wallpaper = false
     /** 멀리서 보는 배율: 세상(전투)은 Z 만큼 작게 그려요. UI 는 그대로. */
+    /** 도트 1칸이 화면 정수 픽셀이 되도록 고르되, 목표 크기에서 25% 넘게 벗어나면 목표 그대로 (작은 미리보기 화면에서 2배로 커지던 문제) */
+    fun pickZ(target: Float, s: Float): Float { val k = Math.round(target * 2 * s); val z = k / (2 * s); return if (k >= 1 && abs(z - target) / target < .25f) z else target }
     var Z = .5f
     val ww get() = vw / Z
     val wh get() = fieldH / Z
