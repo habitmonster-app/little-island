@@ -138,78 +138,61 @@ jobs:
             sleep 8
             adb exec-out screencap -p > shots/wp_5.png
             adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es party rumi,bolt,serin --es tf 0
-            sleep 6
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es party bolt,aria,orin --es tf 1 --es zone 0 --es wx clear
+            sleep 2.6
             adb exec-out screencap -p > shots/sk_0_0.png
-            sleep 1.1
+            sleep 0.7
             adb exec-out screencap -p > shots/sk_0_1.png
-            sleep 1.1
+            sleep 0.7
             adb exec-out screencap -p > shots/sk_0_2.png
-            sleep 1.1
+            sleep 0.7
+            adb exec-out screencap -p > shots/sk_0_3.png
+            sleep 0.7
             adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es party frost,aria,orin --es tf 0
-            sleep 6
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es party yeti,gron,lilia --es tf 1 --es zone 0 --es wx clear
+            sleep 2.6
             adb exec-out screencap -p > shots/sk_1_0.png
-            sleep 1.1
+            sleep 0.7
             adb exec-out screencap -p > shots/sk_1_1.png
-            sleep 1.1
+            sleep 0.7
             adb exec-out screencap -p > shots/sk_1_2.png
-            sleep 1.1
+            sleep 0.7
+            adb exec-out screencap -p > shots/sk_1_3.png
+            sleep 0.7
             adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es party mor,lilia,jar --es tf 0
-            sleep 6
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es party mor,frost,phoenix --es tf 1 --es zone 0 --es wx clear
+            sleep 2.6
             adb exec-out screencap -p > shots/sk_2_0.png
-            sleep 1.1
+            sleep 0.7
             adb exec-out screencap -p > shots/sk_2_1.png
-            sleep 1.1
+            sleep 0.7
             adb exec-out screencap -p > shots/sk_2_2.png
-            sleep 1.1
+            sleep 0.7
+            adb exec-out screencap -p > shots/sk_2_3.png
+            sleep 0.7
             adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es party bolt,rumi,serin --es tf 1
-            sleep 6
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es party rumi,magma,veno --es tf 1 --es zone 0 --es wx clear
+            sleep 2.6
             adb exec-out screencap -p > shots/sk_3_0.png
-            sleep 1.1
+            sleep 0.7
             adb exec-out screencap -p > shots/sk_3_1.png
-            sleep 1.1
+            sleep 0.7
             adb exec-out screencap -p > shots/sk_3_2.png
-            sleep 1.1
+            sleep 0.7
+            adb exec-out screencap -p > shots/sk_3_3.png
+            sleep 0.7
             adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es party frost,aria,mor --es tf 1
-            sleep 6
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es party serin,ramu,nyang --es tf 1 --es zone 0 --es wx clear
+            sleep 2.6
             adb exec-out screencap -p > shots/sk_4_0.png
-            sleep 1.1
+            sleep 0.7
             adb exec-out screencap -p > shots/sk_4_1.png
-            sleep 1.1
+            sleep 0.7
             adb exec-out screencap -p > shots/sk_4_2.png
-            sleep 1.1
-            adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es party magma,yeti,gob --es tf 1
-            sleep 6
-            adb exec-out screencap -p > shots/sk_5_0.png
-            sleep 1.1
-            adb exec-out screencap -p > shots/sk_5_1.png
-            sleep 1.1
-            adb exec-out screencap -p > shots/sk_5_2.png
-            sleep 1.1
-            adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es party kai,echo,nyang --es tf 1
-            sleep 6
-            adb exec-out screencap -p > shots/sk_6_0.png
-            sleep 1.1
-            adb exec-out screencap -p > shots/sk_6_1.png
-            sleep 1.1
-            adb exec-out screencap -p > shots/sk_6_2.png
-            sleep 1.1
-            adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es party pori,ramu,veno --es tf 1
-            sleep 6
-            adb exec-out screencap -p > shots/sk_7_0.png
-            sleep 1.1
-            adb exec-out screencap -p > shots/sk_7_1.png
-            sleep 1.1
-            adb exec-out screencap -p > shots/sk_7_2.png
-            sleep 1.1
-            adb shell am force-stop com.dicemarch.game; (adb shell screenrecord --time-limit 40 --bit-rate 8000000 /sdcard/demo.mp4 &) ; sleep 1; adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es party bolt,aria,frost --es tf 1 --es zone 0 --es wx clear --es die 17; sleep 26; adb shell am start --activity-single-top -n com.dicemarch.game/.MainActivity --es die 6; sleep 13; sleep 8; adb pull /sdcard/demo.mp4 shots/demo.mp4 || true
+            sleep 0.7
+            adb exec-out screencap -p > shots/sk_4_3.png
+            sleep 0.7
+            adb shell am force-stop com.dicemarch.game; (adb shell screenrecord --time-limit 42 --bit-rate 8000000 /sdcard/demo.mp4 &) ; sleep 1; adb shell am force-stop com.dicemarch.game; adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es party bolt,aria,orin --es tf 1 --es zone 0 --es wx clear; sleep 8; adb shell am force-stop com.dicemarch.game; adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es party yeti,gron,lilia --es tf 1 --es zone 0 --es wx clear; sleep 8; adb shell am force-stop com.dicemarch.game; adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es party mor,frost,phoenix --es tf 1 --es zone 0 --es wx clear; sleep 8; adb shell am force-stop com.dicemarch.game; adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es party rumi,magma,veno --es tf 1 --es zone 0 --es wx clear; sleep 8; adb shell am force-stop com.dicemarch.game; adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es party serin,ramu,nyang --es tf 1 --es zone 0 --es wx clear; sleep 8; sleep 8; adb pull /sdcard/demo.mp4 shots/demo.mp4 || true
             adb logcat -d -s AndroidRuntime:E > shots/crash.txt || true
       - name: 화면 사진을 릴리스에 같이 올리기
         if: always()

@@ -27,7 +27,7 @@ object World {
     class Num(val x: Float, val y: Float, val txt: String, val col: Int, val big: Boolean) { var t = 0f }
     /** 원본 다이스 서바이버 영웅 스킬 이펙트 (assets/a/sk, sk.json) */
     class SkM(val w: Int, val h: Int, val n: Int, val cols: Int, val fps: Float, val cx: Float, val cy: Float, val ang: Float, val s: Float)
-    class SFx(val key: String, val m: SkM, var x: Float, var y: Float, val rot: Float, val follow: Int, val sc: Float) { var t = 0f }
+    class SFx(val key: String, val m: SkM, var x: Float, var y: Float, val rot: Float, val follow: Int, val sc: Float) { var t = 0f; var al = 255 }
     private val skMeta: Map<String, Map<String, SkM>> by lazy {
         val out = HashMap<String, Map<String, SkM>>()
         try {
@@ -413,7 +413,7 @@ object World {
     private fun heroDie() {
         if (has("bone") && !boneUsed) { boneUsed = true; heroHp = Game.maxHp() * .5; say(slotOf("bone"), "되살아나기!", 0xFFC9A2FF.toInt()); boom(2, hx(), lane() - 30, 1.2f); return }
         bump("revive", 1.0)
-        dead = true; deadT = 0f; sfx.clear()
+        dead = true; deadT = 0f; sfx.clear(); Cast.list.clear()
         banner("후퇴! 강화하고 다시 도전", 0xFFFF7A6E.toInt())
         later(2.4f) { mons.clear(); Game.step = 0; heroHp = Game.maxHp(); dead = false; spawnT = 1f; boneUsed = false; noHitT = 0f }
     }
@@ -514,8 +514,14 @@ object World {
                 a.skT = h.scd.toFloat()
                 val p = Game.heroHit(h) * h.sx * (1 + .1 * Game.st(id)) * Dice.skMul(id) * (1 + Tree.f("p1")) * Dice.buffSk()
                 num(slotX(i), slotY(i) - 120 - i * 40, h.tf, 0xFFFFD76A.toInt(), false)
-                val orig = playSk(id, "sk", slotX(i), slotY(i) - 36, 0f, i, 1.15f)
-                for (m in mons.filter { !it.dead && it.wx - cam < ww }) { if (!orig || !playSk(id, "hit", m.wx - cam, monMid(m))) boom(h.ess, m.wx - cam, ln - 36, 1.1f); hit(m, p, h.ess, false) }
+                // 원본 기술은 영웅 둘레의 시전 오라로(반투명·작게), 본 연출은 옆모습용 Cast 로
+                if (playSk(id, "sk", slotX(i), slotY(i) - 36, 0f, i, .8f)) sfx.last().al = 120
+                val tgs = mons.filter { !it.dead && it.wx - cam < ww }.sortedBy { it.wx }.take(6)
+                val one = if (Cast.DEF.containsKey(id)) { Cast.start(id, slotX(i), slotY(i) - 36, tgs.map { it.wx - cam }, ln); Cast.list.last() } else null
+                for ((j, m) in tgs.withIndex()) {
+                    val dl = if (one != null) Cast.hitTime(one, j) else 0f
+                    later(dl) { if (!m.dead) { if (!playSk(id, "hit", m.wx - cam, monMid(m), 0f, -1, 1.3f)) boom(h.ess, m.wx - cam, ln - 36, 1.1f); hit(m, p, h.ess, false) } }
+                }
             }
         }
         if (walking && !dead) {
@@ -584,6 +590,7 @@ object World {
         mons.removeAll { (it.dead && it.dt > .6f) || it.wx - cam < -200 }
         fx.removeAll { it.t += dt; it.t * it.fps >= it.fr }
         sfx.removeAll { it.t += dt; it.t * it.m.fps >= it.m.n }
+        Cast.update(dt) { shake = max(shake, .22f) }
         nums.removeAll { it.t += dt; it.t >= .9f }
         toasts.removeAll { it.t += dt; it.t >= 3.2f }
         val li = loots.iterator()
@@ -702,8 +709,14 @@ object World {
             if (e.follow >= 0) { e.x = slotX(e.follow); e.y = slotY(e.follow) - 36 }
             val flat = e.key.endsWith("_sk")
             if (flat) { c.save(); c.scale(1f, .62f, e.x, lane() - 8) }
+            skP.alpha = e.al
             drawSk(c, Sprites[e.key], e.m, min(e.m.n - 1, (e.t * e.m.fps).toInt()), e.x, e.y, e.rot, e.sc)
             if (flat) c.restore()
+            skP.alpha = 255
+        }
+        Cast.draw(c) { gx, gy, sz, col, al ->
+            fill.shader = RadialGradient(gx, gy, max(1f, sz / 2), (col and 0x00FFFFFF) or (((al * .55f).coerceIn(0f, 1f) * 255).toInt() shl 24), col and 0x00FFFFFF, Shader.TileMode.CLAMP)
+            c.drawCircle(gx, gy, sz / 2, fill); fill.shader = null
         }
         for (f in fx) {
             val b = Sprites["e/" + f.n] ?: continue
@@ -729,6 +742,7 @@ object World {
             val a = if (p > .7f) (1 - p) / .3f else 1f
             outlined(c, n.txt, n.x, n.y - p * 34, sz, (n.col and 0x00FFFFFF) or ((a * 255).toInt() shl 24))
         }
+        if (Cast.flash > 0) { fill.color = ((Cast.flash / .12f * 70).toInt().coerceIn(0, 255) shl 24) or 0xFFFFFF; c.drawRect(0f, 0f, vw, fh, fill) }
         if (hitFlash > 0) { fill.color = ((hitFlash / .15f * 60).toInt() shl 24) or 0xFF2020; c.drawRect(0f, 0f, vw, fh, fill) }
         if (Dice.feverOn()) {
             val a = ((.35f + .15f * sin(tod * 6)) * 255).toInt()
