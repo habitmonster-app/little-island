@@ -17,3 +17,56 @@ workflows:
           ./gradlew :app:assembleDebug --no-daemon
     artifacts:
       - app/build/outputs/apk/debug/*.apk
+
+  # ── 다이스 원정대: 출시용 서명 AAB ─────────────────────────────
+  # Codemagic에서 미리 해 둘 것 (한 번만):
+  #  1) Team/Personal settings > Code signing identities > Android keystores
+  #     에 dice_march_upload.jks 올리고 Reference name = dice_march_upload
+  #  2) 이 앱 Environment variables 에 그룹 dice_march 만들고
+  #     ADMOB_APP_ID, ADMOB_BANNER_ID, ADMOB_REWARDED_ID 넣기
+  #     (플레이 자동 업로드까지 하려면 GCLOUD_SERVICE_ACCOUNT_CREDENTIALS 도)
+  dice-march-release:
+    name: 다이스 원정대 출시 AAB
+    instance_type: linux_x2
+    max_build_duration: 45
+    working_directory: dice-march
+    environment:
+      java: 17
+      android_signing:
+        - dice_march_upload
+      groups:
+        - dice_march
+      vars:
+        PACKAGE_NAME: com.dicemarch.game
+    scripts:
+      - name: 키와 광고 ID 확인
+        script: |
+          ok=1
+          [ -z "$CM_KEYSTORE_PATH" ] && echo "서명 키(dice_march_upload)가 없어요" && ok=0
+          for v in ADMOB_APP_ID ADMOB_BANNER_ID ADMOB_REWARDED_ID; do
+            [ -z "${!v}" ] && echo "$v 가 비어 있어요 (dice_march 그룹)" && ok=0
+          done
+          [ $ok = 1 ] || exit 1
+      - name: 버전 번호 정하기 (플레이에 올라간 것보다 크게)
+        script: |
+          LATEST=0
+          if [ -n "$GCLOUD_SERVICE_ACCOUNT_CREDENTIALS" ]; then
+            LATEST=$(google-play get-latest-build-number --package-name "$PACKAGE_NAME" 2>/dev/null || echo 0)
+          fi
+          case "$LATEST" in ''|*[!0-9]*) LATEST=0;; esac
+          NEXT=$(( LATEST + 1 )); [ "$BUILD_NUMBER" -gt "$NEXT" ] && NEXT=$BUILD_NUMBER
+          echo "VERSION_CODE=$NEXT" >> $CM_ENV
+          echo "버전 번호 $NEXT"
+      - name: AAB 만들기
+        script: |
+          chmod +x gradlew
+          ./gradlew :app:bundleRelease --no-daemon
+    artifacts:
+      - dice-march/app/build/outputs/bundle/release/*.aab
+      - app/build/outputs/bundle/release/*.aab
+    # 첫 업로드는 플레이 콘솔에서 손으로 (AAB 받아서 올리기). 그 다음부터 아래 주석을 풀면 자동 업로드
+    # publishing:
+    #   google_play:
+    #     credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+    #     track: internal
+    #     submit_as_draft: true
