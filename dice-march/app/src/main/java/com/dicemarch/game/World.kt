@@ -510,8 +510,8 @@ object World {
                 if ((!hasProj || i == 0) && sfx.none { it.follow == i && it.key.endsWith("_atk") }) playSk(id, "atk", slotX(i), slotY(i) - 36, 0f, i)
             }
             // 변신 기술
-            if (Game.tf.contains(id) && tg != null && tg.wx - cam < ww * .62f && a.skT <= 0) {  // 적이 화면 가운데쯤 왔을 때
-                a.skT = h.scd.toFloat()
+            if (Game.tf.contains(id) && tg != null && tg.wx - cam < ww * .95f && a.skT <= 0) {
+                a.skT = if (castEvery > 0) castEvery + i * .8f else h.scd.toFloat()
                 val p = Game.heroHit(h) * h.sx * (1 + .1 * Game.st(id)) * Dice.skMul(id) * (1 + Tree.f("p1")) * Dice.buffSk()
                 num(slotX(i), slotY(i) - 120 - i * 40, h.tf, 0xFFFFD76A.toInt(), false)
                 // 원본 기술은 영웅 둘레의 시전 오라로(반투명·작게), 본 연출은 옆모습용 Cast 로
@@ -833,6 +833,7 @@ object World {
 
     // ---------- 날씨: 지역마다 3분씩 바뀌어요 (도트 입자, 상태 없이 시간으로 계산) ----------
     var forceWx: String? = null
+    var castEvery = 0f   // 시험용: 변신 기술을 n초마다
     private val WX = mapOf(
         "grass" to listOf("clear", "wind", "rain", "storm"), "moss" to listOf("spore", "rain", "fog"),
         "sand" to listOf("clear", "sand", "wind"), "snow" to listOf("snow", "blizzard", "snow"),
