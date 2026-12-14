@@ -413,7 +413,7 @@ object World {
     private fun heroDie() {
         if (has("bone") && !boneUsed) { boneUsed = true; heroHp = Game.maxHp() * .5; say(slotOf("bone"), "되살아나기!", 0xFFC9A2FF.toInt()); boom(2, hx(), lane() - 30, 1.2f); return }
         bump("revive", 1.0)
-        dead = true; deadT = 0f
+        dead = true; deadT = 0f; sfx.clear()
         banner("후퇴! 강화하고 다시 도전", 0xFFFF7A6E.toInt())
         later(2.4f) { mons.clear(); Game.step = 0; heroHp = Game.maxHp(); dead = false; spawnT = 1f; boneUsed = false; noHitT = 0f }
     }
@@ -700,7 +700,10 @@ object World {
         }
         for (e in sfx) {
             if (e.follow >= 0) { e.x = slotX(e.follow); e.y = slotY(e.follow) - 36 }
+            val flat = e.key.endsWith("_sk")
+            if (flat) { c.save(); c.scale(1f, .62f, e.x, lane() - 8) }
             drawSk(c, Sprites[e.key], e.m, min(e.m.n - 1, (e.t * e.m.fps).toInt()), e.x, e.y, e.rot, e.sc)
+            if (flat) c.restore()
         }
         for (f in fx) {
             val b = Sprites["e/" + f.n] ?: continue
