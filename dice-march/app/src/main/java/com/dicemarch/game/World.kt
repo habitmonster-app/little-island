@@ -780,15 +780,19 @@ object World {
             }
         }
         // 구름: 배경화면은 하늘이 넓으니 많이, 크기도 섞어서 (정수 배율 2·3)
-        val nc = if (wallpaper) 22 else 7
+        val nc = if (wallpaper) 18 else 7
         for (i in 0 until nc) {
             val b = Sprites["bg/cloud_" + (i % 3)] ?: continue
-            val k = if (wallpaper && i % 4 == 1) 3f else 2f
+            val k = if (!wallpaper) 2f else if (hsh(i, 21) > .7f) 4f else if (hsh(i, 22) > .45f) 3f else 2f
             val w = b.width * k; val h = b.height * k
             val span = ww + w + 80
-            val x = (((i * 211f + (i * i * 37) % 300 + tod * (3f + (i % 3) * 2f) - cam * .03f) % span) + span) % span - w - 40
-            val y = gTop * (if (wallpaper) .04f + ((i * .613f) % .86f) else .06f + ((i * .37f) % .6f))
-            dR.set(floor(x / 2) * 2, floor(y / 2) * 2, floor(x / 2) * 2 + w, floor(y / 2) * 2 + h); c.drawBitmap(b, null, dR, cloudP)
+            val x0 = if (wallpaper) hsh(i, 23) * span else i * 211f
+            val x = (((x0 + tod * (3f + (i % 3) * 2f) - cam * .03f) % span) + span) % span - w - 40
+            val y = gTop * (if (wallpaper) .03f + hsh(i, 24) * .8f else .06f + ((i * .37f) % .6f))
+            for (j in 0 until (if (wallpaper && i % 3 == 0) 2 else 1)) {   // 구름 덩어리: 가끔 두 개를 붙여서
+                val xx = floor((x + j * w * .55f) / 2) * 2; val yy = floor((y + j * h * .35f) / 2) * 2
+                dR.set(xx, yy, xx + w, yy + h); c.drawBitmap(b, null, dR, cloudP)
+            }
         }
         bg("far")?.let { tileX(c, it, .12f, gTop - it.height * 2f - 20) }
         bg("trees")?.let { tileX(c, it, .45f, gTop - it.height * 2f + 6) }
@@ -805,7 +809,7 @@ object World {
             }
             tileX(c, gr, 1f, gTop)
         }
-        fill.shader = LinearGradient(0f, gTop + 70, 0f, gTop + 70 + (wh - gTop) * .8f, 0x00000000, 0xF0000000.toInt(), Shader.TileMode.CLAMP); c.drawRect(0f, gTop + 40, ww, wh + 10, fill); fill.shader = null
+        fill.shader = LinearGradient(0f, gTop + 140, 0f, gTop + 140 + (wh - gTop) * .8f, 0x00000000, 0xF0000000.toInt(), Shader.TileMode.CLAMP); c.drawRect(0f, gTop + 40, ww, wh + 10, fill); fill.shader = null
     }
 
     // ---------- 날씨: 지역마다 3분씩 바뀌어요 (도트 입자, 상태 없이 시간으로 계산) ----------
@@ -956,7 +960,7 @@ object World {
     private var wpStep = -1; private var wpStepT = 9f
     private fun drawHudWp(c: Canvas) {
         // 홈 화면: 나무 줄 위에 작은 한 줄만 (지역 · 전투 n/10). 골드·피버는 앱에서
-        val gy = (lane() - 6 - (bg("trees")?.height ?: 30) * 2f) * Z - 10; val z = zone()
+        val gy = (lane() - 6 - (bg("trees")?.height ?: 30) * 2f) * Z - 34; val z = zone()
         outlined(c, (Game.zone + 1).toString() + "구역 " + z.nm + wxName() + " · 전투 " + (Game.step + 1) + "/10", 12f, gy, 10.5f, 0xFFFFF3DC.toInt(), Paint.Align.LEFT, 3f)
         // 새 전투: "전투 n" 이 잠깐 떠올라요
         if (wpStep != Game.step) { if (wpStep >= 0) wpStepT = 0f; wpStep = Game.step }
