@@ -750,7 +750,6 @@ object World {
             fill.shader = LinearGradient(0f, 0f, 0f, 70f, (a shl 24) or 0xFFC94A, 0x00FFC94A, Shader.TileMode.CLAMP); c.drawRect(0f, 0f, vw, 70f, fill)
             fill.shader = LinearGradient(0f, fh - 70, 0f, fh, 0x00FFC94A, (a shl 24) or 0xFFC94A, Shader.TileMode.CLAMP); c.drawRect(0f, fh - 70, vw, fh, fill); fill.shader = null
         }
-        wpStepT += 1f / 60f
         drawHud(c)
         if (!wallpaper) mons.firstOrNull { it.kind == 'b' && !it.dead }?.let { b ->
             val bw = vw * .8f; val bx = vw * .1f; val by = if (wallpaper) lane() * Z - 150 else top + 192
@@ -978,13 +977,14 @@ object World {
     }
 
     private fun mmss(ms: Long): String { val s = ms / 1000; return (s / 60).toString() + ":" + String.format("%02d", s % 60) }
-    private var wpStep = -1; private var wpStepT = 9f
+    private var wpStep = -1; private var wpStepAt = -99f
     private fun drawHudWp(c: Canvas) {
         // 홈 화면: 나무 줄 위에 작은 한 줄만 (지역 · 전투 n/10). 골드·피버는 앱에서
         val gy = (lane() - 6 - (bg("trees")?.height ?: 30) * 2f) * Z - 34; val z = zone()
         outlined(c, (Game.zone + 1).toString() + "구역 " + z.nm + wxName() + " · 전투 " + (Game.step + 1) + "/10", 12f, gy, 10.5f, 0xFFFFF3DC.toInt(), Paint.Align.LEFT, 3f)
         // 새 전투: "전투 n" 이 잠깐 떠올라요
-        if (wpStep != Game.step) { if (wpStep >= 0) wpStepT = 0f; wpStep = Game.step }
+        if (wpStep != Game.step) { if (wpStep >= 0) wpStepAt = tod; wpStep = Game.step }
+        val wpStepT = tod - wpStepAt
         if (wpStepT < 1.6f) {
             val a = if (wpStepT > 1.1f) (1.6f - wpStepT) / .5f else 1f
             val st = if (Game.step == 9) "보스 전투!" else if (Game.step == 4) "정예 전투!" else "전투 " + (Game.step + 1)
