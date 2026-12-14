@@ -24,7 +24,7 @@ jobs:
       - name: APK 만들기
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon
+          ./gradlew :app:assembleDebug :app:bundleRelease --no-daemon
       - name: 폰에서 받을 수 있게 올리기 (리틀아일랜드 최신 빌드와 안 섞이게 latest 아님)
         env:
           GH_TOKEN: ${{ github.token }}

@@ -64,6 +64,7 @@ class MainActivity : Activity() {
         super.onCreate(b)
         Game.init(this)
         window.statusBarColor = Color.BLACK
+        if (!BuildConfig.DEBUG) intent?.replaceExtras(null as Bundle?)  // 출시 빌드: 시험용 장치(demo, tab, roll…) 끔
         intent?.getStringExtra("demo")?.toIntOrNull()?.let { Game.demo(it); World.heroHp = Game.maxHp(); World.goldShown = Game.gold; World.keepArt() }
         intent?.getStringExtra("die")?.toLongOrNull()?.let { ui.postDelayed({ World.debugDie() }, it * 1000) }
         intent?.getStringExtra("cast")?.toFloatOrNull()?.let { World.castEvery = it }
@@ -98,7 +99,13 @@ class MainActivity : Activity() {
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(10f), 0, dpi(10f), dpi(12f)) }
         scroll = ScrollView(this).apply { addView(list) }
         pan.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        // 광고: 앱 화면 맨 아래 배너 (배경화면엔 없음)
+        Ads.banner(this)?.let { root.addView(it, LinearLayout.LayoutParams(-1, -2).apply { gravity = Gravity.CENTER_HORIZONTAL }) }
+        // Android 15+는 화면 끝까지 그려요: 상태바·내비게이션 바만큼 안쪽으로
+        @Suppress("DEPRECATION")
+        root.setOnApplyWindowInsetsListener { v, ins -> v.setPadding(ins.systemWindowInsetLeft, ins.systemWindowInsetTop, ins.systemWindowInsetRight, ins.systemWindowInsetBottom); ins }
         setContentView(root)
+        Ads.init(this)
         intent?.getStringExtra("tab")?.let { tab = it.toIntOrNull() ?: 0 }
         paintTabs(); buildList()
     }
@@ -509,6 +516,7 @@ class MainActivity : Activity() {
         }
         data class S(val icon: BitmapDrawable?, val nm: String, val sub: String, val price: () -> Double, val cur: Int, val buy: () -> Unit)
         val shop = listOf(
+            S(crop("e/coin_spin", 32, 0, 0), "광고 보고 골드 2배", "광고 1편 = 10분 동안 골드 2배", { 0.0 }, 2) { val n = System.currentTimeMillis(); Game.goldBuff = maxOf(Game.goldBuff, n) + 600_000L; World.banner("골드 2배!", 0xFFFFCF4A.toInt()) },
             S(crop("e/coin_burst", 192, 3, 0), "장비 상자", "지역보다 조금 좋은 장비 1개", { Game.boxCost() }, 0) { openBox(1, false) },
             S(crop("e/coin_burst", 192, 4, 0), "장비 상자 10개", "B 등급 이상 1개 꼭 들어 있어요", { Game.boxCost() * 9 }, 0) { openBox(10, false) },
             S(crop("e/explosion", 128, 3, 2), "고급 장비 상자", "B 등급 이상만 나와요", { 120.0 }, 1) { openBox(1, true) },
@@ -518,11 +526,13 @@ class MainActivity : Activity() {
             S(crop("e/coin_spin", 32, 0, 0), "골드 2배 물약", "10분 동안 골드 2배 (겹치면 시간 추가)", { 40.0 }, 1) { val n = System.currentTimeMillis(); Game.goldBuff = maxOf(Game.goldBuff, n) + 600_000L; World.banner("골드 2배!", 0xFFFFCF4A.toInt()) },
             S(crop("e/glow_spark", 32, 0, 0), "힘의 물약", "10분 동안 공격력 2배", { 40.0 }, 1) { val n = System.currentTimeMillis(); Game.atkBuff = maxOf(Game.atkBuff, n) + 600_000L; World.banner("힘이 넘쳐요! 공격력 2배", 0xFFFF7A6E.toInt()) })
         for (x in shop) row(iconView(x.icon), false, null, null, {
+            if (x.cur == 2) { watchAd { x.buy(); Game.save() }; return@row }
             val p = x.price()
             val ok = if (x.cur == 0) Game.gold >= p else Game.crystals >= p
             if (ok) { if (x.cur == 0) { Game.gold -= p; World.goldShown = Game.gold } else Game.crystals -= p; x.buy(); Game.save() }
         }) { t1, t2, _, b ->
             t1.text = x.nm; t2.text = x.sub; val p = x.price()
+            if (x.cur == 2) { setBtn(b, "광고 보기", true, col = 0xFF2B6BA8.toInt()); return@row }
             setBtn(b, (if (x.cur == 0) "" else "결정 ") + Game.fmt(p), if (x.cur == 0) Game.gold >= p else Game.crystals >= p, col = if (x.cur == 0) 0xFF3D8C4A.toInt() else 0xFF6B4AA8.toInt())
         }
         val free = System.currentTimeMillis() > Game.freeRefresh
@@ -576,6 +586,11 @@ class MainActivity : Activity() {
 
     private fun refresh() { rows.forEach { it() } }
 
+    /** 보상 광고 보기: 끝까지 보면 f. 아직 준비 안 됐으면 안내만 */
+    private fun watchAd(f: () -> Unit) {
+        if (!Ads.showReward(this, f)) Toast.makeText(this, "광고를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요", Toast.LENGTH_SHORT).show()
+    }
+
     private fun setWallpaper() {
         try {
             startActivity(Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, ComponentName(this, MarchWallpaperService::class.java)))
@@ -602,7 +617,9 @@ class MainActivity : Activity() {
             Game.last = System.currentTimeMillis()
             AlertDialog.Builder(this).setTitle("다녀오셨어요!")
                 .setMessage((away / 60).toString() + "분 동안 영웅들이 모은 골드\n\n+" + Game.fmt(g) + " 골드")
-                .setPositiveButton("받기") { _, _ -> World.gainGold(g); Game.save() }.setCancelable(false).show()
+                .setPositiveButton("받기") { _, _ -> World.gainGold(g); Game.save() }
+                .setNeutralButton("광고 보고 2배") { _, _ -> if (!Ads.showReward(this) { World.gainGold(g * 2); Game.save() }) { World.gainGold(g); Game.save(); Toast.makeText(this, "광고가 아직 준비 안 됐어요. 기본 골드만 받았어요", Toast.LENGTH_SHORT).show() } }
+                .setCancelable(false).show()
         }
         ui.post(tick)
     }
