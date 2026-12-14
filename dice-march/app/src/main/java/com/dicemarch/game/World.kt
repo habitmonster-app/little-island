@@ -95,7 +95,7 @@ object World {
 
     fun zone() = ZONES[Game.zone % ZONES.size]
     private fun hx() = ww * .3f
-    private fun lane() = wh * (if (wallpaper) .56f else .7f)
+    private fun lane() = wh * (if (wallpaper) .52f else .7f)
     private fun has(id: String) = Game.party.contains(id)
     private fun H(id: String) = Data.heroById[id]!!
     private fun slotX(i: Int) = hx() - i * 54f
@@ -720,7 +720,7 @@ object World {
             }
         }
         for (n in nums) {
-            val p = n.t / .9f; val sz = (if (n.big) 26f else 19f) * (if (n.t < .08f) 1.3f else 1f)
+            val p = n.t / .9f; val sz = (if (n.big) 26f else 19f) * (if (n.t < .08f) 1.3f else 1f) * (if (wallpaper) .6f else 1f)
             val a = if (p > .7f) (1 - p) / .3f else 1f
             outlined(c, n.txt, n.x, n.y - p * 34, sz, (n.col and 0x00FFFFFF) or ((a * 255).toInt() shl 24))
         }
@@ -730,8 +730,9 @@ object World {
             fill.shader = LinearGradient(0f, 0f, 0f, 70f, (a shl 24) or 0xFFC94A, 0x00FFC94A, Shader.TileMode.CLAMP); c.drawRect(0f, 0f, vw, 70f, fill)
             fill.shader = LinearGradient(0f, fh - 70, 0f, fh, 0x00FFC94A, (a shl 24) or 0xFFC94A, Shader.TileMode.CLAMP); c.drawRect(0f, fh - 70, vw, fh, fill); fill.shader = null
         }
+        wpStepT += 1f / 60f
         drawHud(c)
-        mons.firstOrNull { it.kind == 'b' && !it.dead }?.let { b ->
+        if (!wallpaper) mons.firstOrNull { it.kind == 'b' && !it.dead }?.let { b ->
             val bw = vw * .8f; val bx = vw * .1f; val by = if (wallpaper) lane() * Z - 150 else top + 192
             fill.color = 0xAA000000.toInt(); c.drawRect(bx - 3, by - 3, bx + bw + 3, by + 13, fill)
             fill.color = 0xFF4A0F12.toInt(); c.drawRect(bx, by, bx + bw, by + 10, fill)
@@ -742,10 +743,10 @@ object World {
             val p = bannerT / 2.2f
             val a = if (p < .12f) p / .12f else if (p > .8f) (1 - p) / .2f else 1f
             val s = if (p < .12f) 1.6f - .6f * (p / .12f) else 1f
-            val by = if (wallpaper) lane() * Z - 112 else top + 154f
-            fill.color = ((a * (if (wallpaper) 80 else 200)).toInt() shl 24); c.drawRect(0f, by - 26, vw, by + 16, fill)
+            val by = if (wallpaper) lane() * Z - 96 else top + 154f
+            if (!wallpaper) { fill.color = ((a * 200).toInt() shl 24); c.drawRect(0f, by - 26, vw, by + 16, fill) }
             c.save(); c.scale(s, s, vw / 2, by - 5)
-            outlined(c, bannerTxt, vw / 2, by + 4, 24f, (bannerCol and 0x00FFFFFF) or ((a * 255).toInt() shl 24))
+            outlined(c, bannerTxt, vw / 2, by + 4, if (wallpaper) 15f else 24f, (bannerCol and 0x00FFFFFF) or ((a * 255).toInt() shl 24))
             c.restore()
         }
         if (fade > 0) { fill.color = (min(1f, fade) * 255).toInt() shl 24; c.drawRect(-20f, -20f, vw + 20, vh + 20, fill) }
@@ -778,13 +779,16 @@ object World {
                 else -> null
             }
         }
-        for (i in 0 until 7) {
+        // 구름: 배경화면은 하늘이 넓으니 많이, 크기도 섞어서 (정수 배율 2·3)
+        val nc = if (wallpaper) 22 else 7
+        for (i in 0 until nc) {
             val b = Sprites["bg/cloud_" + (i % 3)] ?: continue
-            val w = b.width * 2f; val h = b.height * 2f
+            val k = if (wallpaper && i % 4 == 1) 3f else 2f
+            val w = b.width * k; val h = b.height * k
             val span = ww + w + 80
-            val x = (((i * 211f + tod * (3f + (i % 3) * 2f) - cam * .03f) % span) + span) % span - w - 40
-            val y = gTop * (.06f + ((i * .37f) % .6f))
-            dR.set(floor(x), floor(y), floor(x) + w, floor(y) + h); c.drawBitmap(b, null, dR, cloudP)
+            val x = (((i * 211f + (i * i * 37) % 300 + tod * (3f + (i % 3) * 2f) - cam * .03f) % span) + span) % span - w - 40
+            val y = gTop * (if (wallpaper) .04f + ((i * .613f) % .86f) else .06f + ((i * .37f) % .6f))
+            dR.set(floor(x / 2) * 2, floor(y / 2) * 2, floor(x / 2) * 2 + w, floor(y / 2) * 2 + h); c.drawBitmap(b, null, dR, cloudP)
         }
         bg("far")?.let { tileX(c, it, .12f, gTop - it.height * 2f - 20) }
         bg("trees")?.let { tileX(c, it, .45f, gTop - it.height * 2f + 6) }
@@ -801,7 +805,7 @@ object World {
             }
             tileX(c, gr, 1f, gTop)
         }
-        fill.shader = LinearGradient(0f, gTop + 70, 0f, gTop + 70 + (wh - gTop) * .7f, 0x00000000, 0xF2000000.toInt(), Shader.TileMode.CLAMP); c.drawRect(0f, gTop + 40, ww, wh + 10, fill); fill.shader = null
+        fill.shader = LinearGradient(0f, gTop + 70, 0f, gTop + 70 + (wh - gTop) * .8f, 0x00000000, 0xF0000000.toInt(), Shader.TileMode.CLAMP); c.drawRect(0f, gTop + 40, ww, wh + 10, fill); fill.shader = null
     }
 
     // ---------- 날씨: 지역마다 3분씩 바뀌어요 (도트 입자, 상태 없이 시간으로 계산) ----------
@@ -940,8 +944,8 @@ object World {
         else sheet(c, w, if (m.frz > 0) 0 else (m.t * 7).toInt() % frames(w), 1, x, y, m.sc)
         if (m.frz > 0) { addP.alpha = 110; cellAt(c, Sprites["e/glow_spark"], 32, 0, 3, x, y - d * .4f, d * .8f, addP); addP.alpha = 255 }
         if (m.psnT > 0) { addP.alpha = 90; cellAt(c, Sprites["e/glow_spark"], 32, 0, 1, x, y - d * .4f, d * .6f, addP); addP.alpha = 255 }
-        if (m.kind != 'b' && m.hp < m.max) {
-            val u = 1f / Z; val bw = 18 * u; val ty = y - d * .78f
+        if ((m.kind != 'b' || wallpaper) && m.hp < m.max) {
+            val u = 1f / Z; val bw = (if (m.kind == 'b') 36 else 18) * u; val ty = y - d * .78f
             fill.color = 0xCC000000.toInt(); c.drawRect(x - bw / 2 - u, ty - u, x + bw / 2 + u, ty + 3 * u, fill)
             fill.color = if (m.kind == 'e') 0xFFFFB340.toInt() else 0xFFFF5A4E.toInt(); c.drawRect(x - bw / 2, ty, x - bw / 2 + bw * (m.hp / m.max).toFloat(), ty + 2 * u, fill)
         }
@@ -949,17 +953,17 @@ object World {
     }
 
     private fun mmss(ms: Long): String { val s = ms / 1000; return (s / 60).toString() + ":" + String.format("%02d", s % 60) }
+    private var wpStep = -1; private var wpStepT = 9f
     private fun drawHudWp(c: Canvas) {
-        val gy = (lane() - 6 - (bg("trees")?.height ?: 30) * 2f) * Z - 14; val z = zone()  // 나무 줄 위 하늘에 (머리 위 이름과 안 겹치게)
-        outlined(c, (Game.zone + 1).toString() + "구역 " + z.nm + wxName() + " · 전투 " + (Game.step + 1) + "/10", 14f, gy - 64, 12f, 0xFFFFF3DC.toInt(), Paint.Align.LEFT, 3f)
-        goldX = 22f; goldY = gy - 48
-        cellAt(c, Sprites["e/coin_spin"], 32, ((tod * 16).toInt()) % 8, 0, goldX, goldY - 4, 16f, pix)
-        val fon = Dice.feverOn()
-        outlined(c, Game.fmt(goldShown) + (if (fon) "   피버!" else if (Dice.buffMul > 1) "   " + Dice.buffName() else ""), 34f, gy - 44, 12f, 0xFFFFD76A.toInt(), Paint.Align.LEFT, 3f)
-        var ty = fieldH * .8f - (toasts.size - 1) * 30f
-        for (t in toasts) {
-            val a = if (t.t > 2.7f) (3.2f - t.t) / .5f else 1f
-            outlined(c, t.txt, vw / 2, ty, 12f, (t.col and 0x00FFFFFF) or ((a * 255).toInt() shl 24), Paint.Align.CENTER, 3f); ty += 30
+        // 홈 화면: 나무 줄 위에 작은 한 줄만 (지역 · 전투 n/10). 골드·피버는 앱에서
+        val gy = (lane() - 6 - (bg("trees")?.height ?: 30) * 2f) * Z - 10; val z = zone()
+        outlined(c, (Game.zone + 1).toString() + "구역 " + z.nm + wxName() + " · 전투 " + (Game.step + 1) + "/10", 12f, gy, 10.5f, 0xFFFFF3DC.toInt(), Paint.Align.LEFT, 3f)
+        // 새 전투: "전투 n" 이 잠깐 떠올라요
+        if (wpStep != Game.step) { if (wpStep >= 0) wpStepT = 0f; wpStep = Game.step }
+        if (wpStepT < 1.6f) {
+            val a = if (wpStepT > 1.1f) (1.6f - wpStepT) / .5f else 1f
+            val st = if (Game.step == 9) "보스 전투!" else if (Game.step == 4) "정예 전투!" else "전투 " + (Game.step + 1)
+            outlined(c, st, vw / 2, gy - 34 - wpStepT * 10, 14f, ((a * 255).toInt() shl 24) or (if (Game.step == 9) 0xFF7A6E else 0xFFF3DC), Paint.Align.CENTER, 3f)
         }
     }
     private fun drawHud(c: Canvas) {

@@ -114,6 +114,30 @@ jobs:
             sleep 8
             adb exec-out screencap -p > shots/5_wallpaper.png
             adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 1 --es zone 0 --es wx clear
+            sleep 8
+            adb exec-out screencap -p > shots/wp_0.png
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 1 --es zone 0 --es wx wind
+            sleep 8
+            adb exec-out screencap -p > shots/wp_1.png
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 1 --es zone 2 --es wx clear
+            sleep 8
+            adb exec-out screencap -p > shots/wp_2.png
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 1 --es zone 3 --es wx snow
+            sleep 8
+            adb exec-out screencap -p > shots/wp_3.png
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 1 --es zone 4 --es wx ash
+            sleep 8
+            adb exec-out screencap -p > shots/wp_4.png
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 1 --es zone 5 --es wx fog
+            sleep 8
+            adb exec-out screencap -p > shots/wp_5.png
+            adb shell am force-stop com.dicemarch.game
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es party rumi,bolt,serin --es tf 0
             sleep 6
             adb exec-out screencap -p > shots/sk_0_0.png
