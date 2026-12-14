@@ -53,7 +53,7 @@ object Cast {
     private val ln = Paint().apply { isAntiAlias = false; strokeCap = Paint.Cap.SQUARE; style = Paint.Style.STROKE }
 
     /** 연출 크기: 영웅 발밑을 중심으로 키워서 그려요 (표적 위치는 거꾸로 줄여 저장) */
-    const val S = 1.6f
+    var S = 1.6f   // 배경화면은 더 멀리 보이니 World 가 2.1 로 바꿔요
     fun start(id: String, hx: Float, hy: Float, targets: List<Float>, ground: Float) {
         val d = DEF[id] ?: return
         val xs = (if (targets.isEmpty()) listOf(hx + 200f) else targets.take(6)).map { hx + (it - hx) / S }.toFloatArray()

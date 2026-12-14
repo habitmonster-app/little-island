@@ -590,7 +590,8 @@ object World {
         mons.removeAll { (it.dead && it.dt > .6f) || it.wx - cam < -200 }
         fx.removeAll { it.t += dt; it.t * it.fps >= it.fr }
         sfx.removeAll { it.t += dt; it.t * it.m.fps >= it.m.n }
-        Cast.update(dt) { shake = max(shake, .22f) }
+        Cast.S = if (wallpaper) 2.1f else 1.6f
+        Cast.update(dt) { if (!wallpaper) shake = max(shake, .22f) }
         nums.removeAll { it.t += dt; it.t >= .9f }
         toasts.removeAll { it.t += dt; it.t >= 3.2f }
         val li = loots.iterator()
@@ -661,7 +662,7 @@ object World {
     fun render(c: Canvas, scale: Float) {
         val fh = fieldH; val ln = lane(); val hx = hx(); val z = zone()
         c.save(); c.scale(scale, scale)
-        if (shake > 0) c.translate((Random.nextFloat() - .5f) * 10 * shake, (Random.nextFloat() - .5f) * 10 * shake)
+        if (shake > 0 && !wallpaper) c.translate((Random.nextFloat() - .5f) * 10 * shake, (Random.nextFloat() - .5f) * 10 * shake)
         c.drawColor(Color.BLACK)
         c.save(); c.scale(Z, Z)
         drawBg(c)
@@ -742,7 +743,7 @@ object World {
             val a = if (p > .7f) (1 - p) / .3f else 1f
             outlined(c, n.txt, n.x, n.y - p * 34, sz, (n.col and 0x00FFFFFF) or ((a * 255).toInt() shl 24))
         }
-        if (Cast.flash > 0) { fill.color = ((Cast.flash / .12f * 70).toInt().coerceIn(0, 255) shl 24) or 0xFFFFFF; c.drawRect(0f, 0f, vw, fh, fill) }
+        if (Cast.flash > 0 && !wallpaper) { fill.color = ((Cast.flash / .12f * 70).toInt().coerceIn(0, 255) shl 24) or 0xFFFFFF; c.drawRect(0f, 0f, vw, fh, fill) }
         if (hitFlash > 0) { fill.color = ((hitFlash / .15f * 60).toInt() shl 24) or 0xFF2020; c.drawRect(0f, 0f, vw, fh, fill) }
         if (Dice.feverOn()) {
             val a = ((.35f + .15f * sin(tod * 6)) * 255).toInt()
