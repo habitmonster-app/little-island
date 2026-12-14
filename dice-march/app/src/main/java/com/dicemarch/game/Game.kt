@@ -341,10 +341,13 @@ object Sprites {
         return b
     }
 
+    fun text(name: String): String? = try { ctx!!.assets.open(name).bufferedReader().use { it.readText() } } catch (e: Exception) { null }
+
     /** 지금 지역 몬스터와 파티 영웅 그림만 남기고 놓아 준다 (메모리 절약). */
     fun keepOnly(mons: Set<String>, heroes: Set<String>) {
         val drop = cache.keys.filter {
             (it.startsWith("m/") && mons.none { p -> it.startsWith("m/" + p + "_") }) ||
+            (it.startsWith("sk/") && heroes.none { p -> it.startsWith("sk/" + p + "_") }) ||
             (it.startsWith("h/") && !it.startsWith("h/pengpet") && heroes.none { p -> it.startsWith("h/" + p + "_") || it.startsWith("h/" + p + "2_") })
         }
         drop.forEach { cache.remove(it) }

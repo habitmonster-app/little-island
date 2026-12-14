@@ -25,6 +25,38 @@ object World {
     class Fx(val n: String, val cell: Int, val fr: Int, val fps: Float, val row: Int, val x: Float, val y: Float, val sc: Float, val add: Boolean) { var t = 0f }
     class Coin(var x: Float, var y: Float, var vx: Float, var vy: Float, var t: Float, val v: Double, val kind: Int) // 0 골드 1 경험치 2 결정
     class Num(val x: Float, val y: Float, val txt: String, val col: Int, val big: Boolean) { var t = 0f }
+    /** 원본 다이스 서바이버 영웅 스킬 이펙트 (assets/a/sk, sk.json) */
+    class SkM(val w: Int, val h: Int, val n: Int, val cols: Int, val fps: Float, val cx: Float, val cy: Float, val ang: Float, val s: Float)
+    class SFx(val key: String, val m: SkM, var x: Float, var y: Float, val rot: Float, val follow: Int, val sc: Float) { var t = 0f }
+    private val skMeta: Map<String, Map<String, SkM>> by lazy {
+        val out = HashMap<String, Map<String, SkM>>()
+        try {
+            val o = org.json.JSONObject(Sprites.text("a/sk/sk.json") ?: "{}")
+            for (h in o.keys()) { val ho = o.getJSONObject(h); val mm = HashMap<String, SkM>()
+                for (k in ho.keys()) { val d = ho.getJSONObject(k); mm[k] = SkM(d.getInt("w"), d.getInt("h"), d.getInt("n"), d.getInt("cols"), d.getDouble("fps").toFloat(), d.getDouble("cx").toFloat(), d.getDouble("cy").toFloat(), d.getDouble("ang").toFloat(), d.getDouble("s").toFloat()) }
+                out[h] = mm }
+        } catch (e: Exception) { }
+        out
+    }
+    private fun skm(id: String, k: String) = skMeta[id]?.get(k)?.takeIf { it.w >= 8 && it.h >= 8 }
+    private val sfx = ArrayList<SFx>()
+    private const val SKK = .62f   // 원본 PNG 1칸 → 세상 단위
+    private fun playSk(id: String, k: String, x: Float, y: Float, rot: Float = 0f, follow: Int = -1, sc: Float = 1f): Boolean {
+        val m = skm(id, k) ?: return false
+        if (sfx.size > 40) return true
+        sfx.add(SFx("sk/" + id + "_" + k, m, x, y, rot, follow, sc)); return true
+    }
+    private val skP = Paint().apply { isFilterBitmap = true; isAntiAlias = true }
+    private fun drawSk(c: Canvas, b: Bitmap?, m: SkM, f: Int, x: Float, y: Float, rot: Float, sc: Float) {
+        if (b == null) return
+        val u = SKK / m.s * sc
+        sR.set((f % m.cols) * m.w, (f / m.cols) * m.h, (f % m.cols) * m.w + m.w, (f / m.cols) * m.h + m.h)
+        if (rot != 0f) { c.save(); c.rotate(rot, x, y) }
+        dR.set(x - m.cx * u, y - m.cy * u, x + (m.w - m.cx) * u, y + (m.h - m.cy) * u); c.drawBitmap(b, sR, dR, skP)
+        if (rot != 0f) c.restore()
+    }
+    private fun monMid(m: Mon): Float { val w = Sprites["m/" + m.k + "_walk"]; return lane() - (if (w != null) w.height / 4 * m.sc * .42f else 30f) }
+
     class Shot(var x: Float, var y: Float, val m: Mon, val h: Data.Hero) { val tr = ArrayList<FloatArray>() }
     class Actor { var st = "walk"; var t = 0f; var cd = .5f; var hitDone = false; var skT = 2f }
     class Toast(val icon: String?, val txt: String, val col: Int) { var t = 0f }
@@ -119,6 +151,7 @@ object World {
         if (Random.nextDouble() < Tree.f("y3")) later(.12f) { mons.filter { !it.dead && it.wx - cam < ww }.randomOrNull()?.let { t -> addFx("hit_spark", 48, 5, 25f, 4, t.wx - cam, lane() - 60, 2f, true); hit(t, d * .6, 4, false) } }
         val targets = if (h.aoe) mons.filter { !it.dead && abs(it.wx - m.wx) < 70 * Game.area(h) } else listOf(m)
         if (h.aoe && ranged) boom(h.ess, m.wx - cam, lane() - 18, .7f * Game.area(h).toFloat())
+        if (!m.dead) playSk(h.id, "hit", m.wx - cam, monMid(m), 0f, -1, if (crit) 1.3f else 1f)
         for (t in targets) {
             hit(t, d * (if (t === m) 1.0 else .6), h.ess, crit && t === m)
             if (h.id == "veno" && !t.dead) { t.psnT = 4f; t.psnD = Game.heroHit(h) * .3 }
@@ -469,14 +502,18 @@ object World {
             val canHit = if (i == 0) tg != null && tg.wx - cam - hx < range(tg) else tg != null && tg.wx - cam < ww * .98f
             if (canHit && a.cd <= 0 && a.st != "atk") {
                 a.st = "atk"; a.t = 0f; a.hitDone = false; a.cd = Game.heroIntv(h).toFloat()
+                val hasProj = skm(id, "proj") != null
                 if (i > 0) { val sx = slotX(i) + 20; val sy = slotY(i) - 44; val m = tg!!; later(.14f) { if (!m.dead) shots.add(Shot(sx, sy, m, h)) } }
+                // 원본 기본 공격 모습: 탄이 없는 무기(결계·베기·번개 등)나 대장은 영웅 자리에서 한 번 재생
+                if ((!hasProj || i == 0) && sfx.none { it.follow == i && it.key.endsWith("_atk") }) playSk(id, "atk", slotX(i), slotY(i) - 36, 0f, i)
             }
             // 변신 기술
             if (Game.tf.contains(id) && tg != null && tg.wx - cam < ww * .95f && a.skT <= 0) {
                 a.skT = h.scd.toFloat()
                 val p = Game.heroHit(h) * h.sx * (1 + .1 * Game.st(id)) * Dice.skMul(id) * (1 + Tree.f("p1")) * Dice.buffSk()
                 num(slotX(i), slotY(i) - 104, h.tf, 0xFFFFD76A.toInt(), false)
-                for (m in mons.filter { !it.dead && it.wx - cam < ww }) { boom(h.ess, m.wx - cam, ln - 36, 1.1f); hit(m, p, h.ess, false) }
+                val orig = playSk(id, "sk", slotX(i), slotY(i) - 36, 0f, i, 1.15f)
+                for (m in mons.filter { !it.dead && it.wx - cam < ww }) { if (!orig || !playSk(id, "hit", m.wx - cam, monMid(m))) boom(h.ess, m.wx - cam, ln - 36, 1.1f); hit(m, p, h.ess, false) }
             }
         }
         if (walking && !dead) {
@@ -544,6 +581,7 @@ object World {
         }
         mons.removeAll { (it.dead && it.dt > .6f) || it.wx - cam < -200 }
         fx.removeAll { it.t += dt; it.t * it.fps >= it.fr }
+        sfx.removeAll { it.t += dt; it.t * it.m.fps >= it.m.n }
         nums.removeAll { it.t += dt; it.t >= .9f }
         toasts.removeAll { it.t += dt; it.t >= 3.2f }
         val li = loots.iterator()
@@ -650,8 +688,17 @@ object World {
         ents.sortBy { it.y }; ents.forEach { it.f() }
         if (shield) { addP.alpha = 120; cellAt(c, gs, 32, 0, 3, hx, ln - 40, 110f, addP); addP.alpha = 255 }
         for (s in shots) {
+            val pm = skm(s.h.id, "proj")
+            if (pm != null) {
+                val ang = Math.toDegrees(atan2((ln - 48 - s.y).toDouble(), (s.m.wx - cam - s.x).toDouble())).toFloat()
+                drawSk(c, Sprites["sk/" + s.h.id + "_proj"], pm, ((tod * pm.fps).toInt()) % pm.n, s.x, s.y, ang - pm.ang, 1f); continue
+            }
             s.tr.forEachIndexed { i, p -> addP.alpha = ((.5f - i * .08f).coerceAtLeast(0f) * 255).toInt(); cellAt(c, gs, 32, 0, s.h.ess, p[0], p[1], 22f - i * 3, addP) }
             addP.alpha = 255; cellAt(c, gs, 32, 0, s.h.ess, s.x, s.y, 30f, addP)
+        }
+        for (e in sfx) {
+            if (e.follow >= 0) { e.x = slotX(e.follow); e.y = slotY(e.follow) - 36 }
+            drawSk(c, Sprites[e.key], e.m, min(e.m.n - 1, (e.t * e.m.fps).toInt()), e.x, e.y, e.rot, e.sc)
         }
         for (f in fx) {
             val b = Sprites["e/" + f.n] ?: continue
