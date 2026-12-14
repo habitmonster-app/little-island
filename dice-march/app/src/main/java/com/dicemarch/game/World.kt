@@ -76,7 +76,7 @@ object World {
     private val nums = ArrayList<Num>(); private val shots = ArrayList<Shot>(); private val toasts = ArrayList<Toast>()
     private val motes = List(16) { floatArrayOf(Random.nextFloat(), Random.nextFloat(), .2f + Random.nextFloat() * .6f, Random.nextFloat() * 6) }
     private var shake = 0f; private var fade = 0f; private var spawnT = .5f; var tod = 0f
-    private val acts = arrayOf(Actor(), Actor(), Actor())
+    private val acts = arrayOf(Actor(), Actor().apply { skT = 3.6f }, Actor().apply { skT = 5.2f })  // 변신 기술이 한꺼번에 안 터지게
     var heroHp = 0.0; var dead = false; private var deadT = 0f
     private var bannerTxt = ""; private var bannerCol = Color.WHITE; private var bannerT = 9f
     private val timers = ArrayList<Pair<Float, () -> Unit>>()
@@ -511,7 +511,7 @@ object World {
             if (Game.tf.contains(id) && tg != null && tg.wx - cam < ww * .95f && a.skT <= 0) {
                 a.skT = h.scd.toFloat()
                 val p = Game.heroHit(h) * h.sx * (1 + .1 * Game.st(id)) * Dice.skMul(id) * (1 + Tree.f("p1")) * Dice.buffSk()
-                num(slotX(i), slotY(i) - 104, h.tf, 0xFFFFD76A.toInt(), false)
+                num(slotX(i), slotY(i) - 120 - i * 40, h.tf, 0xFFFFD76A.toInt(), false)
                 val orig = playSk(id, "sk", slotX(i), slotY(i) - 36, 0f, i, 1.15f)
                 for (m in mons.filter { !it.dead && it.wx - cam < ww }) { if (!orig || !playSk(id, "hit", m.wx - cam, monMid(m))) boom(h.ess, m.wx - cam, ln - 36, 1.1f); hit(m, p, h.ess, false) }
             }
@@ -919,7 +919,7 @@ object World {
         val h = H(id)
         val w = Dice.awOf(id)
         val awCol = intArrayOf(0xFF8FC4FF.toInt(), 0xFF7EE08A.toInt(), 0xFFC9A2FF.toInt(), 0xFFFF9A6E.toInt(), 0xFFFFE9A0.toInt())
-        val u = 1f / Z; val top = y - 78 - i * 4
+        val u = 1f / Z; val top = y - 78 - i * 22  // 이름이 안 겹치게 계단식
         val hp = max(0.0, heroHp / Game.maxHp()).toFloat(); val bw = 22 * u
         fill.color = 0xCC000000.toInt(); c.drawRect(x - bw / 2 - u, top - u, x + bw / 2 + u, top + 3 * u, fill)
         fill.color = if (hp > .35f) 0xFF5FE07A.toInt() else 0xFFFF5A4E.toInt(); c.drawRect(x - bw / 2, top, x - bw / 2 + bw * hp, top + 2 * u, fill)
