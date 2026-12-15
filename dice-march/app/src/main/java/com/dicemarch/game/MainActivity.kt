@@ -153,7 +153,9 @@ class MainActivity : Activity() {
         gf.addView(GameView(this).also { gameView = it }, FrameLayout.LayoutParams(-1, -1))
         // 설정 톱니 (전투 화면 왼쪽, 피버 표시 아래)
         gf.addView(Button(this).apply { text = "⚙"; textSize = 17f; setTextColor(Color.WHITE); setPadding(0, 0, 0, 0); minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0; stateListAnimator = null
-            background = pill(0xFF7A4E2B.toInt()); setOnClickListener { settings() } }, FrameLayout.LayoutParams(dpi(36f), dpi(36f), Gravity.TOP or Gravity.START).apply { leftMargin = dpi(10f); topMargin = dpi(66f) })
+            background = pill(0xFF7A4E2B.toInt()); setOnClickListener { settings() } }, FrameLayout.LayoutParams(dpi(36f), dpi(36f), Gravity.TOP or Gravity.START).apply { leftMargin = dpi(16f); topMargin = dpi(122f) })
+        gf.addView(FrameLayout(this).also { pfBox = it; it.setOnClickListener { profile() } }, FrameLayout.LayoutParams(dpi(52f), dpi(52f), Gravity.TOP or Gravity.START).apply { leftMargin = dpi(8f); topMargin = dpi(64f) })
+        updPf()
         root.addView(gf, LinearLayout.LayoutParams(-1, 0, 60f))
         val pan = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = android.graphics.drawable.LayerDrawable(arrayOf(tile(R.drawable.pix_wood), nine(R.drawable.pix_stone))); setPadding(dpi(7f), dpi(2f), dpi(7f), dpi(7f)) }
         root.addView(View(this).apply { background = tile(R.drawable.pix_beam) }, LinearLayout.LayoutParams(-1, dpi(4f)))
@@ -264,7 +266,7 @@ class MainActivity : Activity() {
         if (glow) foreground = GradientDrawable().apply { setColor(0); setStroke(dpi(2f), 0xFFFFCF4A.toInt()); cornerRadius = dp(8f) }
     }
     /** 도트 판 창: 돌 테두리 + 나무 판 + 금색 제목 + 도트 버튼 (시스템 창 대신) */
-    private fun pixDialog(title: String, okText: String = "닫기", fill: (LinearLayout, android.app.Dialog) -> Unit): android.app.Dialog {
+    private fun pixDialog(title: String, okText: String = "닫기", top: View? = null, fill: (LinearLayout, android.app.Dialog) -> Unit): android.app.Dialog {
         val d = android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar)
         val scrim = FrameLayout(this).apply { setBackgroundColor(0xB8000000.toInt()); setOnClickListener { d.dismiss() } }
         val pan = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; isClickable = true
@@ -275,7 +277,8 @@ class MainActivity : Activity() {
         pan.addView(head)
         pan.addView(View(this).apply { background = tile(R.drawable.pix_beam) }, LinearLayout.LayoutParams(-1, dpi(4f)))
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(2f), dpi(8f), dpi(2f), dpi(8f)) }
-        val maxH = (resources.displayMetrics.heightPixels * .6f).toInt()
+        if (top != null) pan.addView(top, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(8f) })
+        val maxH = (resources.displayMetrics.heightPixels * (if (top != null) .44f else .6f)).toInt()
         val sc = object : ScrollView(this) {
             override fun onMeasure(w: Int, h: Int) { super.onMeasure(w, View.MeasureSpec.makeMeasureSpec(maxH, View.MeasureSpec.AT_MOST)) }
         }.apply { isScrollbarFadingEnabled = false; isVerticalScrollBarEnabled = true; addView(body) }
@@ -583,7 +586,7 @@ class MainActivity : Activity() {
     /** 프로필 꾸미기: 초상화(가진 영웅은 무료, 없는 영웅은 결정 50) + 프레임(조건 달성) */
     private fun profile() {
         var dlg: android.app.Dialog? = null
-        fun again() { dlg?.dismiss(); Game.heroVer++; Game.save(); profile() }
+        fun again() { dlg?.dismiss(); Game.heroVer++; Game.save(); updPf(); profile() }
         fun label(t: String) = TextView(this).apply { text = t; typeface = Sprites.title; textSize = 14f; setTextColor(0xFFFFD76A.toInt()); setPadding(dpi(2f), dpi(10f), 0, dpi(4f)); setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) }
         dlg = pixDialog("내 프로필") { box, _ ->
             val cur = Game.FRAMES[Game.pfFrame.coerceIn(0, Game.FRAMES.size - 1)]
@@ -629,12 +632,53 @@ class MainActivity : Activity() {
             (line as? LinearLayout)?.let { l -> while (l.childCount < 4) l.addView(View(this), LinearLayout.LayoutParams(0, dpi(10f), 1f).apply { setMargins(dpi(2f), dpi(2f), dpi(2f), dpi(2f)) }) }
         }
     }
+    private var skinSel: String? = null
+    private var pfBox: FrameLayout? = null
+    /** 전투 화면 왼쪽 위의 내 초상화 + 테두리 */
+    private fun updPf() { val b = pfBox ?: return; b.removeAllViews(); b.addView(framed(Data.heroById[Game.pfId()]?.let { heroIcon(it) }, Game.pfFrame), FrameLayout.LayoutParams(-1, -1)) }
+    /** 옷장 위의 큰 미리보기: 고른 스킨이 걷고 공격해요 (기본 모습 / 승급 변신 모습) */
+    inner class SkinPrev(c: Context) : View(c) {
+        var hid = "bolt"
+        private val px = android.graphics.Paint().apply { isFilterBitmap = false; isAntiAlias = false }
+        private val tp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { typeface = Sprites.font; textAlign = android.graphics.Paint.Align.CENTER }
+        private val bg = nine(R.drawable.pix_card_gold); private val slot = nine(R.drawable.pix_slot)
+        private val src = android.graphics.Rect(); private val dst = android.graphics.RectF()
+        override fun onMeasure(w: Int, h: Int) { setMeasuredDimension(View.MeasureSpec.getSize(w), dpi(142f)) }
+        override fun onDraw(c: Canvas) {
+            val w = width.toFloat(); val h = height.toFloat()
+            bg.setBounds(0, 0, width, height); bg.draw(c)
+            val id = hid; val hero = Data.heroById[id]; val t = SystemClock.uptimeMillis() / 1000f
+            tp.textSize = dp(14f); tp.color = 0xFFFFE08A.toInt(); tp.setShadowLayer(1f, dp(1f), dp(1f), 0xFF140B05.toInt())
+            c.drawText((Game.SKINS[id] ?: "") + " · " + (hero?.nm ?: "") + (if (Game.skinOwned.contains(id)) "  (보유)" else ""), w / 2, dp(21f), tp)
+            val names = arrayOf("걷기", "공격", "승급 걷기", "승급 공격")
+            val cw = (w - dp(16f)) / 4; val box = min(cw - dp(6f), dp(84f))
+            for (k in 0 until 4) {
+                val a = if (k % 2 == 0) "walk" else "attack"; val base = "h/" + id + (if (k >= 2) "2" else "")
+                val bm = Sprites[base + "_s_" + a] ?: Sprites[base + "_" + a] ?: Sprites["h/" + id + "_s_" + a]
+                val cx = dp(8f) + cw * (k + .5f); val top = dp(29f)
+                slot.setBounds((cx - box / 2).toInt(), top.toInt(), (cx + box / 2).toInt(), (top + box).toInt()); slot.draw(c)
+                if (bm != null) {
+                    val cell = bm.height / 4; val n = maxOf(1, bm.width / cell)
+                    val f = ((t * (if (a == "walk") 16f else 22f)).toInt()) % n
+                    src.set(f * cell, 2 * cell, f * cell + cell, 3 * cell)
+                    val sz = box - dp(8f); dst.set(cx - sz / 2, top + dp(4f), cx + sz / 2, top + dp(4f) + sz)
+                    c.drawBitmap(bm, src, dst, px)
+                }
+                tp.textSize = dp(11.5f); tp.color = 0xFFF1DFC0.toInt()
+                c.drawText(names[k], cx, top + box + dp(15f), tp)
+            }
+            postInvalidateOnAnimation()
+        }
+    }
     /** 스킨 옷장: 결정으로 사고, 입기/벗기. 가진 벌 수만큼 공격력·골드 영구 +1% */
     private fun skins() {
         var dlg: android.app.Dialog? = null
-        fun again() { dlg?.dismiss(); Game.heroVer++; Game.invVer++; Game.save(); skins() }
-        dlg = pixDialog("스킨 옷장") { box, _ ->
-            box.addView(dCard(dText("스킨 1벌마다 공격력·골드 +1% (영구)\n모은 스킨 " + Game.skinOwned.size + "/" + Game.SKINS.size + "벌 · 지금 +" + Game.skinOwned.size + "% · 결정 " + Game.fmt(Game.crystals), 14f), true))
+        fun again() { dlg?.dismiss(); Game.heroVer++; Game.invVer++; Game.save(); updPf(); skins() }
+        val prev = SkinPrev(this); prev.hid = skinSel ?: Game.skinOn.firstOrNull() ?: Game.party.firstOrNull() ?: "bolt"
+        dlg = pixDialog("스킨 옷장", top = prev) { box, _ ->
+            val nx = Game.SKIN_TIERS.getOrNull(Game.skinRw)
+            box.addView(dCard(dText("스킨 1벌마다 공격력·골드 +1% (영구)\n모은 스킨 " + Game.skinOwned.size + "/" + Game.SKINS.size + "벌 · 지금 +" + Game.skinOwned.size + "% · 결정 " + Game.fmt(Game.crystals) +
+                (if (nx != null) "\n다음 수집 보상: " + nx.first + "벌 → 결정 " + nx.second.toInt() + " + 전용 테두리" else "\n수집 보상을 모두 받았어요!"), 14f), true))
             var line: LinearLayout? = null
             var i = 0
             for ((id, nm) in Game.SKINS) { val h = Data.heroById[id] ?: continue
@@ -645,15 +689,18 @@ class MainActivity : Activity() {
                 val pt = iconView(Sprites["h/" + id + "_s_pt"]?.let { BitmapDrawable(resources, it).apply { paint.isFilterBitmap = false } }, if (on) 0xFFFFCF4A.toInt() else 0)
                 if (!own) pt.alpha = .8f
                 cell.addView(pt, LinearLayout.LayoutParams(dpi(64f), dpi(64f)))
+                cell.setOnClickListener { skinSel = id; prev.hid = id; prev.invalidate() }
                 cell.addView(tv(12.5f, if (own) 0xFFFFE08A.toInt() else Color.WHITE).apply { maxLines = 2; ellipsize = null; gravity = Gravity.CENTER; text = nm; setPadding(0, dpi(4f), 0, 0); minLines = 2 })
                 cell.addView(tv(11f, 0xFFD6BE98.toInt()).apply { gravity = Gravity.CENTER; text = h.nm })
                 val bt = btn(if (on) "벗기" else if (own) "입기" else if (hero) "결정 " + Game.SKIN_COST.toInt() else "영웅 없음", 0, Color.WHITE, 12.5f)
                 bt.background = pill(if (on) 0xFF7A4E2B.toInt() else if (own) 0xFF3E9A4A.toInt() else if (hero && Game.crystals >= Game.SKIN_COST) 0xFF6B4AA8.toInt() else 0xFF5A5560.toInt())
                 bt.setOnClickListener {
-                    if (on) { Game.skinOn.remove(id); again() }
-                    else if (own) { Game.skinOn.add(id); again() }
+                    if (on) { skinSel = id; Game.skinOn.remove(id); again() }
+                    else if (own) { skinSel = id; Game.skinOn.add(id); again() }
                     else if (!hero) toast(h.nm + " 영웅을 먼저 영입해 주세요")
-                    else if (Game.crystals >= Game.SKIN_COST) { Game.crystals -= Game.SKIN_COST; Game.skinOwned.add(id); Game.skinOn.add(id); World.banner(h.nm + " · " + nm + " 스킨!", 0xFFC9A2FF.toInt()); again() }
+                    else if (Game.crystals >= Game.SKIN_COST) { Game.crystals -= Game.SKIN_COST; Game.skinOwned.add(id); Game.skinOn.add(id); skinSel = id; World.banner(h.nm + " · " + nm + " 스킨!", 0xFFC9A2FF.toInt())
+                        val rw = Game.skinReward(); if (rw > 0) toast("스킨 " + Game.skinOwned.size + "벌 수집! 결정 +" + rw.toInt() + ", 전용 테두리가 열렸어요")
+                        again() }
                     else toast("결정이 모자라요 (" + Game.SKIN_COST.toInt() + ")")
                 }
                 cell.addView(bt, LinearLayout.LayoutParams(-1, dpi(34f)).apply { topMargin = dpi(4f) })
