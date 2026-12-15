@@ -112,6 +112,12 @@ object Cast {
         sR.set(f * cell, row * cell, (f + 1) * cell, (row + 1) * cell); dR.set(x - size / 2, y - size / 2, x + size / 2, y + size / 2)
         bp.alpha = (al.coerceIn(0f, 1f) * 255).toInt(); c.drawBitmap(b, sR, dR, bp)
     }
+    /** 도트 그림 한 장 (a/c/…): 가로로 이어진 장면 중 f번째, 발밑 가운데 기준. 그림 1칸 = 세상 2단위 × k */
+    private fun pic(c: Canvas, name: String, cw: Int, ch: Int, f: Int, cx: Float, bottom: Float, k: Float, al: Float) {
+        val b = Sprites[name] ?: return
+        sR.set(f * cw, 0, (f + 1) * cw, ch); dR.set(q(cx - cw * k), q(bottom - ch * 2 * k), q(cx - cw * k) + cw * 2 * k, q(bottom - ch * 2 * k) + ch * 2 * k)
+        bp.alpha = (al.coerceIn(0f, 1f) * 255).toInt(); c.drawBitmap(b, sR, dR, bp)
+    }
     /** 도트 원 (2단위 줄을 쌓아서) */
     private fun disc(c: Canvas, x: Float, y: Float, r: Float, col: Int) {
         if (r < 1f) return
@@ -279,12 +285,14 @@ object Cast {
                         if (sh <= 4) continue
                         val lean = j * 3f
                         when (o.d.v) {
-                            "bone" -> { // 뼈: 곧은 대 + 양쪽 뼈마디
-                                box(c, sx - 5 + lean, g - sh, 10f, sh, dark(o.d.c2)); disc(c, sx - 4 + lean, g - sh, 7f, dark(o.d.c2)); disc(c, sx + 4 + lean, g - sh, 7f, dark(o.d.c2))
-                                box(c, sx - 3 + lean, g - sh, 6f, sh, a(o.d.c1, 1f)); box(c, sx - 3 + lean, g - sh, 2f, sh, a(WHITE, 1f)); box(c, sx + 1 + lean, g - sh, 2f, sh, a(o.d.c2, 1f))
-                                disc(c, sx - 4 + lean, g - sh, 5f, a(o.d.c1, 1f)); disc(c, sx + 4 + lean, g - sh, 5f, a(o.d.c1, 1f)); box(c, sx - 6 + lean, g - sh - 4, 2f, 2f, a(WHITE, 1f))
-                                box(c, sx - 1 + lean, g - sh - 6, 2f, 4f, dark(o.d.c2)); if (sh > 30) { box(c, sx - 5 + lean, g - sh * .5f, 10f, 2f, dark(o.d.c2)); box(c, sx - 3 + lean, g - sh * .5f + 2, 6f, 2f, a(o.d.c2, 1f)) }
-                                box(c, sx - 9 + lean, g - 6, 18f, 6f, dark(o.d.c2)); box(c, sx - 7 + lean, g - 4, 6f, 4f, a(o.d.c1, 1f)); box(c, sx + 1 + lean, g - 4, 6f, 4f, a(o.d.c2, 1f))
+                            "bone" -> { // 해골 손이 땅을 뚫고 솟아 움켜쥐어요 (가운데 3개만)
+                                if (abs(j) <= 1) { val kk = (if (j == 0) 1.05f else .8f); val hh = 34 * 2 * kk
+                                    c.save(); c.clipRect(sx - 60f, g - 260f, sx + 60f, g)
+                                    pic(c, "c/bonehand", 22, 34, if (e > .32f) 1 else 0, sx + lean, g + hh * (1f - up) + (if (e > .32f && e < .4f) 4f else 0f), kk, 1f)
+                                    c.restore()
+                                    for (q2 in 0..3) { val rx = sx + (rnd(o, i * 11 + j * 3 + q2) - .5f) * 34; val ry = g - 2 - (if (e in 0f..0.35f) sin(e / .35f * PI.toFloat()) * (10 + 14 * rnd(o, q2 + j + 77)) else 0f)
+                                        box(c, rx - 3, ry - 3, 6f, 6f, 0xFF2A2030.toInt()); box(c, rx - 1, ry - 1, 4f, 2f, 0xFF8A6A48.toInt()) }
+                                    box(c, sx - 16 + lean, g - 4, 32f, 4f, 0xFF2A2030.toInt()); box(c, sx - 12 + lean, g - 4, 10f, 2f, 0xFF6A4A30.toInt()); box(c, sx + 2 + lean, g - 4, 8f, 2f, 0xFF8A6A48.toInt()) }
                             }
                             "root" -> { // 덩굴: 구불구불한 줄기 + 잎
                                 for (pass in 0..1) { var yy = 0f; while (yy < sh) { val f = yy / sh; val wx = sin(yy * .16f + j * 2f + o.t * 3) * 6 * f; val w = 10f * (1 - f * .6f)
@@ -328,20 +336,11 @@ object Cast {
                 orb(c, head, hy2, 15f, o.d.c2, o.d.c1, fade); box(c, head - 8, hy2 - 24, 4f, 10f, a(WHITE, fade)); box(c, head + 2, hy2 - 26, 4f, 12f, a(WHITE, fade)); box(c, head + 6, hy2 - 4, 4f, 4f, dark(o.d.c2, fade))
             }
             "cat" -> { // 혼령 고양이가 달려 나감: 몸·머리·귀·꼬리 + 잔상
-                val y = g - 34 - abs(sin(o.t * 18)) * 14; val run = sin(o.t * 30)
-                for (j in 3 downTo 1) { disc(c, head - 14 - j * 34f, y, 14f, a(o.d.c2, .22f * fade / j)); disc(c, head + 14 - j * 34f, y - 10, 10f, a(o.d.c2, .22f * fade / j)) }
-                for (pass in 0..1) {
-                    val ex = if (pass == 0) 2f else 0f; val col = if (pass == 0) dark(o.d.c2, fade) else a(o.d.c1, fade)
-                    disc(c, head - 22, y, 13f + ex, col); disc(c, head - 6, y - 1, 14f + ex, col)          // 몸
-                    disc(c, head + 16, y - 12, 11f + ex, col)                                                // 머리
-                    for (k2 in 0..3) { box(c, head + 8 + k2 - ex, y - 24 - k2 * 2 - ex, 8f - k2 * 2 + ex * 2, 2f + ex * 2, col); box(c, head + 20 + k2 - ex, y - 24 - k2 * 2 - ex, 8f - k2 * 2 + ex * 2, 2f + ex * 2, col) }  // 귀
-                    for (k2 in 0..5) disc(c, head - 36 - k2 * 5f, y - 4 - k2 * k2 * .9f, 4f - k2 * .3f + ex, col)   // 꼬리
-                    box(c, head - 28 + run * 6 - ex, y + 10 - ex, 6f + ex * 2, 10f + ex, col); box(c, head - 2 - run * 6 - ex, y + 10 - ex, 6f + ex * 2, 10f + ex, col)  // 다리
-                }
-                disc(c, head - 14, y - 5, 8f, a(WHITE, .35f * fade)); disc(c, head + 14, y - 15, 5f, a(WHITE, .4f * fade)); disc(c, head - 10, y + 6, 7f, a(o.d.c2, .45f * fade))
-                for (k2 in 0..2) box(c, head - 26 + k2 * 9f, y - 12, 4f, 8f, a(o.d.c2, .7f * fade))
-                box(c, head + 10, y - 26, 4f, 4f, a(0xFFFF9AC8.toInt(), fade)); box(c, head + 22, y - 26, 4f, 4f, a(0xFFFF9AC8.toInt(), fade)); box(c, head + 24, y - 8, 4f, 2f, a(0xFFFF9AC8.toInt(), fade))
-                box(c, head + 12, y - 14, 4f, 4f, a(WHITE, fade)); box(c, head + 20, y - 14, 4f, 4f, a(WHITE, fade)); box(c, head + 14, y - 14, 2f, 4f, dark(o.d.c2, fade)); box(c, head + 22, y - 14, 2f, 4f, dark(o.d.c2, fade))
+                val hop = abs(sin(o.t * 18)) * 10; val fr = (o.t * 14).toInt() % 4
+                for (j in 3 downTo 1) pic(c, "c/cat", 40, 26, (fr + j) % 4, head - 10 - j * 30f, g - hop * .6f, 1.15f, .28f * fade / j)
+                glow(head - 6, g - 30, 90f, o.d.c2, .5f * fade)
+                pic(c, "c/cat", 40, 26, fr, head - 10, g - hop, 1.15f, fade)
+                for (j in 0 until 5) { val f = (o.t * 2.6f + rnd(o, j + 31)) % 1f; box(c, head - 40 - f * 90, g - 14 - rnd(o, j + 35) * 40 + f * 8, 2f, 2f, a(if (j % 2 == 0) 0xFF7FF0FF.toInt() else WHITE, fade * (1 - f))) }
             }
             "snow" -> { val r = 26f; orb(c, head, g - r, r, o.d.c2, o.d.c1, fade); for (j in 0 until 6) box(c, head - 30 - j * 22f, g - 6 - rnd(o, j) * 20, 4f, 4f, a(WHITE, fade * (1 - j / 6f))); box(c, o.hx, g - 2, head - o.hx, 2f, a(o.d.c2, .5f * fade)) }
             else -> { // 불길·모래폭풍·여우불: 땅을 타고 가는 불꽃 벽
@@ -381,11 +380,9 @@ object Cast {
                         else { for (d2 in -4..4) { box(c, x + d2 * 2f - 4, y + d2 * 2f - 4, 8f, 8f, nv); box(c, x + d2 * 2f - 4, y - d2 * 2f - 4, 8f, 8f, nv) }; for (d2 in -4..4) { box(c, x + d2 * 2f - 2, y + d2 * 2f - 2, 4f, 4f, a(o.d.c1, 1f)); box(c, x + d2 * 2f - 2, y - d2 * 2f - 2, 4f, 4f, a(o.d.c1, 1f)); box(c, x + d2 * 2f - 2, y + d2 * 2f - 2, 2f, 2f, a(WHITE, 1f)) } }
                         box(c, x - 4, y - 4, 8f, 8f, nv); box(c, x - 2, y - 2, 4f, 4f, a(0xFF7FE0FF.toInt(), 1f)) }
                     else -> { val fl = if (sin(o.t * 30 + j) > 0) 6f else -2f   // 까마귀·나방: 몸 + 날개
-                        val moth = o.d.v == "moth"; val body = if (moth) o.d.c2 else o.d.c2; val wingC = if (moth) o.d.c1 else 0xFF4A4A5C.toInt(); val dk = 0xFF16161E.toInt()
-                        for (pass in 0..1) for (sd in intArrayOf(-1, 1)) for (w2 in 1..3) { val px = x + sd * (2 + w2 * 5f); val py = y - fl * w2 / 3f - (if (moth) 2f else 0f); val sz = if (moth) 9f - w2 else 8f - w2 * 1.5f
-                            if (pass == 0) box(c, px - sz / 2 - 2, py - sz / 2 - 2, sz + 4, sz + 4, dk) else { box(c, px - sz / 2, py - sz / 2, sz, sz, a(wingC, 1f)); box(c, px - sz / 2, py - sz / 2, sz, 2f, a(if (moth) WHITE else 0xFF8A8AA0.toInt(), .9f)); if (moth && w2 == 2) box(c, px - 1, py - 1, 2f, 2f, a(o.d.c2, 1f)) } }
-                        disc(c, x, y, 6f, dk); disc(c, x, y, 4f, a(body, 1f)); box(c, x - 2, y - 4, 2f, 2f, a(WHITE, .8f))
-                        box(c, x + 2, y - 2, 2f, 2f, a(if (moth) WHITE else o.d.c1, 1f)); if (!moth) { box(c, x + 5, y - 1, 5f, 4f, dk); box(c, x + 5, y, 4f, 2f, a(0xFFFFC94A.toInt(), 1f)) }
+                        val moth = o.d.v == "moth"; val fr = intArrayOf(0, 1, 2, 1)[((o.t * 14).toInt() + j) % 4]
+                        if (moth) { glow(x, y, 46f, o.d.c1, .45f); pic(c, "c/moth", 24, 20, fr, x, y + 20 * .8f, .8f, 1f) }
+                        else pic(c, "c/crow", 24, 18, fr, x, y + 18 * .9f, .9f, 1f)
                         for (tr in 1..3) box(c, x + dx * tr * 10, y + dy * tr * 10, 2f, 2f, a(o.d.c1, .6f - tr * .15f)) }
                 }
             } else boom(c, o, ti, g, o.t - h, glow, if (o.d.v == "sun") 1f else .6f)
