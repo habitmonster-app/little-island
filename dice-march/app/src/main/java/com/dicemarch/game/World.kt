@@ -449,10 +449,10 @@ object World {
         val b = Sprites["e/promote_light"]; val it = promos.iterator()
         while (it.hasNext()) { val p = it.next(); val T = tod - p[1]
             if (T > 2.6f || T < 0 || b == null) { it.remove(); continue }
-            val f = min(13, (T / 2.6f * 14).toInt()); val i = p[0].toInt(); val k = SKK * 1.15f * p[2]   // 여기는 이미 세상 단위로 그리는 곳
+            val f = min(13, (T / 2.6f * 14).toInt()); val i = p[0].toInt(); val k = SKK * 1.7f * p[2]   // 여기는 이미 세상 단위로 그리는 곳
             val x = slotX(i); val fy = slotY(i)
             sR.set(f * 140, 0, f * 140 + 140, 360); dR.set(x - 70 * k, fy - 330 * k, x + 70 * k, fy + 30 * k)
-            c.drawBitmap(b, sR, dR, addP) }
+            c.drawBitmap(b, sR, dR, addP); if (T < 1.2f) c.drawBitmap(b, sR, dR, addP) }   // 처음 1.2초는 두 번 겹쳐 더 밝게
     }
     private fun checkTf() {
         for (id in Game.party.toList()) {
