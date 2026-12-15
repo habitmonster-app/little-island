@@ -231,21 +231,59 @@ object Cast {
             if (e < -.1f) continue
             val up = if (e < 0) 0f else if (e < .15f) e / .15f else if (e < .7f) 1f else max(0f, 1f - (e - .7f) / .4f)
             when (o.d.v) {
-                "flower", "shroom", "acid" -> {
-                    // 덩어리가 땅에서 솟아 터짐
-                    val hh = 70 * up; val w = 34f
-                    box(c, x - w / 2, g - hh, w, hh, a(o.d.c2, .95f)); box(c, x - w / 2 + 4, g - hh, w - 8, 6f, a(o.d.c1, 1f))
-                    if (o.d.v == "flower") { box(c, x - 28, g - hh - 16, 56f, 18f, a(o.d.c2, 1f)); box(c, x - 22, g - hh - 10, 44f, 6f, a(0xFF2A0A12.toInt(), 1f)) }
-                    else { box(c, x - 26, g - hh - 14, 52f, 16f, a(o.d.c1, 1f)); for (j in 0 until 4) box(c, x - 20 + j * 12f, g - hh - 10, 4f, 4f, a(0xFFFFFFFF.toInt(), .9f)) }
-                    if (e > 0 && e < .6f) for (j in 0 until 8) { val k = e / .6f; box(c, x + (rnd(o, j) - .5f) * 90 * k, g - hh - 20 - 80 * k * rnd(o, j + 9), 6f, 6f, a(o.d.c1, 1 - k)) }
+                "acid" -> { // 산성 분수: 초록 불꽃 기둥 + 방울
+                    for (j in -1..1) flame(c, o, x + j * 14f, g, (74 - abs(j) * 22) * up, 20f, o.d.c2, o.d.c1, 1f, i * 3f + j)
+                    if (e > 0 && e < .8f) for (j in 0 until 7) { val k = ((e * 1.4f + rnd(o, j + i * 5)) % 1f); val bx = x + (rnd(o, j + 20) - .5f) * 70; val by = g - 20 - 90 * k
+                        disc(c, bx, by, 5f, dark(o.d.c1, 1 - k)); disc(c, bx, by, 3f, a(o.d.c1, 1 - k)); box(c, bx - 2, by - 2, 2f, 2f, a(WHITE, 1 - k)) }
+                }
+                "flower", "shroom" -> { // 줄기가 솟고 꽃·버섯갓이 피어요
+                    val hh = 64 * up
+                    if (hh > 4) {
+                        var yy = 0f; while (yy < hh) { val wx = sin(yy * .12f + i) * 3; box(c, x + wx - 5, g - yy - 4, 10f, 4f, dark(o.d.c2)); yy += 4 }
+                        yy = 0f; while (yy < hh) { val wx = sin(yy * .12f + i) * 3; box(c, x + wx - 3, g - yy - 4, 6f, 4f, a(if (o.d.v == "flower") o.d.c1 else 0xFFF2E8D0.toInt(), 1f)); box(c, x + wx - 3, g - yy - 4, 2f, 4f, a(WHITE, .6f)); yy += 4 }
+                        val ty = g - hh; val open = ((e - .1f) / .15f).coerceIn(0f, 1f)
+                        if (o.d.v == "flower") {
+                            for (pass in 0..1) for (j in 0 until 6) { val ang = j * 1.047f + o.t * 1.5f; val px = x + cos(ang) * 16 * open; val py = ty + sin(ang) * 12 * open
+                                if (pass == 0) disc(c, px, py, 11f * open + 2, dark(o.d.c2)) else { disc(c, px, py, 11f * open, a(o.d.c2, 1f)); disc(c, px - 2, py - 2, 5f * open, a(WHITE, .7f)) } }
+                            disc(c, x, ty, 8f, dark(o.d.c2)); disc(c, x, ty, 6f, 0xFFFFE27A.toInt()); box(c, x - 2, ty - 2, 2f, 2f, a(WHITE, 1f))
+                        } else {
+                            val r = 12 + 16 * open
+                            var yy2 = -r; while (yy2 <= 0f) { val w = sqrt(max(0f, r * r - yy2 * yy2)); box(c, x - w - 2, ty + yy2 * .75f - 2, w * 2 + 4, 6f, dark(o.d.c1)); yy2 += 2 }
+                            yy2 = -r; while (yy2 <= 0f) { val w = sqrt(max(0f, r * r - yy2 * yy2)); box(c, x - w, ty + yy2 * .75f, w * 2, 2f, a(if (yy2 > -4) o.d.c2 else o.d.c1, 1f)); yy2 += 2 }
+                            for (j in 0 until 4) disc(c, x - r * .6f + j * r * .4f, ty - r * (.3f + .2f * (j % 2)), 3f, a(WHITE, .95f))
+                            box(c, x - r * .7f, ty - r * .62f, r * .5f, 2f, a(WHITE, .5f))
+                        }
+                    }
+                    if (e > .1f && e < .7f) for (j in 0 until 8) { val k = (e - .1f) / .6f; val px = x + (rnd(o, j) - .5f) * 110 * k; val py = g - hh - 10 - 70 * k * rnd(o, j + 9) + 60 * k * k
+                        box(c, px - 2, py - 2, 8f, 8f, dark(o.d.c1, 1 - k)); box(c, px, py, 4f, 4f, a(if (j % 2 == 0) o.d.c1 else WHITE, 1 - k)) }
                 }
                 else -> {
-                    // 가시·뿌리·뼈: 여러 개가 엇갈려 솟음
+                    // 가시(얼음)·뿌리(덩굴)·뼈: 여러 개가 엇갈려 솟음
                     for (j in -2..2) {
                         val sx = x + j * 18f; val sh = (46 + 30 * rnd(o, i * 7 + j + 3)) * up * (1 - abs(j) * .18f)
-                        var yy = g; var w = 12f
-                        if (sh > 4) { var y2 = g; var w2 = 12f; while (y2 > g - sh) { box(c, sx - w2 / 2 - 2, y2 - 8, w2 + 4, 8f, dark(o.d.c1)); y2 -= 6; w2 = max(2f, w2 - 1.6f) } }
-                        while (yy > g - sh) { box(c, sx - w / 2, yy - 6, w, 6f, a(if (yy < g - sh + 10) 0xFFFFFFFF.toInt() else if (w > 8) o.d.c1 else o.d.c2, 1f)); if (w > 6) box(c, sx - w / 2, yy - 6, 2f, 6f, a(o.d.c2, 1f)); yy -= 6; w = max(2f, w - 1.6f) }
+                        if (sh <= 4) continue
+                        val lean = j * 3f
+                        when (o.d.v) {
+                            "bone" -> { // 뼈: 곧은 대 + 양쪽 뼈마디
+                                box(c, sx - 5 + lean, g - sh, 10f, sh, dark(o.d.c2)); disc(c, sx - 4 + lean, g - sh, 7f, dark(o.d.c2)); disc(c, sx + 4 + lean, g - sh, 7f, dark(o.d.c2))
+                                box(c, sx - 3 + lean, g - sh, 6f, sh, a(o.d.c1, 1f)); box(c, sx - 3 + lean, g - sh, 2f, sh, a(WHITE, 1f)); box(c, sx + 1 + lean, g - sh, 2f, sh, a(o.d.c2, 1f))
+                                disc(c, sx - 4 + lean, g - sh, 5f, a(o.d.c1, 1f)); disc(c, sx + 4 + lean, g - sh, 5f, a(o.d.c1, 1f)); box(c, sx - 6 + lean, g - sh - 4, 2f, 2f, a(WHITE, 1f))
+                            }
+                            "root" -> { // 덩굴: 구불구불한 줄기 + 잎
+                                for (pass in 0..1) { var yy = 0f; while (yy < sh) { val f = yy / sh; val wx = sin(yy * .16f + j * 2f + o.t * 3) * 6 * f; val w = 10f * (1 - f * .6f)
+                                    if (pass == 0) box(c, sx + wx - w / 2 - 2, g - yy - 6, w + 4, 8f, dark(o.d.c2)) else { box(c, sx + wx - w / 2, g - yy - 4, w, 4f, a(o.d.c2, 1f)); box(c, sx + wx - w / 2, g - yy - 4, 2f, 4f, a(0xFFB98A58.toInt(), 1f))
+                                        if ((yy / 4).toInt() % 4 == 2) { val sd = if ((yy / 4).toInt() % 8 == 2) 1 else -1; box(c, sx + wx + sd * (w / 2 + 4) - 4, g - yy - 6, 8f, 4f, dark(o.d.c1)); box(c, sx + wx + sd * (w / 2 + 4) - 3, g - yy - 5, 6f, 2f, a(o.d.c1, 1f)) } }
+                                    yy += 4 } }
+                            }
+                            else -> { // 얼음 가시: 뾰족한 결정, 왼쪽 밝고 오른쪽 어두움
+                                var y2 = g; var w2 = 14f; while (y2 > g - sh) { box(c, sx + lean * (g - y2) / sh - w2 / 2 - 2, y2 - 8, w2 + 4, 8f, dark(o.d.c1)); y2 -= 4; w2 = max(2f, w2 - 14f * 4 / sh) }
+                                var yy = g; var w = 14f
+                                while (yy > g - sh) { val cx2 = sx + lean * (g - yy) / sh
+                                    box(c, cx2 - w / 2, yy - 4, w, 4f, a(o.d.c1, 1f)); box(c, cx2 - w / 2, yy - 4, max(2f, w * .3f), 4f, a(WHITE, .95f)); if (w > 6) box(c, cx2 + w / 2 - w * .3f, yy - 4, w * .3f, 4f, a(o.d.c2, .55f))
+                                    yy -= 4; w = max(2f, w - 14f * 4 / sh) }
+                                if (e in 0f..0.3f) box(c, sx + lean - 1, g - sh - 8, 2f, 6f, a(WHITE, 1 - e / .3f))
+                            }
+                        }
                     }
                 }
             }
@@ -272,12 +310,19 @@ object Cast {
                 val hy2 = g - 50 + sin(o.t * 12) * 10
                 orb(c, head, hy2, 15f, o.d.c2, o.d.c1, fade); box(c, head - 8, hy2 - 24, 4f, 10f, a(WHITE, fade)); box(c, head + 2, hy2 - 26, 4f, 12f, a(WHITE, fade)); box(c, head + 6, hy2 - 4, 4f, 4f, dark(o.d.c2, fade))
             }
-            "cat" -> { // 혼령 고양이가 달려 나감
-                val y = g - 40 - abs(sin(o.t * 18)) * 14
-                box(c, head - 42, y - 2, 56f, 30f, dark(o.d.c2, fade)); box(c, head + 6, y - 16, 26f, 26f, dark(o.d.c2, fade))
-                box(c, head - 40, y, 52f, 26f, a(o.d.c1, .9f * fade)); box(c, head + 8, y - 14, 22f, 22f, a(o.d.c1, .95f * fade))
-                box(c, head + 10, y - 22, 6f, 8f, a(o.d.c1, fade)); box(c, head + 22, y - 22, 6f, 8f, a(o.d.c1, fade)); box(c, head + 20, y - 8, 4f, 4f, a(WHITE, fade)); box(c, head + 12, y - 8, 4f, 4f, a(WHITE, fade))
-                for (j in 1..4) box(c, head - 40 - j * 30f, y + 6, 26f, 14f, a(o.d.c2, .25f * fade / j))
+            "cat" -> { // 혼령 고양이가 달려 나감: 몸·머리·귀·꼬리 + 잔상
+                val y = g - 34 - abs(sin(o.t * 18)) * 14; val run = sin(o.t * 30)
+                for (j in 3 downTo 1) { disc(c, head - 14 - j * 34f, y, 14f, a(o.d.c2, .22f * fade / j)); disc(c, head + 14 - j * 34f, y - 10, 10f, a(o.d.c2, .22f * fade / j)) }
+                for (pass in 0..1) {
+                    val ex = if (pass == 0) 2f else 0f; val col = if (pass == 0) dark(o.d.c2, fade) else a(o.d.c1, fade)
+                    disc(c, head - 22, y, 13f + ex, col); disc(c, head - 6, y - 1, 14f + ex, col)          // 몸
+                    disc(c, head + 16, y - 12, 11f + ex, col)                                                // 머리
+                    for (k2 in 0..3) { box(c, head + 8 + k2 - ex, y - 24 - k2 * 2 - ex, 8f - k2 * 2 + ex * 2, 2f + ex * 2, col); box(c, head + 20 + k2 - ex, y - 24 - k2 * 2 - ex, 8f - k2 * 2 + ex * 2, 2f + ex * 2, col) }  // 귀
+                    for (k2 in 0..5) disc(c, head - 36 - k2 * 5f, y - 4 - k2 * k2 * .9f, 4f - k2 * .3f + ex, col)   // 꼬리
+                    box(c, head - 28 + run * 6 - ex, y + 10 - ex, 6f + ex * 2, 10f + ex, col); box(c, head - 2 - run * 6 - ex, y + 10 - ex, 6f + ex * 2, 10f + ex, col)  // 다리
+                }
+                disc(c, head - 8, y - 4, 7f, a(o.d.c2, .5f * fade))
+                box(c, head + 12, y - 14, 4f, 4f, a(WHITE, fade)); box(c, head + 20, y - 14, 4f, 4f, a(WHITE, fade)); box(c, head + 14, y - 14, 2f, 4f, dark(o.d.c2, fade)); box(c, head + 22, y - 14, 2f, 4f, dark(o.d.c2, fade))
             }
             "snow" -> { val r = 26f; orb(c, head, g - r, r, o.d.c2, o.d.c1, fade); for (j in 0 until 6) box(c, head - 30 - j * 22f, g - 6 - rnd(o, j) * 20, 4f, 4f, a(WHITE, fade * (1 - j / 6f))); box(c, o.hx, g - 2, head - o.hx, 2f, a(o.d.c2, .5f * fade)) }
             else -> { // 불길·모래폭풍·여우불: 땅을 타고 가는 불꽃 벽
@@ -327,18 +372,30 @@ object Cast {
         val g = o.ground; val k = (o.t / .45f).coerceIn(0f, 1f); val fade = if (o.t > 1f) 1f - (o.t - 1f) / .5f else 1f
         val far = (o.tx.maxOrNull() ?: o.hx) + 40
         if (o.d.v == "ice") {
-            // 영웅 발밑부터 얼음 바닥이 퍼지고, 적이 얼음 기둥에 갇힘
-            box(c, o.hx - 30, g - 4, (far - o.hx + 30) * k, 8f, a(o.d.c2, .8f * fade))
+            // 영웅 발밑부터 서리가 퍼지고, 적이 얼음 결정에 갇힘
+            val len = (far - o.hx + 30) * k
+            box(c, o.hx - 30, g - 4, len, 6f, dark(o.d.c1, .8f * fade)); box(c, o.hx - 30, g - 4, len, 2f, a(WHITE, .9f * fade)); box(c, o.hx - 30, g - 2, len, 2f, a(o.d.c1, .9f * fade))
+            var fx2 = o.hx - 20; var n2 = 0
+            while (fx2 < o.hx - 30 + len) { val sh2 = 6 + 10 * rnd(o, n2); box(c, fx2 - 3, g - 4 - sh2, 6f, sh2, dark(o.d.c1, fade)); box(c, fx2 - 1, g - 4 - sh2, 2f, sh2, a(WHITE, fade)); fx2 += 22 + 14 * rnd(o, n2 + 30); n2++ }
             for (x in o.tx) if (o.t > .45f) {
-                val e = ((o.t - .45f) / .15f).coerceIn(0f, 1f)
-                box(c, x - 24, g - 80 * e, 48f, 80 * e, a(o.d.c1, .45f * fade)); box(c, x - 24, g - 80 * e, 6f, 80 * e, a(0xFFFFFFFF.toInt(), .7f * fade)); box(c, x + 18, g - 80 * e, 6f, 80 * e, a(o.d.c2, .7f * fade))
+                val e = ((o.t - .45f) / .15f).coerceIn(0f, 1f); val hh = 88 * e; if (hh < 6) continue
+                // 육각 결정: 가운데가 넓고 위아래가 뾰족
+                for (pass in 0..1) { var yy = 0f; while (yy < hh) { val f = yy / hh; val w = 26f * (if (f < .25f) .55f + f * 1.8f else if (f > .7f) (1 - f) / .3f else 1f)
+                    if (pass == 0) box(c, x - w - 2, g - yy - 6, w * 2 + 4, 8f, dark(o.d.c1, fade))
+                    else { box(c, x - w, g - yy - 4, w * 2, 4f, a(o.d.c1, .5f * fade)); box(c, x - w, g - yy - 4, max(2f, w * .35f), 4f, a(WHITE, .8f * fade)); box(c, x + w * .5f, g - yy - 4, w * .5f, 4f, a(o.d.c2, .35f * fade)); box(c, x - 2, g - yy - 4, 2f, 4f, a(WHITE, .35f * fade)) }
+                    yy += 4 } }
+                for (j in 0 until 4) { val tw = (o.t * 3 + j * .25f) % 1f; box(c, x + (rnd(o, j + 60) - .5f) * 50, g - 10 - hh * rnd(o, j + 64), 2f, 2f, a(WHITE, fade * (1 - tw))) }
             }
         } else {
-            // 황금 사슬이 날아가 적을 감고 끌어당김
+            // 황금 사슬이 날아가 적을 감고 조임: 고리가 번갈아 이어짐 + 자물쇠
             for ((i, x) in o.tx.withIndex()) {
                 val tip = o.hx + (x - o.hx) * k; val y0 = o.hy - 40; val y1 = g - 30 - i * 6
-                var s = 0f; while (s < 1f) { val px = o.hx + (tip - o.hx) * s; val py = y0 + (y1 - y0) * s + sin(s * 12 + o.t * 6) * 6; box(c, px - 4, py - 3, 8f, 6f, a(if ((s * 20).toInt() % 2 == 0) o.d.c1 else o.d.c2, fade)); s += .05f }
-                if (k >= 1) { box(c, x - 26, y1 - 4, 52f, 6f, a(o.d.c1, fade)); box(c, x - 26, y1 + 10, 52f, 6f, a(o.d.c1, fade)) }
+                for (pass in 0..1) { var s2 = 0f; var n3 = 0; while (s2 < 1f) { val px = o.hx + (tip - o.hx) * s2; val py = y0 + (y1 - y0) * s2 + sin(s2 * 12 + o.t * 6) * 6
+                    if (pass == 0) { if (n3 % 2 == 0) box(c, px - 6, py - 4, 12f, 8f, dark(o.d.c1, fade)) else box(c, px - 4, py - 6, 8f, 12f, dark(o.d.c1, fade)) }
+                    else { if (n3 % 2 == 0) { box(c, px - 4, py - 2, 8f, 4f, a(o.d.c1, fade)); box(c, px - 4, py - 2, 8f, 2f, a(WHITE, .8f * fade)) } else { box(c, px - 2, py - 4, 4f, 8f, a(o.d.c2, fade)); box(c, px - 2, py - 4, 2f, 8f, a(o.d.c1, fade)) } }
+                    s2 += .04f; n3++ } }
+                if (k >= 1) { for (r2 in 0..2) { val ry = y1 - 14 + r2 * 14; box(c, x - 26, ry - 4, 52f, 10f, dark(o.d.c1, fade)); box(c, x - 24, ry - 2, 48f, 6f, a(o.d.c1, fade)); box(c, x - 24, ry - 2, 48f, 2f, a(WHITE, .8f * fade)); for (q2 in 0 until 4) box(c, x - 18 + q2 * 12f, ry - 2, 2f, 6f, dark(o.d.c1, fade)) }
+                    orb(c, x, y1, 8f, o.d.c1, 0xFFFFF2B0.toInt(), fade); box(c, x - 1, y1 - 2, 2f, 6f, dark(o.d.c1, fade)) }
             }
         }
         glow(o.hx, g - 40, 130f, o.d.c1, .7f * fade)

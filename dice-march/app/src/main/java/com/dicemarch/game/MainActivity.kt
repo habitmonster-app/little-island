@@ -163,7 +163,7 @@ class MainActivity : Activity() {
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(4f), dpi(6f), dpi(4f), dpi(6f)); background = tile(R.drawable.pix_beam) }
         // 탭 아이콘도 전부 주사위 (색 = 그 탭의 성격)
         val tabIcons = mapOf(0 to die("red", 6), 4 to die("gold", 0), 5 to die("purple", 5), 1 to die("blue", 4), 2 to die("green", 3), 3 to die("yellow", 2))
-        for ((i, label) in listOf(0 to "강화", 4 to "주사위", 5 to "스킬", 1 to "영웅", 2 to "장비", 3 to "상점")) {
+        for ((i, label) in listOf(0 to "강화", 4 to "주사위", 5 to "패시브", 1 to "영웅", 2 to "장비", 3 to "상점")) {
             val t = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(0, dpi(3f), 0, dpi(2f)) }
             t.addView(ImageView(this).apply { setImageDrawable(tabIcons[i]); scaleType = ImageView.ScaleType.FIT_CENTER }, LinearLayout.LayoutParams(dpi(24f), dpi(24f)))
             val lt = tv(11.5f, Color.WHITE); lt.gravity = Gravity.CENTER; lt.text = label
@@ -380,14 +380,14 @@ class MainActivity : Activity() {
                 "나온 면이 +1 올라가고, 그 면의 효과만큼 그 영웅만 강해져요.\n예) 불꽃 면 = 그 영웅 피해 증가",
                 "같은 색이 2개 나오면 +2, 3개 나오면 모두 +3 이에요.\n★황금 면은 어느 색으로도 쳐 줘요.",
                 "면을 누르면: 결정을 써서 다음 굴림에 그 면이 꼭 나오게 하거나, 다른 면으로 바꿀 수 있어요.\n안 눌러도 게임은 알아서 진행돼요.")
-            "tree" -> "스킬 안내" to listOf(
-                "스킬은 파티 전체(모든 영웅)에 적용돼요. 누구 한 명의 스킬이 아니에요.",
-                "정수 = 스킬을 올리는 재료예요.\n주사위를 굴려서 나온 색, 정예·보스를 잡은 지역 색의 정수가 모여요.",
+            "tree" -> "패시브 안내" to listOf(
+                "패시브는 파티 전체(모든 영웅)에 항상 적용되는 강화예요.\n영웅 기술(번개·별똥별 등 25가지)은 따로예요. 기술은 출전한 영웅이 전투 중에 자동으로 써요.",
+                "정수 = 패시브를 올리는 재료예요.\n주사위를 굴려서 나온 색, 정예·보스를 잡은 지역 색의 정수가 모여요.",
                 "위의 색 칸을 눌러 갈래를 고르고, 정수가 모이면 '배우기'를 누르면 돼요.\n한 칸이 Lv3이 되면 다음 칸이 열려요.")
             else -> "재화 안내" to listOf(
                 "골드: 몬스터를 잡으면 나와요. 훈련과 주사위 보물을 올려요.",
                 "결정 (보라색): 보스, 출석, 목표 보상으로 받아요. 장비 뽑기, 스킨, 주문서, 영웅 승급에 써요.",
-                "정수: 스킬 탭에서만 쓰는 재료예요. 주사위 색대로 6가지가 따로 모여요.",
+                "정수: 패시브 탭에서만 쓰는 재료예요. 주사위 색대로 6가지가 따로 모여요.",
                 "강화석: 장비 탭에서 장비를 강화할 때 써요. 필요 없는 장비를 분해하면 나와요.")
         }
         pixDialog(title) { b, _ -> parts.forEachIndexed { i, s -> b.gap(dCard(dText(s, 14.5f)), if (i == 0) 0f else 5f) } }
@@ -503,7 +503,7 @@ class MainActivity : Activity() {
         msg.append("무기: ").append(h.wn).append(" (").append(h.wtk).append(if (h.aoe) ", 범위 공격" else ", 한 마리 공격").append(")\n")
         msg.append("보너스: ").append(h.bonus).append("\n\n")
         msg.append("고유 특성 · ").append(h.ua).append("\n").append(h.uad).append("\n\n")
-        msg.append("변신 · ").append(h.tf).append("\n조건: 승급 5단계 뒤 ").append(h.ct).append("\n기술: ").append(h.sk)
+        msg.append("변신 · ").append(h.tf).append("\n조건: 승급 5단계 뒤 ").append(h.ct).append("\n기술 (전투 중 자동 사용): ").append(h.sk)
         msg.append("\n\n승급 1~4단계: 단계마다 피해 +3%, 체력 +5%\n별 ★: 변신 기술 +10%, 변신 조건 10% 쉬워짐")
         pixDialog(h.nm + " · " + h.cls) { b, _ ->
             val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -519,7 +519,7 @@ class MainActivity : Activity() {
     private fun dieIcon(c: String, eye: Int) = Sprites[if (c == "gold" || c == "xp") "d/$c" else "d/${c}_$eye"]?.let { BitmapDrawable(resources, it) }
     private fun flatIcon(c: String) = Sprites["d/flat_" + c]?.let { BitmapDrawable(resources, it) }
     private fun buildTree() {
-        header("스킬 · 파티 전체(모든 영웅)에 적용돼요", "도움말") { help("tree") }
+        header("패시브 · 파티 전체에 항상 적용 (영웅 기술과는 달라요)", "도움말") { help("tree") }
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         for ((i, b) in Tree.BR.withIndex()) {
             val on = i == treeBr
