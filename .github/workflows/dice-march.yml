@@ -178,7 +178,7 @@ jobs:
             adb exec-out screencap -p > shots/burst_0.png
             sleep 0.5
             adb exec-out screencap -p > shots/burst_1.png
-            adb shell am force-stop com.dicemarch.game; (adb shell screenrecord --time-limit 40 --bit-rate 8000000 /sdcard/demo.mp4 &) ; sleep 1; adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 1 --es zone 0 --es wx clear --es pick 2 --es die 11; sleep 17; adb shell am force-stop com.dicemarch.game; adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 0 --es burst 1; sleep 5; adb shell am start -n com.dicemarch.game/.MainActivity --activity-single-top --es offline 180 --es offroll 1; sleep 14; adb pull /sdcard/demo.mp4 shots/demo.mp4 || true
+            adb shell am force-stop com.dicemarch.game; (adb shell screenrecord --time-limit 40 --bit-rate 8000000 /sdcard/demo.mp4 &) ; sleep 1; adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 1 --es zone 0 --es wx clear --es pick 2 --es die 11; sleep 17; adb shell am force-stop com.dicemarch.game; adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 0 --es burst 1; sleep 5; adb shell am start -n com.dicemarch.game/.MainActivity --activity-single-top --es offline 180 --es offroll 1; sleep 22; adb pull /sdcard/demo.mp4 shots/demo.mp4 || true
             adb logcat -d -s AndroidRuntime:E > shots/crash.txt || true
       - name: 화면 사진을 릴리스에 같이 올리기
         if: always()
