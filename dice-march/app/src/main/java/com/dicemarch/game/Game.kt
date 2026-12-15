@@ -104,7 +104,7 @@ object Game {
             val o = JSONObject(s)
             gold = o.optDouble("gold", 0.0); crystals = o.optDouble("cry", 0.0)
             o.optJSONArray("lv")?.let { l -> for (i in 0 until min(4, l.length())) lv[i] = l.optInt(i) }
-            optShake = o.optBoolean("os", true); optVib = o.optBoolean("ov", true); optWx = o.optBoolean("ow", true); optNum = o.optBoolean("on", true); optFlash = o.optBoolean("ofl", true); optRed = o.optBoolean("ord", true); optSkill = o.optBoolean("osk", true)
+            optShake = o.optBoolean("os", true); optVib = o.optBoolean("ov", true); optWx = o.optBoolean("ow", true); optNum = o.optBoolean("on", true); skinOwned.clear(); skinOn.clear(); o.optJSONArray("sko")?.let { for (i in 0 until it.length()) skinOwned.add(it.getString(i)) }; o.optJSONArray("skn")?.let { for (i in 0 until it.length()) skinOn.add(it.getString(i)) }; optFlash = o.optBoolean("ofl", true); optRed = o.optBoolean("ord", true); optSkill = o.optBoolean("osk", true)
             attDay = o.optInt("atd"); attLast = o.optLong("atl")
             pfHero = o.optString("pfh", ""); pfFrame = o.optInt("pff"); maxG = o.optInt("mxg", -1); att7 = o.optBoolean("at7")
             o.optJSONArray("pfo")?.let { a -> for (i in 0 until a.length()) pfOwned.add(a.getString(i)) }
@@ -133,7 +133,7 @@ object Game {
     fun save() {
         last = System.currentTimeMillis()
         val o = JSONObject()
-        o.put("gold", gold); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("os", optShake); o.put("ov", optVib); o.put("ow", optWx); o.put("on", optNum); o.put("ofl", optFlash); o.put("ord", optRed); o.put("osk", optSkill); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
+        o.put("gold", gold); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("os", optShake); o.put("ov", optVib); o.put("ow", optWx); o.put("on", optNum); o.put("sko", JSONArray(skinOwned.toList())); o.put("skn", JSONArray(skinOn.toList())); o.put("ofl", optFlash); o.put("ord", optRed); o.put("osk", optSkill); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
         o.put("own", JSONArray(owned.toList())); o.put("party", JSONArray(party))
         o.put("promo", JSONObject(promo as Map<*, *>)); o.put("stars", JSONObject(stars as Map<*, *>)); o.put("cnt", JSONObject(cnt as Map<*, *>))
         o.put("tf", JSONArray(tf.toList())); o.put("tails", tails); o.put("hk", hoyaKills)
@@ -173,7 +173,12 @@ object Game {
     }
     fun pfId() = if (pfHero.isNotEmpty() && Data.heroById.containsKey(pfHero)) pfHero else (party.firstOrNull() ?: "bolt")
     // 설정
-    var optShake = true; var optVib = true; var optWx = true; var optNum = true; var optFlash = true; var optRed = true; var optSkill = true
+    var optShake = true; var optVib = true; var optWx = true; /** 스킨: 영웅마다 1벌, 결정으로 사요. 가진 벌 수만큼 공격력·골드 영구 +1% */
+    val SKINS = linkedMapOf("rumi" to "황금 대마법사", "kai" to "산타 닌자", "serin" to "불꽃 여왕", "bolt" to "진홍 은기사", "bone" to "황금 해골", "orin" to "은하 점성술사", "mor" to "핏빛 사신", "pori" to "파란 요정버섯", "aria" to "벚꽃 수정 학자", "lilia" to "단풍 드루이드", "phoenix" to "푸른 불사조", "magma" to "자수정 골렘", "frost" to "황금 용기사", "yeti" to "솜사탕 눈보", "gob" to "황금 대족장", "jar" to "밤 사막 도적", "echo" to "나비 요정", "ramu" to "흑요석 파라오", "gron" to "용암 오크", "pim" to "얼음 임프", "hoya" to "백호 구미호", "veno" to "진홍 역병 의사", "nyang" to "검은 고양이 혼령", "peng" to "딸기 펭귄", "volt" to "황금 로봇")
+    const val SKIN_COST = 500.0
+    val skinOwned = HashSet<String>(); val skinOn = HashSet<String>()
+    fun skinMul() = 1 + skinOwned.size * .01
+    var optNum = true; var optFlash = true; var optRed = true; var optSkill = true
     private var app: Context? = null
     fun vib(ms: Long) {
         if (!optVib) return
@@ -188,11 +193,11 @@ object Game {
     fun relicCost(i: Int, l: Int = relic[i]) = floor((800.0 + i * 150) * 1.13.pow(l) * (1 + l * .5))
 
     // ---------- 공식 ----------
-    fun dmg() = relicMul(1) * (8 + lv[0] * 4) * 1.07.pow(lv[0]) * (1 + (hl - 1) * .05) * (if (atkBuff > System.currentTimeMillis()) 2.0 else 1.0) * (1 + Tree.f("r1")) * Dice.buffDmg()
+    fun dmg() = skinMul() * relicMul(1) * (8 + lv[0] * 4) * 1.07.pow(lv[0]) * (1 + (hl - 1) * .05) * (if (atkBuff > System.currentTimeMillis()) 2.0 else 1.0) * (1 + Tree.f("r1")) * Dice.buffDmg()
     fun teamHpMul() = party.map { Data.heroById[it]!!.hp / 100 + min(pr(it), 4) * .05 }.average().let { if (it.isNaN()) 1.0 else it }
     fun maxHp() = relicMul(2) * (120 + lv[1] * 25) * 1.07.pow(lv[1]) * (1 + (hl - 1) * .05) * teamHpMul() * (1 + gear("hp") / 100) * Dice.hpMul() * (1 + Tree.f("b1")) * Dice.buffHp()
     fun baseIntv() = .9 / (1 + lv[2] * .07)
-    fun gmul() = relicMul(0) * (1 + lv[3] * .15) * 1.04.pow(lv[3]) * (1 + (party.sumOf { Data.heroById[it]!!.mg } + gear("mag")) / 200) * (if (goldBuff > System.currentTimeMillis()) 2.0 else 1.0) * Dice.goldMul() * (1 + Tree.f("g2")) * Dice.buffGold()
+    fun gmul() = skinMul() * relicMul(0) * (1 + lv[3] * .15) * 1.04.pow(lv[3]) * (1 + (party.sumOf { Data.heroById[it]!!.mg } + gear("mag")) / 200) * (if (goldBuff > System.currentTimeMillis()) 2.0 else 1.0) * Dice.goldMul() * (1 + Tree.f("g2")) * Dice.buffGold()
     fun xpMul() = relicMul(3) * (1 + (party.sumOf { Data.heroById[it]!!.xp } + gear("xp")) / 100) * Dice.goldMul()
     fun walkMul() = 1 + (party.map { Data.heroById[it]!!.sp }.average().let { if (it.isNaN()) 0.0 else it } + gear("spd")) / 100 * (1 + Tree.f("y2"))
     fun xpNeed() = floor(10 * 1.18.pow(hl - 1))

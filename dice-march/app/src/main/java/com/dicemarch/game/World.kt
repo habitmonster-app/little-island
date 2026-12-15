@@ -685,7 +685,11 @@ object World {
     private val sR = Rect(); private val dR = RectF()
     private var shadeH = -1f; private var shade: LinearGradient? = null
 
-    private fun hs(id: String, a: String) = Sprites["h/" + id + (if (Game.tf.contains(id)) "2" else "") + "_" + a]
+    private fun hs(id: String, a: String): Bitmap? {
+        val k = "h/" + id + (if (Game.tf.contains(id)) "2" else "")
+        if (a != "hit" && Game.skinOn.contains(id)) Sprites[k + "_s_" + a]?.let { return it }
+        return Sprites[k + "_" + a]
+    }
     private fun frames(b: Bitmap?) = if (b == null) 1 else (b.width / (b.height / 4f)).roundToInt()
 
     private fun sheet(c: Canvas, b: Bitmap?, f0: Int, row: Int, cx: Float, fy: Float, sc: Float) {
@@ -1018,7 +1022,7 @@ object World {
         if (fade <= 0f) return
         if (t > 2.3f && ((t * 14).toInt() % 2 == 0)) return
         val key = id + (if (Game.tf.contains(id)) "2" else "")
-        val dn = Sprites["h/" + key + "_down"]
+        val dn = if (Game.skinOn.contains(id) && Sprites["h/" + key + "_s_idle"] != null) null else Sprites["h/" + key + "_down"]
         if (dn != null) {
             // 원본 다이스 서바이버 쓰러짐 그림 (20fps, 마지막 누운 칸에서 멈춤)
             val cs = dn.height; val n = dn.width / cs; val f = min(n - 1, (ft * 20).toInt())

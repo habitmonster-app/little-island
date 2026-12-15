@@ -132,12 +132,13 @@ class MainActivity : Activity() {
         window.statusBarColor = Color.BLACK
         if (!BuildConfig.DEBUG) intent?.replaceExtras(null as Bundle?)  // 출시 빌드: 시험용 장치(demo, tab, roll…) 끔
         intent?.getStringExtra("demo")?.toIntOrNull()?.let { Game.demo(it); World.heroHp = Game.maxHp(); World.goldShown = Game.gold; World.keepArt() }
+        intent?.getStringExtra("skin")?.let { for (id in Game.party) { Game.skinOwned.add(id); Game.skinOn.add(id) } }
         intent?.getStringExtra("die")?.toLongOrNull()?.let { ui.postDelayed({ World.debugDie() }, it * 1000) }
         intent?.getStringExtra("burst")?.let { for (k in 0 until 6) ui.postDelayed({ (list.getChildAt(2) as? LinearLayout)?.let { r -> burst.pop(r.getChildAt(r.childCount - 1), k == 5) } }, 2500L + k * 350) }
         intent?.getStringExtra("attend")?.let { ui.postDelayed({ Attend.show(this) }, 1500) }
         intent?.getStringExtra("profile")?.let { ui.postDelayed({ profile() }, 1500) }
         intent?.getStringExtra("settings")?.let { ui.postDelayed({ settings() }, 1500) }
-        intent?.getStringExtra("dlg")?.let { k -> ui.postDelayed({ when (k) { "stat" -> statDetail(); "box" -> openBox(10, false); "face" -> faceMenu(Game.party[0], 0); else -> Data.heroById[Game.party[0]]?.let { detail(it) } } }, 1500) }
+        intent?.getStringExtra("dlg")?.let { k -> ui.postDelayed({ when (k) { "stat" -> statDetail(); "box" -> openBox(10, false); "face" -> faceMenu(Game.party[0], 0); "skin" -> skins(); else -> Data.heroById[Game.party[0]]?.let { detail(it) } } }, 1500) }
         intent?.getStringExtra("pick")?.let { pv -> ui.postDelayed({ World.debugPick(pv == "2") }, 1500) }
         intent?.getStringExtra("offline")?.toLongOrNull()?.let { m -> ui.postDelayed({ OfflineDice.show(this, Game.gps * m * 60 * .5 + 1234, m, intent.getStringExtra("offroll") == "1") }, 1500) }
         intent?.getStringExtra("cast")?.toFloatOrNull()?.let { World.castEvery = it }
@@ -390,8 +391,9 @@ class MainActivity : Activity() {
     private val heroIconCache = HashMap<String, BitmapDrawable?>()
     private fun heroIcon(h: Data.Hero): BitmapDrawable? {
         val key = h.id + (if (Game.tf.contains(h.id)) "2" else "")
-        return heroIconCache.getOrPut(key) {
-            val bm = Sprites["h/" + key + "_idle"] ?: return@getOrPut null
+        val skin = Game.skinOn.contains(h.id)
+        return heroIconCache.getOrPut(key + (if (skin) "_s" else "")) {
+            val bm = (if (skin) Sprites["h/" + key + "_s_idle"] else null) ?: Sprites["h/" + key + "_idle"] ?: return@getOrPut null
             val cell = bm.height / 4
             val px = IntArray(cell * cell); bm.getPixels(px, 0, cell, 0, 0, cell, cell)
             var x0 = cell; var y0 = cell; var x1 = -1; var y1 = -1
@@ -413,6 +415,11 @@ class MainActivity : Activity() {
             row(ic, false, null, null, { profile() }) { t1, t2, _, b ->
                 t1.text = "내 프로필"; t2.text = "초상화는 결정으로, 프레임은 조건을 채우면 열려요"
                 setBtn(b, "꾸미기", true, col = 0xFF6B4AA8.toInt())
+            }
+            val sic = iconView(Sprites["h/" + Game.pfId() + "_s_pt"]?.let { BitmapDrawable(resources, it).apply { paint.isFilterBitmap = false } }, 0xFFC9A2FF.toInt())
+            row(sic, false, null, null, { skins() }) { t1, t2, _, b ->
+                t1.text = "스킨 옷장 · " + Game.skinOwned.size + "/" + Game.SKINS.size + "벌"; t2.text = "결정으로 사요. 1벌마다 공격력·골드 영구 +1%"
+                setBtn(b, "열기", true, col = 0xFF6B4AA8.toInt())
             }
         }
         header("출전 " + Game.party.size + "/3 · 이름을 누르면 자세히 보여요", null, null)
@@ -622,6 +629,39 @@ class MainActivity : Activity() {
             (line as? LinearLayout)?.let { l -> while (l.childCount < 4) l.addView(View(this), LinearLayout.LayoutParams(0, dpi(10f), 1f).apply { setMargins(dpi(2f), dpi(2f), dpi(2f), dpi(2f)) }) }
         }
     }
+    /** 스킨 옷장: 결정으로 사고, 입기/벗기. 가진 벌 수만큼 공격력·골드 영구 +1% */
+    private fun skins() {
+        var dlg: android.app.Dialog? = null
+        fun again() { dlg?.dismiss(); Game.heroVer++; Game.invVer++; Game.save(); skins() }
+        dlg = pixDialog("스킨 옷장") { box, _ ->
+            box.addView(dCard(dText("스킨 1벌마다 공격력·골드 +1% (영구)\n모은 스킨 " + Game.skinOwned.size + "/" + Game.SKINS.size + "벌 · 지금 +" + Game.skinOwned.size + "% · 결정 " + Game.fmt(Game.crystals), 14f), true))
+            var line: LinearLayout? = null
+            var i = 0
+            for ((id, nm) in Game.SKINS) { val h = Data.heroById[id] ?: continue
+                if (i % 3 == 0) { line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }; box.gap(line!!, 4f) }
+                i++
+                val own = Game.skinOwned.contains(id); val on = Game.skinOn.contains(id); val hero = Game.owned.contains(id)
+                val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; background = nine(if (on) R.drawable.pix_card_gold else R.drawable.pix_card); setPadding(dpi(5f), dpi(7f), dpi(5f), dpi(7f)) }
+                val pt = iconView(Sprites["h/" + id + "_s_pt"]?.let { BitmapDrawable(resources, it).apply { paint.isFilterBitmap = false } }, if (on) 0xFFFFCF4A.toInt() else 0)
+                if (!own) pt.alpha = .8f
+                cell.addView(pt, LinearLayout.LayoutParams(dpi(64f), dpi(64f)))
+                cell.addView(tv(12.5f, if (own) 0xFFFFE08A.toInt() else Color.WHITE).apply { maxLines = 2; ellipsize = null; gravity = Gravity.CENTER; text = nm; setPadding(0, dpi(4f), 0, 0); minLines = 2 })
+                cell.addView(tv(11f, 0xFFD6BE98.toInt()).apply { gravity = Gravity.CENTER; text = h.nm })
+                val bt = btn(if (on) "벗기" else if (own) "입기" else if (hero) "결정 " + Game.SKIN_COST.toInt() else "영웅 없음", 0, Color.WHITE, 12.5f)
+                bt.background = pill(if (on) 0xFF7A4E2B.toInt() else if (own) 0xFF3E9A4A.toInt() else if (hero && Game.crystals >= Game.SKIN_COST) 0xFF6B4AA8.toInt() else 0xFF5A5560.toInt())
+                bt.setOnClickListener {
+                    if (on) { Game.skinOn.remove(id); again() }
+                    else if (own) { Game.skinOn.add(id); again() }
+                    else if (!hero) toast(h.nm + " 영웅을 먼저 영입해 주세요")
+                    else if (Game.crystals >= Game.SKIN_COST) { Game.crystals -= Game.SKIN_COST; Game.skinOwned.add(id); Game.skinOn.add(id); World.banner(h.nm + " · " + nm + " 스킨!", 0xFFC9A2FF.toInt()); again() }
+                    else toast("결정이 모자라요 (" + Game.SKIN_COST.toInt() + ")")
+                }
+                cell.addView(bt, LinearLayout.LayoutParams(-1, dpi(34f)).apply { topMargin = dpi(4f) })
+                line!!.addView(cell, LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(dpi(2f), 0, dpi(2f), 0) })
+            }
+            line?.let { l -> while (l.childCount < 3) l.addView(View(this), LinearLayout.LayoutParams(0, dpi(10f), 1f).apply { setMargins(dpi(2f), 0, dpi(2f), 0) }) }
+        }
+    }
     private fun settings() {
         pixDialog("설정") { b, d ->
             b.addView(dText("여기서 바꾸면 앱과 배경화면에 똑같이 적용돼요", 12.5f, 0xFFD6BE98.toInt()).apply { setPadding(dpi(2f), 0, 0, dpi(6f)) })
@@ -683,7 +723,8 @@ class MainActivity : Activity() {
             val cx = w / 2; val sx0 = dp(12f) + ss + dp(10f); val sx1 = w - dp(12f) - ss - dp(10f)
             gold.setBounds(sx0.toInt(), dp(10f).toInt(), sx1.toInt(), (h - dp(10f)).toInt()); gold.draw(c)
             fl.color = 0x66000000; c.drawRect(sx0 + dp(5f), dp(15f), sx1 - dp(5f), h - dp(15f), fl)
-            val img = Sprites["h/" + id + (if (Game.tf.contains(id)) "2" else "") + "_idle"]
+            val ik = "h/" + id + (if (Game.tf.contains(id)) "2" else "")
+            val img = (if (Game.skinOn.contains(id)) Sprites[ik + "_s_idle"] else null) ?: Sprites[ik + "_idle"]
             if (img != null) {
                 val cell = img.height / 4; val fr = img.width / cell
                 val f = ((SystemClock.uptimeMillis() / 160) % fr).toInt()
@@ -745,6 +786,7 @@ class MainActivity : Activity() {
         sb.append("[ 영웅별 한 방 ]\n")
         for (id in Game.party) { val h = Data.heroById[id] ?: continue
             sb.append(if (Game.tf.contains(id)) h.tf else h.nm).append("  ").append(Game.fmt(Game.heroHit(h))).append(" · 치명 ").append(Math.round(Dice.crit(id) * 100)).append("%\n") }
+        sb.append("\n[ 스킨 ]\n공격력·골드  +").append(Game.skinOwned.size).append("%  (").append(Game.skinOwned.size).append("벌)\n")
         sb.append("\n[ 주사위 보물 ]\n")
         for (i in Game.RELICS.indices) sb.append(Game.RELICS[i].stat).append("  +").append(Game.relicPct(i).toInt()).append("%  (Lv").append(Game.relic[i]).append(")\n")
         pixDialog("능력치") { b, _ ->
