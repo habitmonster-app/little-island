@@ -653,7 +653,7 @@ object World {
         mons.removeAll { (it.dead && it.dt > .6f) || it.wx - cam < -200 }
         fx.removeAll { it.t += dt; it.t * it.fps >= it.fr }
         sfx.removeAll { it.t += dt; it.t * it.m.fps >= it.m.n }
-        Cast.S = if (wallpaper) 2.1f else 1.6f
+        Cast.S = if (wallpaper) 1.7f else 1.35f   // 사용자: 번개·날아가는 공격이 너무 커서 조금 줄임
         Cast.update(dt) { if (!wallpaper) shake = max(shake, .22f) }
         nums.removeAll { it.t += dt; it.t >= .9f }
         toasts.removeAll { it.t += dt; it.t >= 3.2f }
