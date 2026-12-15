@@ -709,12 +709,12 @@ object World {
 
     private fun hs(id: String, a: String): Bitmap? {
         val k = "h/" + id + (if (Game.tf.contains(id) && !tfHide.contains(id)) "2" else "")
-        if (a != "hit" && Game.skinOn.contains(id)) Sprites[k + "_s_" + a]?.let { return it }
+        if (a != "hit") Game.skinOn[id]?.let { n -> Sprites[k + "_s" + n + "_" + a]?.let { return it } }
         return Sprites[k + "_" + a]
     }
     private fun frames(b: Bitmap?) = if (b == null) 1 else (b.width / (b.height / 4f)).roundToInt()
 
-    /** 스킨 시트는 칸이 원래보다 클 수 있어요(전설 +16px). 원래 칸(bc)에 맞춰 사방으로 넘치게 그려요 */
+    /** 스킨 시트는 칸이 원래보다 클 수 있어요(전설 +40px: 빛·날개 포함). 원래 칸(bc)에 맞춰 사방으로 넘치게 그려요 */
     private fun sheetExt(c: Canvas, b: Bitmap?, f0: Int, cx: Float, fy: Float, sc: Float, bc: Int, p: Paint) {
         if (b == null) return
         val cell = b.height / 4; val n = max(1, b.width / cell); val f = f0 % n
@@ -728,12 +728,17 @@ object World {
     private fun heroSheet(c: Canvas, id: String, a: String, f: Int, x: Float, y: Float, sc: Float, fx: Boolean = true) {
         val k = "h/" + id + (if (Game.tf.contains(id) && !tfHide.contains(id)) "2" else "")
         val base = Sprites[k + "_" + a]
-        val skin = if (Game.skinOn.contains(id)) Sprites[k + "_s_" + a] else null
+        val sn = Game.skinOn[id] ?: 0
+        val skin = if (sn > 0) Sprites[k + "_s" + sn + "_" + a] else null
         val img = skin ?: base ?: return
         val bc = (base ?: img).height / 4
-        if (skin != null && fx) Sprites[k + "_sa_" + a]?.let { auraP.alpha = ((.725f + .175f * sin(tod * 6.28f)) * 255).toInt(); sheetExt(c, it, f, x, y, sc, bc, auraP) }
+        // 전설: 발밑 마법진 (16장, 납작하게)
+        if (skin != null && fx && sn == 3) Sprites["e/mc_" + id]?.let { m -> val mf = ((tod * 10).toInt()) % 16; sR.set(mf * 96, 0, mf * 96 + 96, 48); val mw = 96 * sc * .62f; dR.set(x - mw / 2, y - mw * .25f - 1 * sc, x + mw / 2, y + mw * .25f - 1 * sc); auraP.alpha = 230; c.drawBitmap(m, sR, dR, auraP) }
         sheetExt(c, img, f, x, y, sc, bc, pix)
-        if (skin != null && fx) Sprites["h/" + id + "_sp"]?.let { cellAt(c, it, 64, ((tod / .07f).toInt()) % 16, 0, x, y - bc * sc / 2, 64 * sc, pix) }
+        // 화려·전설: 작은 알갱이 3개가 몸 둘레에서 떠올라요
+        if (skin != null && fx && sn >= 2) Skins.of(id, sn)?.part?.takeIf { it.isNotEmpty() }?.let { pn -> Sprites["e/sp_" + pn]?.let { sp ->
+            for (q in 0 until 3) { val ph = (tod * .55f + q * .37f + (id.hashCode() and 7) * .1f) % 1f; val px = x + sin(q * 2.3f + ph * 5f) * bc * sc * .34f; val py = y - bc * sc * (.1f + .75f * ph); val z = bc * sc * .16f * sin(ph * PI.toFloat())
+                auraP.alpha = (sin(ph * PI.toFloat()) * 235).toInt(); dR.set(px - z, py - z, px + z, py + z); c.drawBitmap(sp, null, dR, auraP) } } }
     }
     private fun sheet(c: Canvas, b: Bitmap?, f0: Int, row: Int, cx: Float, fy: Float, sc: Float) {
         if (b == null) return
@@ -1080,7 +1085,7 @@ object World {
         if (fade <= 0f) return
         if (t > 2.3f && ((t * 14).toInt() % 2 == 0)) return
         val key = id + (if (Game.tf.contains(id)) "2" else "")
-        val dn = if (Game.skinOn.contains(id) && Sprites["h/" + key + "_s_idle"] != null) null else Sprites["h/" + key + "_down"]
+        val dn = if (Game.skinOn[id]?.let { Sprites["h/" + key + "_s" + it + "_idle"] } != null) null else Sprites["h/" + key + "_down"]
         if (dn != null) {
             // 원본 다이스 서바이버 쓰러짐 그림 (20fps, 마지막 누운 칸에서 멈춤)
             val cs = dn.height; val n = dn.width / cs; val f = min(n - 1, (ft * 20).toInt())

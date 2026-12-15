@@ -117,7 +117,9 @@ object Game {
             goldOld = o.optDouble("gold0", 0.0)
             if (o.optInt("eco", 1) < 2 && gold > 1) { goldOld = gold; gold = gold.pow(K) }
             o.optJSONArray("lv")?.let { l -> for (i in 0 until min(4, l.length())) lv[i] = l.optInt(i) }
-            optShake = o.optBoolean("os", true); optVib = o.optBoolean("ov", true); optWx = o.optBoolean("ow", true); optNum = o.optBoolean("on", true); skinOwned.clear(); skinOn.clear(); frameOwned.clear(); o.optJSONArray("pfw")?.let { for (i in 0 until it.length()) frameOwned.add(it.getInt(i)) }; skinRw = o.optInt("skr"); o.optJSONArray("sko")?.let { for (i in 0 until it.length()) skinOwned.add(it.getString(i)) }; o.optJSONArray("skn")?.let { for (i in 0 until it.length()) skinOn.add(it.getString(i)) }; optFlash = o.optBoolean("ofl", true); optRed = o.optBoolean("ord", true); optSkill = o.optBoolean("osk", true)
+            optShake = o.optBoolean("os", true); optVib = o.optBoolean("ov", true); optWx = o.optBoolean("ow", true); optNum = o.optBoolean("on", true); skinOwned.clear(); skinOn.clear(); frameOwned.clear(); o.optJSONArray("pfw")?.let { for (i in 0 until it.length()) frameOwned.add(it.getInt(i)) }; skinRw = o.optInt("skr"); o.optJSONArray("sko")?.let { for (i in 0 until it.length()) { val k = it.getString(i); skinOwned.add(if (k.contains(':')) k else k + ":" + ((OLD_TIER[k] ?: 0) + 1)) } }   // 예전(영웅마다 1벌) 저장은 같은 옷의 새 번호로
+            o.optJSONArray("skn")?.let { for (i in 0 until it.length()) { val k = it.getString(i); skinOn[k] = (OLD_TIER[k] ?: 0) + 1 } }
+            o.optJSONObject("skn2")?.let { m -> for (k in m.keys()) skinOn[k] = m.optInt(k, 1) }; optFlash = o.optBoolean("ofl", true); optRed = o.optBoolean("ord", true); optSkill = o.optBoolean("osk", true)
             attDay = o.optInt("atd"); attLast = o.optLong("atl")
             pfHero = o.optString("pfh", ""); pfFrame = o.optInt("pff"); maxG = o.optInt("mxg", -1); att7 = o.optBoolean("at7")
             o.optJSONArray("pfo")?.let { a -> for (i in 0 until a.length()) pfOwned.add(a.getString(i)) }
@@ -149,7 +151,7 @@ object Game {
     fun save() {
         last = System.currentTimeMillis()
         val o = JSONObject()
-        o.put("gold", gold); o.put("eco", 2); o.put("gold0", goldOld); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("os", optShake); o.put("ov", optVib); o.put("ow", optWx); o.put("on", optNum); o.put("skr", skinRw); o.put("pfw", JSONArray(frameOwned.toList())); o.put("sko", JSONArray(skinOwned.toList())); o.put("skn", JSONArray(skinOn.toList())); o.put("ofl", optFlash); o.put("ord", optRed); o.put("osk", optSkill); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
+        o.put("gold", gold); o.put("eco", 2); o.put("gold0", goldOld); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("os", optShake); o.put("ov", optVib); o.put("ow", optWx); o.put("on", optNum); o.put("skr", skinRw); o.put("pfw", JSONArray(frameOwned.toList())); o.put("sko", JSONArray(skinOwned.toList())); o.put("skn2", JSONObject(skinOn as Map<*, *>)); o.put("ofl", optFlash); o.put("ord", optRed); o.put("osk", optSkill); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
         o.put("own", JSONArray(owned.toList())); o.put("party", JSONArray(party))
         o.put("promo", JSONObject(promo as Map<*, *>)); o.put("stars", JSONObject(stars as Map<*, *>)); o.put("cnt", JSONObject(cnt as Map<*, *>))
         o.put("tf", JSONArray(tf.toList())); o.put("tails", tails); o.put("hk", hoyaKills)
@@ -202,17 +204,17 @@ object Game {
     fun pfId() = if (pfHero.isNotEmpty() && Data.heroById.containsKey(pfHero)) pfHero else (party.firstOrNull() ?: "bolt")
     // 설정
     var optShake = true; var optVib = true; var optWx = true; /** 스킨: 영웅마다 1벌, 결정으로 사요. 가진 벌 수만큼 공격력·골드 영구 +1% */
-    val SKINS = linkedMapOf("rumi" to "황금 대마법사", "kai" to "산타 닌자", "serin" to "불꽃 여왕", "bolt" to "진홍 은기사", "bone" to "황금 해골", "orin" to "은하 점성술사", "mor" to "핏빛 사신", "pori" to "파란 요정버섯", "aria" to "벚꽃 수정 학자", "lilia" to "단풍 드루이드", "phoenix" to "푸른 불사조", "magma" to "자수정 골렘", "frost" to "황금 용기사", "yeti" to "솜사탕 눈보", "gob" to "황금 대족장", "jar" to "밤 사막 도적", "echo" to "나비 요정", "ramu" to "흑요석 파라오", "gron" to "용암 오크", "pim" to "얼음 임프", "hoya" to "백호 구미호", "veno" to "진홍 역병 의사", "nyang" to "검은 고양이 혼령", "peng" to "딸기 펭귄", "volt" to "황금 로봇")
     /** 스킨 등급: 0 보통 · 1 화려(반짝이) · 2 전설(큰 장식 + 후광 + 반짝이). 값은 사용자가 정한 결정 2,000 / 3,000 / 5,000 */
-    val SKIN_TIER = mapOf("rumi" to 2, "kai" to 0, "serin" to 1, "bolt" to 0, "bone" to 1, "orin" to 2, "mor" to 1, "pori" to 0, "aria" to 1, "lilia" to 0, "phoenix" to 2, "magma" to 1, "frost" to 2, "yeti" to 0, "gob" to 1, "jar" to 0, "echo" to 1, "ramu" to 1, "gron" to 0, "pim" to 0, "hoya" to 2, "veno" to 1, "nyang" to 0, "peng" to 0, "volt" to 1)
+    private val OLD_TIER = mapOf("rumi" to 2, "kai" to 0, "serin" to 1, "bolt" to 0, "bone" to 1, "orin" to 2, "mor" to 1, "pori" to 0, "aria" to 1, "lilia" to 0, "phoenix" to 2, "magma" to 1, "frost" to 2, "yeti" to 0, "gob" to 1, "jar" to 0, "echo" to 1, "ramu" to 1, "gron" to 0, "pim" to 0, "hoya" to 2, "veno" to 1, "nyang" to 0, "peng" to 0, "volt" to 1)
     val SKIN_TIER_NM = arrayOf("보통", "화려", "전설")
-    fun skinTier(id: String) = SKIN_TIER[id] ?: 0
-    fun skinCost(id: String) = doubleArrayOf(2000.0, 3000.0, 5000.0)[skinTier(id)]
+    /** 스킨 열쇠 = "영웅:번호" (1 보통 · 2 화려 · 3 전설) */
+    fun skinTier(key: String) = ((key.substringAfter(':', "1").toIntOrNull() ?: 1) - 1).coerceIn(0, 2)
+    fun skinCost(tier: Int) = doubleArrayOf(2000.0, 3000.0, 5000.0)[tier]
     /** 가진 스킨의 영구 보너스 %: 보통 +1 · 화려 +2 · 전설 +3 */
     fun skinPct() = skinOwned.sumOf { skinTier(it) + 1 }
-    val skinOwned = HashSet<String>(); val skinOn = HashSet<String>()
+    val skinOwned = HashSet<String>(); val skinOn = HashMap<String, Int>()   // 가진 스킨 열쇠들 / 영웅 → 입은 번호
 /** 수집 보상: 벌 수 to 결정 (전용 테두리도 같이 열려요) */
-    val SKIN_TIERS = listOf(5 to 200.0, 10 to 400.0, 15 to 700.0, 25 to 1500.0)
+    val SKIN_TIERS = listOf(5 to 200.0, 10 to 400.0, 15 to 700.0, 25 to 1500.0, 40 to 2500.0, 60 to 4000.0, 75 to 6000.0)
     var skinRw = 0
     /** 새로 채운 수집 단계 보상을 주고, 받은 결정 합을 돌려줘요 */
     fun skinReward(): Double { var got = 0.0; while (skinRw < SKIN_TIERS.size && skinOwned.size >= SKIN_TIERS[skinRw].first) { got += SKIN_TIERS[skinRw].second; skinRw++ }; crystals += got; return got }

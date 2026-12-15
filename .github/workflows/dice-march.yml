@@ -237,15 +237,15 @@ jobs:
             adb shell input swipe 540 2000 540 1500 300; sleep 1
             adb exec-out screencap -p > shots/ui_hero2.png
             adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 1 --es skin 1 --es dlg skin
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 1 --es skin 3 --es dlg skin
             sleep 4
             adb exec-out screencap -p > shots/skin_0.png
             adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 1 --es skin 1 --es wx clear
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 1 --es skin 2 --es wx clear
             sleep 5
             adb exec-out screencap -p > shots/skin_1.png
             adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es skin 1 --es wx clear
+            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es skin 3 --es wx clear --es zone 0
             sleep 5
             adb exec-out screencap -p > shots/skin_wp.png
             adb shell am force-stop com.dicemarch.game
