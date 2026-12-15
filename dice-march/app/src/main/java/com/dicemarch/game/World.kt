@@ -159,9 +159,9 @@ object World {
         for (i in 0 until n) {
             val m = when (kind) { 'b' -> z.b; 'e' -> z.e; else -> z.n[Random.nextInt(z.n.size)] }
             val mul = when (kind) { 'b' -> doubleArrayOf(9.0, 1.7, 25.0); 'e' -> doubleArrayOf(4.0, 1.4, 6.0); else -> doubleArrayOf(1.0 / (1 + (n - 1) * .35), 1.0 / (1 + (n - 1) * .3), 1.0 / n * 1.3) }
-            val hp = 22 * 1.16.pow(ml) * mul[0] * (if (kind == 'b') 1 - Tree.f("b4") else 1.0)
+            val hp = 22 * 1.16.pow(ml * Game.K) * mul[0] * (if (kind == 'b') 1 - Tree.f("b4") else 1.0)
             val sc = when (kind) { 'n' -> 2f; 'e' -> 1.8f; else -> 1.7f }
-            mons.add(Mon(m.first, m.second, kind, hp, hp, 5 * 1.14.pow(ml) * mul[1], 3 * 1.15.pow(ml) * mul[2], if (kind == 'b') 25.0 else if (kind == 'e') 8.0 else 2.0, cam + ww * 1.02f + i * 48, sc).apply { if (kind == 'b') skT = (Data.bosses[k]?.every ?: 6.0).toFloat() + 2 })
+            mons.add(Mon(m.first, m.second, kind, hp, hp, 5 * 1.14.pow(ml * Game.K) * mul[1], 3 * 1.15.pow(ml * Game.K) * mul[2], if (kind == 'b') 25.0 else if (kind == 'e') 8.0 else 2.0, cam + ww * 1.02f + i * 48, sc).apply { if (kind == 'b') skT = (Data.bosses[k]?.every ?: 6.0).toFloat() + 2 })
         }
         groupLeft = n
         if (kind == 'b') { banner("보스 등장 · " + z.b.second, 0xFFFF7A6E.toInt()); shake = .5f; bump("bossmeet", 1.0) }
@@ -220,8 +220,16 @@ object World {
         val cry = when (m.kind) { 'b' -> 30 * (1 + Game.zone * .3); 'e' -> 5 * (1 + Game.zone * .2); else -> if (Random.nextFloat() < .04f) 1.0 else 0.0 } + (if (m.kind != 'n' && has("gob")) 2.0 else 0.0)
         if (cry > 0) for (i in 0 until (if (m.kind == 'n') 1 else 3)) coins.add(Coin(sx * Z, (y - 25) * Z, (Random.nextFloat() - .5f) * 200, -200 - Random.nextFloat() * 100, .1f, cry / (if (m.kind == 'n') 1 else 3), 2))
         // 장비
-        val dropP = when (m.kind) { 'b' -> 1.0; 'e' -> .4 + (if (has("gob")) .15 else 0.0); else -> .03 }
+        // 장비는 아주 드물게, 대신 강화석·주문서가 자주 나와요 (하루 종일 도는 게임이라서)
+        val dropP = when (m.kind) { 'b' -> .04; 'e' -> .01 + (if (has("gob")) .01 else 0.0); else -> .001 }
         if (Random.nextDouble() < dropP) { dropX = m.wx; later(.4f) { drop() } }
+        if (m.kind != 'n') {
+            val boss = m.kind == 'b'
+            if (boss || Random.nextFloat() < .35f) { val n = floor((if (boss) 3.0 else 1.0) + Game.zone / (if (boss) 3.0 else 8.0)); Game.stones += n; toast("i/stone", "강화석 +" + n.toInt(), 0xFF8FC4FF.toInt()) }
+            if (Random.nextFloat() < (if (boss) .3f else .04f)) { Game.bless++; toast("i/bless", "축복 주문서 +1", 0xFFFFD76A.toInt()) }
+            if (Random.nextFloat() < (if (boss) .2f else .025f)) { Game.protect++; toast("i/protect", "보호 주문서 +1", 0xFF8FC4FF.toInt()) }
+            Game.invVer++
+        }
         // 특성
         bump("kills", 1.0)
         if (m.kind == 'e') bump("elite", 1.0)
@@ -497,7 +505,7 @@ object World {
         }
         val tg = target()
         if (tg != null && tg.wx - cam < ww && !dead) hit(tg, Game.dmg() * .3, 4, false)
-        else coins.add(Coin(x, y, (Random.nextFloat() - .5f) * 120, -200f, 0f, max(1.0, 3 * 1.15.pow(Game.zone * 10 + Game.step) * Game.gmul() * .25), 0))
+        else coins.add(Coin(x, y, (Random.nextFloat() - .5f) * 120, -200f, 0f, max(1.0, 3 * 1.15.pow((Game.zone * 10 + Game.step) * Game.K) * Game.gmul() * .25), 0))
         addFx("hit_spark", 48, 5, 25f, 4, x / Z, y / Z, 1f, true)
     }
 

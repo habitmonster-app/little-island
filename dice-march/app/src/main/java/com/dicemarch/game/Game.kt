@@ -28,9 +28,9 @@ class Item(val key: String, val ilvl: Int, val mr: Double, val sr: Double, val o
     }
     fun score() = values().sumOf { it.second / (Data.stats[it.first]?.base ?: 1.0) }
     fun line() = values().joinToString(" · ") { (s, v) -> val st = Data.stats[s]!!; st.nm + " +" + (if (v < 10) String.format("%.1f", v) else v.toInt().toString()) + (if (s == "hp") "%" else st.unit) }
-    fun sellPrice() = 15 * Data.grades[def.g].mul * 1.12.pow(ilvl) * (1 + enh * .3)
+    fun sellPrice() = 15 * Data.grades[def.g].mul * 1.12.pow(ilvl * Game.K) * (1 + enh * .3)
     fun stoneValue() = (1 shl def.g).toDouble() * (1 + enh * .5)
-    fun enhCost() = 40 * Data.grades[def.g].mul * 1.12.pow(ilvl) * 1.55.pow(enh)
+    fun enhCost() = 40 * Data.grades[def.g].mul * 1.12.pow(ilvl * Game.K) * 1.55.pow(enh)
     fun toJson() = JSONObject().put("k", key).put("l", ilvl).put("m", mr).put("s", sr).put("e", enh)
         .put("o", JSONArray(opts.map { JSONArray().put(it.first).put(it.second) }))
     companion object {
@@ -103,12 +103,18 @@ object Game {
         if (party.isEmpty()) party.add(owned.first())
     }
 
+    /** 숫자를 작게: 골드·비용·몬스터 체력이 커지는 속도를 전부 같은 비율로 줄여요 (1 = 예전 그대로) */
+    const val K = .4
+    private var goldOld = 0.0
     private fun load() {
         val s = prefs?.getString("s", null)
         if (s == null) { last = System.currentTimeMillis(); return }
         try {
             val o = JSONObject(s)
             gold = o.optDouble("gold", 0.0); crystals = o.optDouble("cry", 0.0)
+            // 예전 저장(큰 숫자 시절)의 골드는 새 크기에 맞게 한 번만 줄여요. 예전 값은 따로 남겨 둬요
+            goldOld = o.optDouble("gold0", 0.0)
+            if (o.optInt("eco", 1) < 2 && gold > 1) { goldOld = gold; gold = gold.pow(K) }
             o.optJSONArray("lv")?.let { l -> for (i in 0 until min(4, l.length())) lv[i] = l.optInt(i) }
             optShake = o.optBoolean("os", true); optVib = o.optBoolean("ov", true); optWx = o.optBoolean("ow", true); optNum = o.optBoolean("on", true); skinOwned.clear(); skinOn.clear(); frameOwned.clear(); o.optJSONArray("pfw")?.let { for (i in 0 until it.length()) frameOwned.add(it.getInt(i)) }; skinRw = o.optInt("skr"); o.optJSONArray("sko")?.let { for (i in 0 until it.length()) skinOwned.add(it.getString(i)) }; o.optJSONArray("skn")?.let { for (i in 0 until it.length()) skinOn.add(it.getString(i)) }; optFlash = o.optBoolean("ofl", true); optRed = o.optBoolean("ord", true); optSkill = o.optBoolean("osk", true)
             attDay = o.optInt("atd"); attLast = o.optLong("atl")
@@ -142,7 +148,7 @@ object Game {
     fun save() {
         last = System.currentTimeMillis()
         val o = JSONObject()
-        o.put("gold", gold); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("os", optShake); o.put("ov", optVib); o.put("ow", optWx); o.put("on", optNum); o.put("skr", skinRw); o.put("pfw", JSONArray(frameOwned.toList())); o.put("sko", JSONArray(skinOwned.toList())); o.put("skn", JSONArray(skinOn.toList())); o.put("ofl", optFlash); o.put("ord", optRed); o.put("osk", optSkill); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
+        o.put("gold", gold); o.put("eco", 2); o.put("gold0", goldOld); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("os", optShake); o.put("ov", optVib); o.put("ow", optWx); o.put("on", optNum); o.put("skr", skinRw); o.put("pfw", JSONArray(frameOwned.toList())); o.put("sko", JSONArray(skinOwned.toList())); o.put("skn", JSONArray(skinOn.toList())); o.put("ofl", optFlash); o.put("ord", optRed); o.put("osk", optSkill); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
         o.put("own", JSONArray(owned.toList())); o.put("party", JSONArray(party))
         o.put("promo", JSONObject(promo as Map<*, *>)); o.put("stars", JSONObject(stars as Map<*, *>)); o.put("cnt", JSONObject(cnt as Map<*, *>))
         o.put("tf", JSONArray(tf.toList())); o.put("tails", tails); o.put("hk", hoyaKills)
@@ -242,14 +248,14 @@ object Game {
         if (n > 0) save()
         return n
     }
-    fun relicCost(i: Int, l: Int = relic[i]) = floor((800.0 + i * 150) * 1.13.pow(l) * (1 + l * .5))
+    fun relicCost(i: Int, l: Int = relic[i]) = floor((800.0 + i * 150) * 1.13.pow(l * K) * (1 + l * .5))
 
     // ---------- 공식 ----------
-    fun dmg() = skinMul() * relicMul(1) * (8 + lv[0] * 4) * 1.07.pow(lv[0]) * (1 + (hl - 1) * .05) * (if (atkBuff > System.currentTimeMillis()) 2.0 else 1.0) * (1 + Tree.f("r1")) * Dice.buffDmg()
+    fun dmg() = skinMul() * relicMul(1) * (8 + lv[0] * 4) * 1.07.pow(lv[0] * K) * (1 + (hl - 1) * .05) * (if (atkBuff > System.currentTimeMillis()) 2.0 else 1.0) * (1 + Tree.f("r1")) * Dice.buffDmg()
     fun teamHpMul() = party.map { Data.heroById[it]!!.hp / 100 + min(pr(it), 4) * .05 }.average().let { if (it.isNaN()) 1.0 else it }
-    fun maxHp() = relicMul(2) * (120 + lv[1] * 25) * 1.07.pow(lv[1]) * (1 + (hl - 1) * .05) * teamHpMul() * (1 + gear("hp") / 100) * Dice.hpMul() * (1 + Tree.f("b1")) * Dice.buffHp()
+    fun maxHp() = relicMul(2) * (120 + lv[1] * 25) * 1.07.pow(lv[1] * K) * (1 + (hl - 1) * .05) * teamHpMul() * (1 + gear("hp") / 100) * Dice.hpMul() * (1 + Tree.f("b1")) * Dice.buffHp()
     fun baseIntv() = .9 / (1 + lv[2] * .07)
-    fun gmul() = skinMul() * relicMul(0) * (1 + lv[3] * .15) * 1.04.pow(lv[3]) * (1 + (party.sumOf { Data.heroById[it]!!.mg } + gear("mag")) / 200) * (if (goldBuff > System.currentTimeMillis()) 2.0 else 1.0) * Dice.goldMul() * (1 + Tree.f("g2")) * Dice.buffGold()
+    fun gmul() = skinMul() * relicMul(0) * (1 + lv[3] * .15) * 1.04.pow(lv[3] * K) * (1 + (party.sumOf { Data.heroById[it]!!.mg } + gear("mag")) / 200) * (if (goldBuff > System.currentTimeMillis()) 2.0 else 1.0) * Dice.goldMul() * (1 + Tree.f("g2")) * Dice.buffGold()
     fun xpMul() = relicMul(3) * (1 + (party.sumOf { Data.heroById[it]!!.xp } + gear("xp")) / 100) * Dice.goldMul()
     fun walkMul() = 1 + (party.map { Data.heroById[it]!!.sp }.average().let { if (it.isNaN()) 0.0 else it } + gear("spd")) / 100 * (1 + Tree.f("y2"))
     fun xpNeed() = floor(10 * 1.18.pow(hl - 1))
@@ -265,7 +271,7 @@ object Game {
 
     class Up(val nm: String, val base: Double, val g: Double, val max: Int)
     val UPS = listOf(Up("공격력 훈련", 10.0, 1.14, 0), Up("체력 훈련", 12.0, 1.14, 0), Up("공격 속도 훈련", 60.0, 1.32, 20), Up("골드 획득", 40.0, 1.2, 0))
-    fun cost(i: Int, l: Int) = UPS[i].base * UPS[i].g.pow(l)
+    fun cost(i: Int, l: Int) = UPS[i].base * UPS[i].g.pow(l * K)
     fun maxed(i: Int) = UPS[i].max > 0 && lv[i] >= UPS[i].max
     fun plan(i: Int, mul: Int): Pair<Int, Double> {
         var l = lv[i]; var n = 0; var c = 0.0
