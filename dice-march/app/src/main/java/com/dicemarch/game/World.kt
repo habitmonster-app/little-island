@@ -1000,25 +1000,37 @@ object World {
     private fun shadow(c: Canvas, x: Float, y: Float, w: Float) { fill.color = 0x59000000; dR.set(x - w, y - 2 - w * .32f, x + w, y - 2 + w * .32f); c.drawOval(dR, fill) }
 
     /** 쓰러짐: 맞은 모습 → 뒤로 넘어가며 엎어짐 → 땅에서 한 번 튐 + 흙먼지 → 깜빡이며 사라짐 */
+    private val downFoot: Map<String, Float> by lazy {
+        val m = HashMap<String, Float>()
+        try { val o = org.json.JSONObject(Sprites.text("a/h/down.json") ?: "{}"); for (k in o.keys()) m[k] = o.getDouble(k).toFloat() } catch (e: Exception) { }
+        m
+    }
     private fun drawFallen(c: Canvas, i: Int, id: String, x: Float, y: Float, sc: Float) {
         val t = deadT - i * .14f
         if (t < .12f) { sheet(c, hs(id, "hit"), 0, 2, x, y, sc); return }
         val ft = t - .12f
         val k = min(1f, ft / .38f)
-        var ang = -88f * k * k                       // 점점 빨라지며 뒤로 넘어가요
-        var lift = 0f
-        if (ft > .38f && ft < .62f) { val b = (ft - .38f) / .24f; ang += 10f * sin(b * PI.toFloat()); lift = 4f * sin(b * PI.toFloat()) }  // 땅에 닿고 한 번 튕김
         val fade = if (t > 1.7f) max(0f, 1 - (t - 1.7f) / .5f) else 1f
         if (fade <= 0f) return
-        val blink = t > 1.7f && ((t * 14).toInt() % 2 == 0)
-        if (blink) return
-        c.save(); c.translate(0f, -13f * k * sc / 2); c.rotate(ang, x, y - lift)
-        pix.alpha = (fade * 255).toInt()
-        // 넘어진 뒤엔 살짝 어둡게
-        if (ft > .38f) pix.colorFilter = android.graphics.LightingColorFilter(0xFFB8B0B0.toInt(), 0)
-        sheet(c, hs(id, "hit"), 0, 2, x, y - lift, sc)
-        pix.colorFilter = null; pix.alpha = 255
-        c.restore()
+        if (t > 1.7f && ((t * 14).toInt() % 2 == 0)) return
+        val key = id + (if (Game.tf.contains(id)) "2" else "")
+        val dn = Sprites["h/" + key + "_down"]
+        if (dn != null) {
+            // 원본 다이스 서바이버 쓰러짐 그림 (20fps, 마지막 누운 칸에서 멈춤)
+            val cs = dn.height; val n = dn.width / cs; val f = min(n - 1, (ft * 20).toInt())
+            val d = cs * sc; val fr = downFoot[key] ?: .62f
+            sR.set(f * cs, 0, (f + 1) * cs, cs); dR.set(x - d / 2, y - fr * d, x + d / 2, y + (1 - fr) * d)
+            pix.alpha = (fade * 255).toInt(); c.drawBitmap(dn, sR, dR, pix); pix.alpha = 255
+        } else {
+            var ang = -88f * k * k
+            var lift = 0f
+            if (ft > .38f && ft < .62f) { val bb = (ft - .38f) / .24f; ang += 10f * sin(bb * PI.toFloat()); lift = 4f * sin(bb * PI.toFloat()) }
+            c.save(); c.translate(0f, -13f * k * sc / 2); c.rotate(ang, x, y - lift)
+            pix.alpha = (fade * 255).toInt()
+            sheet(c, hs(id, "hit"), 0, 2, x, y - lift, sc)
+            pix.alpha = 255
+            c.restore()
+        }
         // 흙먼지 (닿는 순간 양옆으로)
         if (ft > .36f && ft < 1.1f) {
             val d = (ft - .36f) / .74f
@@ -1039,7 +1051,7 @@ object World {
     }
 
     private fun drawHero(c: Canvas, i: Int, id: String, x: Float, y: Float) {
-        val s = acts[i]; val sc = 2f; shadow(c, x, y, 24f)
+        val s = acts[i]; val sc = 2f; if (!dead) shadow(c, x, y, 24f)
         if (dead) { drawFallen(c, i, id, x, y, sc); return }
         if (hitFlash > 0 && i == 0) { sheet(c, hs(id, "hit"), 0, 2, x, y, sc); return }
         val a = when (s.st) { "atk" -> "attack"; "walk" -> "walk"; else -> "idle" }
