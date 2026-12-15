@@ -261,6 +261,7 @@ class MainActivity : Activity() {
         val tx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(9f), 0, dpi(6f), 0) }
         val t1 = tv(15f, 0xFFFFF3DC.toInt()); val t2 = tv(12.5f, 0xFFD6BE98.toInt())
         t1.setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt())
+        t2.maxLines = 2; t2.setLineSpacing(0f, .95f)
         tx.addView(t1); tx.addView(t2)
         if (onText != null) tx.setOnClickListener { onText() }
         r.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
@@ -338,7 +339,23 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun heroIcon(h: Data.Hero) = crop("h/" + h.id + (if (Game.tf.contains(h.id)) "2" else "") + "_idle", 48, 0, 0)
+    /** 영웅 얼굴 그림: 칸 크기가 영웅마다 달라서, 그림 있는 부분만 잘라 같은 크기로 맞춰요 */
+    private val heroIconCache = HashMap<String, BitmapDrawable?>()
+    private fun heroIcon(h: Data.Hero): BitmapDrawable? {
+        val key = h.id + (if (Game.tf.contains(h.id)) "2" else "")
+        return heroIconCache.getOrPut(key) {
+            val bm = Sprites["h/" + key + "_idle"] ?: return@getOrPut null
+            val cell = bm.height / 4
+            val px = IntArray(cell * cell); bm.getPixels(px, 0, cell, 0, 0, cell, cell)
+            var x0 = cell; var y0 = cell; var x1 = -1; var y1 = -1
+            for (y in 0 until cell) for (x in 0 until cell) if ((px[y * cell + x] ushr 24) > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
+            if (x1 < 0) return@getOrPut null
+            val w = x1 - x0 + 1; val hh = y1 - y0 + 1; val sz = maxOf(w, hh) + 2
+            val out = Bitmap.createBitmap(sz, sz, Bitmap.Config.ARGB_8888)
+            Canvas(out).drawBitmap(bm, android.graphics.Rect(x0, y0, x1 + 1, y1 + 1), android.graphics.Rect((sz - w) / 2, sz - 1 - hh, (sz - w) / 2 + w, sz - 1), null)
+            BitmapDrawable(resources, out).apply { paint.isFilterBitmap = false }
+        }
+    }
 
     private fun buildHeroes() {
         addDoll()
@@ -547,12 +564,56 @@ class MainActivity : Activity() {
             fl.color = 0x88000000.toInt(); c.drawRect(cx - lw / 2 + dp(4f), dp(37f), cx + lw / 2 - dp(4f), dp(40f), fl)
             fl.color = 0xFF6FD3FF.toInt(); c.drawRect(cx - lw / 2 + dp(4f), dp(37f), cx - lw / 2 + dp(4f) + (lw - dp(8f)) * min(1.0, Game.xp / Game.xpNeed()).toFloat(), dp(40f), fl)
             val nm = if (hero == null) "" else (if (Game.tf.contains(id)) hero.tf else hero.nm) + (if (Game.st(id) > 0) " " + "★".repeat(Game.st(id)) else "")
-            txt(c, nm, cx, h - dp(22f), dp(13f), if (Game.tf.contains(id)) 0xFFFFD76A.toInt() else 0xFFFFF3DC.toInt())
-            txt(c, "공격 " + Game.fmt(Game.dmg()) + " · 체력 " + Game.fmt(Game.maxHp()), cx, h - dp(8f), dp(10.5f), 0xFFD6BE98.toInt())
+            txt(c, nm, cx, h - dp(12f), dp(14f), if (Game.tf.contains(id)) 0xFFFFD76A.toInt() else 0xFFFFF3DC.toInt())
             postInvalidateDelayed(160)
         }
     }
-    private fun addDoll() { list.addView(Doll(this), LinearLayout.LayoutParams(-1, dpi(196f)).apply { topMargin = dpi(6f) }) }
+    private fun addDoll() { list.addView(Doll(this), LinearLayout.LayoutParams(-1, dpi(196f)).apply { topMargin = dpi(6f) }); addStats() }
+    /** 능력치 판: 주사위 색 아이콘 + 큰 숫자 6칸 (항상 보임). "자세히" 를 누르면 전체 목록 */
+    private fun statList(): List<Triple<String, String, String>> {
+        fun pct(v: Double) = "+" + Math.round((v - 1) * 100) + "%"
+        return listOf(
+            Triple("red", "공격력", Game.fmt(Game.dmg())),
+            Triple("blue", "체력", Game.fmt(Game.maxHp())),
+            Triple("yellow", "공격 속도", String.format("%.2f회/초", 1 / Game.baseIntv())),
+            Triple("gold", "초당 골드", Game.fmt(maxOf(World.gpsNow, Game.gps))),
+            Triple("green", "경험치", "x" + String.format("%.2f", Game.xpMul())),
+            Triple("purple", "이동 속도", "x" + String.format("%.2f", Game.walkMul())))
+    }
+    private fun addStats() {
+        header("능력치", "자세히") { statDetail() }
+        val vals = ArrayList<TextView>()
+        val st = statList()
+        for (r in 0 until 2) {
+            val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            for (k in 0 until 3) {
+                val (col, nm, _) = st[r * 3 + k]
+                val cell = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = nine(R.drawable.pix_card); setPadding(dpi(6f), dpi(6f), dpi(4f), dpi(6f)) }
+                cell.addView(ImageView(this).apply { setImageDrawable(die(col, 1 + k + r * 3)) }, LinearLayout.LayoutParams(dpi(26f), dpi(26f)))
+                val tx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(5f), 0, 0, 0) }
+                tx.addView(tv(11f, 0xFFD6BE98.toInt()).apply { text = nm })
+                val v = tv(15f, 0xFFFFF3DC.toInt()); v.setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()); tx.addView(v); vals.add(v)
+                cell.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
+                cell.setOnClickListener { statDetail() }
+                line.addView(cell, LinearLayout.LayoutParams(0, -2, 1f).apply { if (k > 0) leftMargin = dpi(4f) })
+            }
+            list.addView(line, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(4f) })
+        }
+        rows.add { val s2 = statList(); for (i in vals.indices) vals[i].text = s2[i].third }
+    }
+    private fun statDetail() {
+        val sb = StringBuilder()
+        for ((_, nm, v) in statList()) sb.append(nm).append("  ").append(v).append("\n")
+        sb.append("골드 배율  x").append(Game.fmt(Game.gmul())).append("\n")
+        sb.append("쉬는 동안 골드  초당 골드의 50%, 최대 8시간\n\n")
+        sb.append("[ 영웅별 한 방 ]\n")
+        for (id in Game.party) { val h = Data.heroById[id] ?: continue
+            sb.append(if (Game.tf.contains(id)) h.tf else h.nm).append("  ").append(Game.fmt(Game.heroHit(h))).append(" · 치명 ").append(Math.round(Dice.crit(id) * 100)).append("%\n") }
+        sb.append("\n[ 주사위 보물 ]\n")
+        for (i in Game.RELICS.indices) sb.append(Game.RELICS[i].stat).append("  +").append(Game.relicPct(i).toInt()).append("%  (Lv").append(Game.relic[i]).append(")\n")
+        val t = TextView(this).apply { text = sb.toString(); setTextColor(Color.WHITE); textSize = 15f; typeface = Sprites.font; setPadding(dpi(22f), dpi(10f), dpi(22f), 0); setLineSpacing(dp(3f), 1f) }
+        AlertDialog.Builder(this).setTitle("능력치").setView(ScrollView(this).apply { addView(t) }).setPositiveButton("닫기", null).show()
+    }
     private fun buildGear() {
         addDoll()
         row(iconView(ico("bless")), true, null, { Game.useBless = !Game.useBless; Game.save() }, { Game.useProtect = !Game.useProtect; Game.save() }) { t1, t2, a, b ->

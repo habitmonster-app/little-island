@@ -169,6 +169,9 @@ jobs:
             adb shell am start -n com.dicemarch.game/.MainActivity --es tab 1
             sleep 5
             adb exec-out screencap -p > shots/scroll_0.png
+            adb shell input swipe 500 2100 500 1500 300
+            sleep 1.5
+            adb exec-out screencap -p > shots/scroll_1.png
             adb shell am force-stop com.dicemarch.game
             adb shell am start -n com.dicemarch.game/.MainActivity --es tab 0 --es burst 1
             sleep 3.0
