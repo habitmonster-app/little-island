@@ -183,9 +183,9 @@ object Cast {
                 "pillar" -> {
                     val al = if (after < 0) k else 1f - after / .6f
                     if (al > 0) {
-                        val w = 16f + (if (after > 0) 14 * (1 - after / .6f) else 0f)
-                        box(c, x - w - 6, 0f, w * 2 + 12, g, a(o.d.c2, .16f * al)); box(c, x - w, 0f, w * 2, g, a(o.d.c2, .4f * al)); box(c, x - w * .5f, 0f, w, g, a(o.d.c1, .85f * al)); box(c, x - 3, 0f, 6f, g, a(WHITE, al))
-                        for (j in 0 until 8) { val f = (o.t * 1.6f + rnd(o, j + i * 9)) % 1f; box(c, x + (rnd(o, j + 40) - .5f) * w * 2.6f, g - g * f, 2f, 6f, a(WHITE, al * (1 - f))) }
+                        val top = max(0f, g - 240f); val ph = g - top; val w = 12f + (if (after > 0) 14 * (1 - after / .6f) else 0f)
+                        box(c, x - w - 6, top, w * 2 + 12, ph, a(o.d.c2, .16f * al)); box(c, x - w, top, w * 2, ph, a(o.d.c2, .4f * al)); box(c, x - w * .5f, top, w, ph, a(o.d.c1, .85f * al)); box(c, x - 3, top, 6f, ph, a(WHITE, al))
+                        for (j in 0 until 8) { val f = (o.t * 1.6f + rnd(o, j + i * 9)) % 1f; box(c, x + (rnd(o, j + 40) - .5f) * w * 2.6f, g - ph * f, 2f, 6f, a(WHITE, al * (1 - f))) }
                         if (after > 0) boom(c, o, x, g, after, glow, .85f)
                     }
                 }
