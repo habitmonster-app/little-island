@@ -53,7 +53,7 @@ object Cast {
     private val ln = Paint().apply { isAntiAlias = false; strokeCap = Paint.Cap.SQUARE; style = Paint.Style.STROKE }
 
     /** 연출 크기: 영웅 발밑을 중심으로 키워서 그려요 (표적 위치는 거꾸로 줄여 저장) */
-    var S = 1.35f   // 배경화면은 더 멀리 보이니 World 가 1.7 로 바꿔요
+    var S = 1.2f   // World 가 앱 1.2 · 배경화면 1.35 로 정해요
     fun start(id: String, hx: Float, hy: Float, targets: List<Float>, ground: Float) {
         val d = DEF[id] ?: return
         val xs = (if (targets.isEmpty()) listOf(hx + 200f) else targets.take(6)).map { hx + (it - hx) / S }.toFloatArray()
@@ -192,7 +192,7 @@ object Cast {
                 else -> { // 번개 (bolt, slam)
                     val al = if (after < 0) 1f else 1f - after / .3f
                     if (al > 0) {
-                        val topY = max(0f, g - 330f); val bottom = if (after < 0) topY + (g - topY) * k else g   // 번개는 화면 꼭대기가 아니라 영웅 위쪽 하늘에서
+                        val topY = max(0f, g - 220f); val bottom = if (after < 0) topY + (g - topY) * k else g   // 번개는 화면 꼭대기가 아니라 영웅 위쪽 하늘에서
                         val bx = if (after < 0) x + (rnd(o, i * 31) - .5f) * 30 * (1 - k) else x
                         zap(c, o, i * 31, x + (rnd(o, i * 31) - .5f) * 50, topY, bx, bottom, if (o.d.v == "slam") 6f else 4.5f, o.d.c1, al, true)
                     }
