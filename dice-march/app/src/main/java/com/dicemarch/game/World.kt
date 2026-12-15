@@ -92,6 +92,7 @@ object World {
             else -> { rain(g * 3, 0, 12); rain(3.0, 2, 3); addFever(30.0); banner("★ 황금 주사위! 골드·결정·피버", 0xFFFFD76A.toInt()) }
         }
         addFx("hit_spark", 48, 5, 25f, 4, gx / Z, gy / Z, 1.6f, true)
+        Game.vib(25)
         Game.save()
     }
 
@@ -146,7 +147,7 @@ object World {
     fun banner(t: String, col: Int) { bannerTxt = t; bannerCol = col; bannerT = 0f }
     fun toast(icon: String?, t: String, col: Int) { toasts.add(Toast(icon, t, col)); while (toasts.size > 3) toasts.removeAt(0) }
     private fun later(sec: Float, f: () -> Unit) { timers.add(Pair(tod + sec, f)) }
-    private fun num(x: Float, y: Float, s: String, col: Int, big: Boolean) { nums.add(Num((x * Z).coerceIn(48f, vw - 48f), max(y * Z, top + (if (wallpaper) 60f else 132f)), s, col, big)) }
+    private fun num(x: Float, y: Float, s: String, col: Int, big: Boolean) { if (!Game.optNum && !big) return; nums.add(Num((x * Z).coerceIn(48f, vw - 48f), max(y * Z, top + (if (wallpaper) 60f else 132f)), s, col, big)) }
     private fun addFx(n: String, cell: Int, fr: Int, fps: Float, row: Int, x: Float, y: Float, sc: Float, add: Boolean) { fx.add(Fx(n, cell, fr, fps, row, x, y, sc, add)) }
     private fun boom(row: Int, x: Float, y: Float, sc: Float) = addFx("explosion", 128, 8, 21f, row, x, y, sc, true)
     private fun say(i: Int, s: String, col: Int) = num(slotX(i) + 10, slotY(i) - 104, s, col, false)
@@ -287,6 +288,7 @@ object World {
         }
         teaseT = if (tease) 2.05f else 99f
         rollEnd = last + (if (r.kind >= 3) 3.4f else 2.6f)
+        if (r.kind >= 3 && !wallpaper) later(last) { Game.vib(if (r.kind == 4) 220 else 90) }
     }
     private fun reelIdx(R: Reel): Int {
         if (R.done || R.held) return R.res
@@ -709,7 +711,7 @@ object World {
     fun render(c: Canvas, scale: Float) {
         val fh = fieldH; val ln = lane(); val hx = hx(); val z = zone()
         c.save(); c.scale(scale, scale)
-        if (shake > 0 && !wallpaper) c.translate((Random.nextFloat() - .5f) * 10 * shake, (Random.nextFloat() - .5f) * 10 * shake)
+        if (shake > 0 && !wallpaper && Game.optShake) c.translate((Random.nextFloat() - .5f) * 10 * shake, (Random.nextFloat() - .5f) * 10 * shake)
         c.drawColor(Color.BLACK)
         c.save(); c.scale(Z, Z)
         drawBg(c)
@@ -916,6 +918,7 @@ object World {
     private fun hsh(i: Int, k: Int): Float { var h = i * 374761393 + k * 668265263; h = (h xor (h ushr 13)) * 1274126177; return ((h xor (h ushr 16)) and 0xFFFF) / 65535f }
     private fun px2(v: Float) = floor(v / 2f) * 2f
     private fun drawWeather(c: Canvas) {
+        if (!Game.optWx) return
         val (w, a) = wxNow(); if (w == "clear" || a <= 0f) return
         val gT = lane() + 4; val t = tod; val W = ww + 40; val dn = (ww * gT / 260000f).coerceIn(1f, 3f)
         fun md(v: Float, m: Float) = ((v % m) + m) % m

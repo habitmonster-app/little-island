@@ -137,6 +137,7 @@ class MainActivity : Activity() {
         intent?.getStringExtra("burst")?.let { for (k in 0 until 6) ui.postDelayed({ (list.getChildAt(2) as? LinearLayout)?.let { r -> burst.pop(r.getChildAt(r.childCount - 1), k == 5) } }, 2500L + k * 350) }
         intent?.getStringExtra("attend")?.let { ui.postDelayed({ Attend.show(this) }, 1500) }
         intent?.getStringExtra("profile")?.let { ui.postDelayed({ profile() }, 1500) }
+        intent?.getStringExtra("settings")?.let { ui.postDelayed({ settings() }, 1500) }
         intent?.getStringExtra("pick")?.let { pv -> ui.postDelayed({ World.debugPick(pv == "2") }, 1500) }
         intent?.getStringExtra("offline")?.toLongOrNull()?.let { m -> ui.postDelayed({ OfflineDice.show(this, Game.gps * m * 60 * .5 + 1234, m, intent.getStringExtra("offroll") == "1") }, 1500) }
         intent?.getStringExtra("cast")?.toFloatOrNull()?.let { World.castEvery = it }
@@ -147,7 +148,12 @@ class MainActivity : Activity() {
         if (intent?.getStringExtra("fever") == "1") ui.postDelayed({ World.addFever(100.0) }, 2500)
         if (intent?.getStringExtra("wp") == "1") { setContentView(GameView(this, true)); return }
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xFF0B0B12.toInt()) }
-        root.addView(GameView(this).also { gameView = it }, LinearLayout.LayoutParams(-1, 0, 60f))
+        val gf = FrameLayout(this)
+        gf.addView(GameView(this).also { gameView = it }, FrameLayout.LayoutParams(-1, -1))
+        // 설정 톱니 (전투 화면 왼쪽, 피버 표시 아래)
+        gf.addView(Button(this).apply { text = "⚙"; textSize = 17f; setTextColor(Color.WHITE); setPadding(0, 0, 0, 0); minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0; stateListAnimator = null
+            background = pill(0xFF7A4E2B.toInt()); setOnClickListener { settings() } }, FrameLayout.LayoutParams(dpi(36f), dpi(36f), Gravity.TOP or Gravity.START).apply { leftMargin = dpi(10f); topMargin = dpi(66f) })
+        root.addView(gf, LinearLayout.LayoutParams(-1, 0, 60f))
         val pan = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = android.graphics.drawable.LayerDrawable(arrayOf(tile(R.drawable.pix_wood), nine(R.drawable.pix_stone))); setPadding(dpi(7f), dpi(2f), dpi(7f), dpi(7f)) }
         root.addView(View(this).apply { background = tile(R.drawable.pix_beam) }, LinearLayout.LayoutParams(-1, dpi(4f)))
         root.addView(pan, LinearLayout.LayoutParams(-1, 0, 40f))
@@ -560,6 +566,14 @@ class MainActivity : Activity() {
         (line as? LinearLayout)?.let { l -> while (l.childCount < 5) l.addView(View(this), LinearLayout.LayoutParams(0, dpi(54f), 1f)) }
         dlg = AlertDialog.Builder(this).setView(ScrollView(this).apply { addView(box) }).setPositiveButton("닫기", null).show()
     }
+    private fun settings() {
+        val names = arrayOf("화면 흔들림", "진동", "날씨 효과 (비·눈·안개)", "피해 숫자 표시")
+        val on = booleanArrayOf(Game.optShake, Game.optVib, Game.optWx, Game.optNum)
+        AlertDialog.Builder(this).setTitle("설정 · 버전 " + BuildConfig.VERSION_NAME)
+            .setMultiChoiceItems(names, on) { _, i, v -> when (i) { 0 -> Game.optShake = v; 1 -> Game.optVib = v; 2 -> Game.optWx = v; else -> Game.optNum = v }; Game.save() }
+            .setNeutralButton("배경화면으로 설정") { _, _ -> setWallpaper() }
+            .setPositiveButton("닫기", null).show()
+    }
     private fun gradeOf(it: Item) = Data.grades[it.def.g]
 
     /** RPG 장비 창: 가운데 대장 영웅(정면, 도트 그대로), 양옆 장비 6칸, 위에 LV 판 */
@@ -749,7 +763,9 @@ class MainActivity : Activity() {
         data class S(val icon: BitmapDrawable?, val nm: String, val sub: String, val price: () -> Double, val cur: Int, val buy: () -> Unit)
         val shop = listOf(
             S(ico("coins2"), "광고 보고 골드 2배", "광고 1편 = 10분 동안 골드 2배", { 0.0 }, 2) { val n = System.currentTimeMillis(); Game.goldBuff = maxOf(Game.goldBuff, n) + 600_000L; World.banner("골드 2배!", 0xFFFFCF4A.toInt()) },
-            S(ico("box_plus"), "고급 장비 상자", "B 등급 이상만 나와요", { 300.0 }, 1) { openBox(1, true) },
+            S(ico("box"), "장비 뽑기", "지역보다 조금 좋은 장비 1개", { 100.0 }, 1) { openBox(1, false) },
+            S(ico("box10"), "장비 뽑기 10번", "B 등급 이상 1개 꼭 들어 있어요", { 900.0 }, 1) { openBox(10, false) },
+            S(ico("box_plus"), "고급 장비 뽑기", "B 등급 이상만 나와요", { 300.0 }, 1) { openBox(1, true) },
             S(ico("stones"), "강화석 20개", "장비 강화에 써요", { Game.boxCost() * 1.5 }, 0) { Game.stones += 20; World.toast(null, "강화석 +20", 0xFF8FC4FF.toInt()) },
             S(ico("bless"), "축복 주문서", "강화 성공 확률 +20%", { 30.0 }, 1) { Game.bless++; World.toast(null, "축복 주문서 +1", 0xFFFFD76A.toInt()) },
             S(ico("protect"), "보호 주문서", "강화가 실패해도 단계가 안 떨어져요", { 50.0 }, 1) { Game.protect++; World.toast(null, "보호 주문서 +1", 0xFF8FC4FF.toInt()) },
@@ -835,6 +851,7 @@ class MainActivity : Activity() {
         i.getStringExtra("burst")?.let { for (k in 0 until 6) ui.postDelayed({ (list.getChildAt(2) as? LinearLayout)?.let { r -> burst.pop(r.getChildAt(r.childCount - 1), k == 5) } }, 2500L + k * 350) }
         i.getStringExtra("attend")?.let { ui.postDelayed({ Attend.show(this) }, 1500) }
         i.getStringExtra("profile")?.let { ui.postDelayed({ profile() }, 1500) }
+        i.getStringExtra("settings")?.let { ui.postDelayed({ settings() }, 1500) }
         i.getStringExtra("pick")?.let { pv -> ui.postDelayed({ World.debugPick(pv == "2") }, 1500) }
         i.getStringExtra("offline")?.toLongOrNull()?.let { m -> ui.postDelayed({ OfflineDice.show(this, Game.gps * m * 60 * .5 + 1234, m, i.getStringExtra("offroll") == "1") }, 1500) }
         i.getStringExtra("die")?.toLongOrNull()?.let { ui.postDelayed({ World.debugDie() }, it * 1000) }
