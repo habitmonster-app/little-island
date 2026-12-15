@@ -103,6 +103,9 @@ object Game {
             val o = JSONObject(s)
             gold = o.optDouble("gold", 0.0); crystals = o.optDouble("cry", 0.0)
             o.optJSONArray("lv")?.let { l -> for (i in 0 until min(4, l.length())) lv[i] = l.optInt(i) }
+            attDay = o.optInt("atd"); attLast = o.optLong("atl")
+            pfHero = o.optString("pfh", ""); pfFrame = o.optInt("pff"); maxG = o.optInt("mxg", -1); att7 = o.optBoolean("at7")
+            o.optJSONArray("pfo")?.let { a -> for (i in 0 until a.length()) pfOwned.add(a.getString(i)) }
             o.optJSONArray("rel")?.let { l -> for (i in 0 until min(relic.size, l.length())) relic[i] = l.optInt(i) }
             o.optJSONArray("own")?.let { a -> for (i in 0 until a.length()) if (Data.heroById.containsKey(a.getString(i))) owned.add(a.getString(i)) }
             o.optJSONArray("party")?.let { a -> for (i in 0 until a.length()) if (owned.contains(a.getString(i))) party.add(a.getString(i)) }
@@ -121,13 +124,14 @@ object Game {
             xp = o.optDouble("xp", 0.0); hl = o.optInt("hl", 1); last = o.optLong("last", System.currentTimeMillis())
             gps = o.optDouble("gps", 0.0)
             Dice.fromJson(o.optJSONObject("dice")); Tree.fromJson(o.optJSONObject("tree"))
+            for (it in equip.filterNotNull() + bag) if (it.def.g > maxG) maxG = it.def.g
         } catch (e: Exception) { last = System.currentTimeMillis() }
     }
 
     fun save() {
         last = System.currentTimeMillis()
         val o = JSONObject()
-        o.put("gold", gold); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("rel", JSONArray(relic.toList()))
+        o.put("gold", gold); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
         o.put("own", JSONArray(owned.toList())); o.put("party", JSONArray(party))
         o.put("promo", JSONObject(promo as Map<*, *>)); o.put("stars", JSONObject(stars as Map<*, *>)); o.put("cnt", JSONObject(cnt as Map<*, *>))
         o.put("tf", JSONArray(tf.toList())); o.put("tails", tails); o.put("hk", hoyaKills)
@@ -153,6 +157,20 @@ object Game {
     val RELICS = listOf(Relic("황금 주사위", "gold", "골드"), Relic("붉은 주사위", "red", "공격력"), Relic("파란 주사위", "blue", "체력"),
         Relic("초록 주사위", "green", "경험치"), Relic("보라 주사위", "purple", "결정 획득"), Relic("노란 주사위", "yellow", "쉬는 동안 골드"))
     val relic = IntArray(6)
+    // 프로필: 초상화(영웅 얼굴, 없는 영웅은 결정 50) + 프레임(조건을 채우면 열림)
+    var pfHero = ""; val pfOwned = HashSet<String>(); var pfFrame = 0; var maxG = -1; var att7 = false
+    class Frame(val nm: String, val col: Int, val how: String, val ok: () -> Boolean)
+    val FRAMES: List<Frame> by lazy {
+        val l = ArrayList<Frame>()
+        l.add(Frame("기본", 0, "처음부터", { true }))
+        for ((i, g) in Data.grades.withIndex()) l.add(Frame(g.g + " 등급", g.color, g.g + " 등급 장비 획득", { maxG >= i }))
+        l.add(Frame("개근", 0xFFFF9A4E.toInt(), "출석 7일 다 받기", { att7 }))
+        l.add(Frame("각성", 0xFF6FE8FF.toInt(), "영웅 1명 각성", { Dice.aw.values.any { it > 0 } }))
+        l.add(Frame("2회차", 0xFFFFFFFF.toInt(), "13구역 도착 (2회차)", { zone >= 12 }))
+        l
+    }
+    fun pfId() = if (pfHero.isNotEmpty() && Data.heroById.containsKey(pfHero)) pfHero else (party.firstOrNull() ?: "bolt")
+    var attDay = 0; var attLast = 0L          // 출석: 다음에 받을 칸(0~6), 마지막으로 받은 날
     fun relicPct(i: Int) = relic[i] * 1.0 + (relic[i] / 10) * 5.0
     fun relicMul(i: Int) = 1 + relicPct(i) / 100
     fun relicCost(i: Int, l: Int = relic[i]) = floor((800.0 + i * 150) * 1.13.pow(l) * (1 + l * .5))
@@ -261,6 +279,7 @@ object Game {
     fun pickUp(it: Item): Double {
         val si = Data.slots.indexOfFirst { s -> s.first == it.def.slot }
         var got = 0.0
+        if (it.def.g > maxG) maxG = it.def.g
         val cur = equip[si]
         if (cur == null || it.score() > cur.score()) { equip[si] = it; if (cur != null) bag.add(cur) } else bag.add(it)
         while (bag.size > 20) { val w = bag.minByOrNull { b -> b.score() }!!; got += w.stoneValue(); bag.remove(w) }

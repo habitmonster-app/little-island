@@ -135,6 +135,8 @@ class MainActivity : Activity() {
         intent?.getStringExtra("demo")?.toIntOrNull()?.let { Game.demo(it); World.heroHp = Game.maxHp(); World.goldShown = Game.gold; World.keepArt() }
         intent?.getStringExtra("die")?.toLongOrNull()?.let { ui.postDelayed({ World.debugDie() }, it * 1000) }
         intent?.getStringExtra("burst")?.let { for (k in 0 until 6) ui.postDelayed({ (list.getChildAt(2) as? LinearLayout)?.let { r -> burst.pop(r.getChildAt(r.childCount - 1), k == 5) } }, 2500L + k * 350) }
+        intent?.getStringExtra("attend")?.let { ui.postDelayed({ Attend.show(this) }, 1500) }
+        intent?.getStringExtra("profile")?.let { ui.postDelayed({ profile() }, 1500) }
         intent?.getStringExtra("pick")?.let { pv -> ui.postDelayed({ World.debugPick(pv == "2") }, 1500) }
         intent?.getStringExtra("offline")?.toLongOrNull()?.let { m -> ui.postDelayed({ OfflineDice.show(this, Game.gps * m * 60 * .5 + 1234, m, intent.getStringExtra("offroll") == "1") }, 1500) }
         intent?.getStringExtra("cast")?.toFloatOrNull()?.let { World.castEvery = it }
@@ -217,7 +219,7 @@ class MainActivity : Activity() {
             0 to (g.cur >= g.need || (0..3).any { !Game.maxed(it) && Game.gold >= Game.cost(it, Game.lv[it]) }),
             5 to Tree.NODES.any { Tree.open(it) && Tree.L(it.k) < it.max && Tree.has(it.c) >= Tree.cost(it) },
             1 to Data.heroes.any { h -> if (!Game.owned.contains(h.id)) Game.gold >= Game.recruitCost(h) else if (Game.pr(h.id) < 5) Game.crystals >= Game.promoCost(h) else false },
-            3 to (System.currentTimeMillis() >= Game.freeRefresh))
+            3 to (System.currentTimeMillis() >= Game.freeRefresh || Attend.canClaim()))
         for ((k, v) in tabDots) v.visibility = if (d[k] == true && k != tab) View.VISIBLE else View.GONE
     }
     private fun paintTabs() {
@@ -360,6 +362,13 @@ class MainActivity : Activity() {
 
     private fun buildHeroes() {
         addDoll()
+        run {
+            val ic = iconView(Data.heroById[Game.pfId()]?.let { heroIcon(it) }, Game.FRAMES[Game.pfFrame.coerceIn(0, Game.FRAMES.size - 1)].col)
+            row(ic, false, null, null, { profile() }) { t1, t2, _, b ->
+                t1.text = "내 프로필"; t2.text = "초상화는 결정으로, 프레임은 조건을 채우면 열려요"
+                setBtn(b, "꾸미기", true, col = 0xFF6B4AA8.toInt())
+            }
+        }
         header("출전 " + Game.party.size + "/3 · 이름을 누르면 자세히 보여요", null, null)
         val order = Data.heroes.sortedWith(compareBy({ if (Game.inParty(it.id)) Game.party.indexOf(it.id) else 99 }, { if (Game.owned.contains(it.id)) 0 else 1 }, { Game.recruitCost(it) }))
         for (h in order) {
@@ -510,6 +519,47 @@ class MainActivity : Activity() {
 
     private fun gearIcon(it: Item?) = if (it == null) null else crop("g/" + it.def.ic, 0, 0, 0)
 
+    /** 프로필 꾸미기: 초상화(가진 영웅은 무료, 없는 영웅은 결정 50) + 프레임(조건 달성) */
+    private fun profile() {
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(12f), dpi(8f), dpi(12f), dpi(4f)); background = tile(R.drawable.pix_wood) }
+        var dlg: AlertDialog? = null
+        fun again() { dlg?.dismiss(); Game.heroVer++; Game.save(); profile() }
+        fun label(t: String) = tv(14f, 0xFFFFD76A.toInt()).apply { text = t; setPadding(0, dpi(8f), 0, dpi(4f)); setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) }
+        val cur = Game.FRAMES[Game.pfFrame.coerceIn(0, Game.FRAMES.size - 1)]
+        val topRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        topRow.addView(iconView(Data.heroById[Game.pfId()]?.let { heroIcon(it) }, cur.col), LinearLayout.LayoutParams(dpi(64f), dpi(64f)))
+        topRow.addView(tv(15f, Color.WHITE).apply { maxLines = 3; ellipsize = null; text = (Data.heroById[Game.pfId()]?.nm ?: "") + " · " + cur.nm + " 프레임\n결정 " + Game.fmt(Game.crystals); setPadding(dpi(10f), 0, 0, 0) })
+        box.addView(topRow)
+        box.addView(label("초상화 · 없는 영웅은 결정 50"))
+        var line: LinearLayout? = null
+        Data.heroes.forEachIndexed { i, h ->
+            if (i % 5 == 0) { line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }; box.addView(line) }
+            val have = Game.owned.contains(h.id) || Game.pfOwned.contains(h.id)
+            val cell = FrameLayout(this)
+            val iv = iconView(heroIcon(h), if (Game.pfId() == h.id) 0xFFFFCF4A.toInt() else 0); iv.alpha = if (have) 1f else .45f
+            cell.addView(iv, FrameLayout.LayoutParams(-1, -1))
+            if (!have) cell.addView(tv(11f, 0xFFC9A2FF.toInt()).apply { text = "결정 50"; setShadowLayer(3f, 0f, 0f, Color.BLACK) }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
+            cell.setOnClickListener {
+                if (have) { Game.pfHero = h.id; again() }
+                else if (Game.crystals >= 50) { Game.crystals -= 50; Game.pfOwned.add(h.id); Game.pfHero = h.id; again() }
+                else Toast.makeText(this, "결정이 모자라요 (50)", Toast.LENGTH_SHORT).show()
+            }
+            line!!.addView(cell, LinearLayout.LayoutParams(0, dpi(54f), 1f).apply { setMargins(dpi(2f), dpi(2f), dpi(2f), dpi(2f)) })
+        }
+        box.addView(label("프레임 · 조건을 채우면 열려요"))
+        Game.FRAMES.forEachIndexed { i, f ->
+            if (i % 5 == 0) { line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }; box.addView(line) }
+            val ok = f.ok()
+            val cell = FrameLayout(this)
+            val iv = iconView(null, f.col); iv.alpha = if (ok) 1f else .4f
+            cell.addView(iv, FrameLayout.LayoutParams(-1, -1))
+            cell.addView(tv(11f, if (i == Game.pfFrame) 0xFFFFCF4A.toInt() else Color.WHITE).apply { text = (if (i == Game.pfFrame) "✔ " else if (ok) "" else "잠김 ") + f.nm; setShadowLayer(3f, 0f, 0f, Color.BLACK) }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+            cell.setOnClickListener { if (ok) { Game.pfFrame = i; again() } else Toast.makeText(this, f.nm + " 프레임: " + f.how, Toast.LENGTH_SHORT).show() }
+            line!!.addView(cell, LinearLayout.LayoutParams(0, dpi(54f), 1f).apply { setMargins(dpi(2f), dpi(2f), dpi(2f), dpi(2f)) })
+        }
+        (line as? LinearLayout)?.let { l -> while (l.childCount < 5) l.addView(View(this), LinearLayout.LayoutParams(0, dpi(54f), 1f)) }
+        dlg = AlertDialog.Builder(this).setView(ScrollView(this).apply { addView(box) }).setPositiveButton("닫기", null).show()
+    }
     private fun gradeOf(it: Item) = Data.grades[it.def.g]
 
     /** RPG 장비 창: 가운데 대장 영웅(정면, 도트 그대로), 양옆 장비 6칸, 위에 LV 판 */
@@ -673,6 +723,11 @@ class MainActivity : Activity() {
             t1.text = "가진 것"; t2.text = "결정 " + Game.fmt(Game.crystals) + " · 강화석 " + Game.fmt(Game.stones) + " · 축복 " + Game.bless + " · 보호 " + Game.protect
             b.visibility = View.INVISIBLE
         }
+        row(iconView(die("purple", 1 + Game.attDay % 6)), false, null, null, { Attend.show(this) }) { t1, t2, _, b ->
+            t1.text = "출석 보상 · " + (Game.attDay % 7 + 1) + "일째"
+            t2.text = if (Attend.canClaim()) "오늘 보상을 받을 수 있어요: 결정 " + Attend.REWARD[Game.attDay % 7] else "오늘은 받았어요. 내일 또 와요"
+            setBtn(b, if (Attend.canClaim()) "받기" else "보기", true, col = if (Attend.canClaim()) 0xFF6B4AA8.toInt() else 0xFF5A3A3A.toInt())
+        }
         header("주사위 보물 · 올릴수록 영구 +1%", null, null)
         for (i in Game.RELICS.indices) {
             val r = Game.RELICS[i]
@@ -778,6 +833,8 @@ class MainActivity : Activity() {
         super.onNewIntent(i); if (i == null) return
         i.getStringExtra("wx")?.let { World.forceWx = it }
         i.getStringExtra("burst")?.let { for (k in 0 until 6) ui.postDelayed({ (list.getChildAt(2) as? LinearLayout)?.let { r -> burst.pop(r.getChildAt(r.childCount - 1), k == 5) } }, 2500L + k * 350) }
+        i.getStringExtra("attend")?.let { ui.postDelayed({ Attend.show(this) }, 1500) }
+        i.getStringExtra("profile")?.let { ui.postDelayed({ profile() }, 1500) }
         i.getStringExtra("pick")?.let { pv -> ui.postDelayed({ World.debugPick(pv == "2") }, 1500) }
         i.getStringExtra("offline")?.toLongOrNull()?.let { m -> ui.postDelayed({ OfflineDice.show(this, Game.gps * m * 60 * .5 + 1234, m, i.getStringExtra("offroll") == "1") }, 1500) }
         i.getStringExtra("die")?.toLongOrNull()?.let { ui.postDelayed({ World.debugDie() }, it * 1000) }
@@ -790,6 +847,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (!::list.isInitialized) return
+        if (Attend.canClaim() && BuildConfig.DEBUG.not() || (Attend.canClaim() && intent?.getStringExtra("demo") == null && intent?.getStringExtra("tab") == null && intent?.getStringExtra("wp") == null)) Attend.show(this)
         val (g, away) = Game.offlineGold()
         if (g > 0) {
             Game.last = System.currentTimeMillis()
