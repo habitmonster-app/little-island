@@ -300,10 +300,12 @@ object Game {
         return Pair(gps * min(away.toDouble(), 8 * 3600.0) * .5 * (1 + Tree.f("y4")) * relicMul(5), away)
     }
 
+    /** 큰 수 단위: 만 억 조 경 해 자 양 구 간 정 재 극 … (4자리마다 바뀌어서 숫자는 늘 4자리 이하) */
+    private val UNITS = listOf("만", "억", "조", "경", "해", "자", "양", "구", "간", "정", "재", "극", "항하사", "아승기", "나유타", "불가사의", "무량대수").mapIndexed { i, n -> Math.pow(10.0, 4.0 * (i + 1)) to n }.reversed()
     fun fmt(v: Double): String {
         val n = floor(v)
         if (n < 1e4) return String.format("%,d", n.toLong())
-        val units = listOf(1e16 to "경", 1e12 to "조", 1e8 to "억", 1e4 to "만")
+        val units = UNITS
         for ((u, s) in units) if (n >= u) {
             val x = n / u
             return (if (x < 10) String.format("%.2f", x) else if (x < 100) String.format("%.1f", x) else String.format("%,d", x.toLong())) + s

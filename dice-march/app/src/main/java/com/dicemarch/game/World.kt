@@ -720,6 +720,20 @@ object World {
         val d = cell * sc; dR.set(cx - d / 2, fy - d, cx + d / 2, fy)
         c.drawBitmap(b, sR, dR, pix)
     }
+    /** 전투 진행 10칸 (5번째 정예, 10번째 보스). 돌려주는 값 = 전체 너비 */
+    private fun steps(c: Canvas, x0: Float, bottom: Float, k: Float): Float {
+        val b = Sprites["u/steps"]; var x = x0
+        fill.color = 0x99120E1A.toInt(); c.drawRect(x0 + 2 * k, bottom - 6.5f * k, x0 + 144 * k, bottom - 4.5f * k, fill)
+        for (i in 0 until 10) {
+            val ty = when (i) { 9 -> 2; 4 -> 1; else -> 0 }; val w = when (ty) { 2 -> 18; 1 -> 14; else -> 12 }
+            val st = if (i < Game.step) 1 else if (i == Game.step) 2 else 0
+            val f = ty * 3 + st; val xc = x + w * k / 2
+            val up = if (st == 2) (.5f + .5f * sin(tod * 6f)) * 1.2f * k else 0f
+            if (b != null) { sR.set(f * 20, 0, f * 20 + 20, 16); dR.set(xc - 10 * k, bottom - 16 * k - up, xc + 10 * k, bottom - up); c.drawBitmap(b, sR, dR, pix) }
+            x += (w + 2) * k
+        }
+        return x - x0
+    }
     private fun cellAt(c: Canvas, b: Bitmap?, cell: Int, f: Int, row: Int, x: Float, y: Float, size: Float, p: Paint) {
         if (b == null) return
         sR.set(f * cell, row * cell, (f + 1) * cell, (row + 1) * cell); dR.set(x - size / 2, y - size / 2, x + size / 2, y + size / 2)
@@ -1128,13 +1142,8 @@ object World {
         val lapW = Game.zone / ZONES.size
         outlined(c, (Game.zone + 1).toString() + "구역 " + z.nm + (if (lapW > 0) " " + (lapW + 1) + "회차" else "") + wxName() + " · 전투 " + (Game.step + 1) + "/10", 12f, gy, 10.5f, 0xFFFFF3DC.toInt(), Paint.Align.LEFT, 3f)
         // 작은 진행 칸 10개 (5번째 정예, 10번째 보스) + 그 옆에 작은 피버 표시
-        var px = 12f; val py = gy + 6
-        for (i in 0 until 10) {
-            val w = when (i) { 9 -> 13f; 4 -> 11f; else -> 8f }
-            fill.color = 0xAA000000.toInt(); c.drawRect(px - 1, py - 1, px + w + 1, py + 5, fill)
-            fill.color = when { i < Game.step -> 0xFFFFD76A.toInt(); i == Game.step -> if (i == 9) 0xFFFF5A4E.toInt() else Color.WHITE; i == 9 -> 0xFF7A2A26.toInt(); else -> 0xFF4A4658.toInt() }
-            c.drawRect(px, py, px + w, py + 4, fill); px += w + 3
-        }
+        val py = gy + 9
+        var px = 12f + steps(c, 12f, py + 5, .8f)
         val nowW = System.currentTimeMillis(); val fonW = Dice.feverUntil > nowW
         px += 8
         fill.color = 0xAA000000.toInt(); c.drawRect(px - 1, py - 1, px + 41, py + 5, fill)
@@ -1172,21 +1181,18 @@ object World {
         txt.typeface = Sprites.font; txt.textSize = 40f
         val tw = txt.measureText(g); val cx = vw / 2 + 19
         outlined(c, g, cx, t0 + 82, 40f, 0xFFFFCF4A.toInt(), Paint.Align.CENTER, 5f)
-        goldX = cx - tw / 2 - 22; goldY = t0 + 68
-        cellAt(c, Sprites["e/coin_spin"], 32, ((tod * 16).toInt()) % 8, 0, goldX, goldY, 30f, pix)
-        outlined(c, "초당 " + Game.fmt(gpsNow) + " 골드   결정 " + Game.fmt(Game.crystals), vw / 2, t0 + 104, 13f, 0xFFA8A3B8.toInt(), Paint.Align.CENTER, 3f)
-        cellAt(c, Sprites["e/xp_gem"], 32, 1, 2, vw / 2 + 44, t0 + 99, 14f, pix)
-        var x = vw / 2 - 130f; val py = t0 + 118
-        for (i in 0 until 10) {
-            val w = when (i) { 9 -> 30f; 4 -> 26f; else -> 20f }
-            fill.color = when {
-                i < Game.step -> 0xFFFFD76A.toInt()
-                i == Game.step -> if (i == 9) 0xFFFF5A4E.toInt() else Color.WHITE
-                i == 9 -> 0x55FF5A4E
-                else -> 0x30FFFFFF
-            }
-            dR.set(x, py, x + w, py + 7); c.drawRoundRect(dR, 4f, 4f, fill); x += w + 5
-        }
+        goldX = cx - tw / 2 - 24; goldY = t0 + 67
+        // 동전: 3초에 한 번 빙글 돌아요
+        val ct = tod % 3f
+        cellAt(c, Sprites["u/coin"], 40, if (ct < .5f) (ct * 16).toInt() % 8 else 0, 0, goldX, goldY, 36f, pix)
+        // 초당 골드 | 결정 (그림이 글씨를 가리지 않게 따로 놓아요)
+        val s1 = "초당 " + Game.fmt(gpsNow) + " 골드"; val s2 = Game.fmt(Game.crystals)
+        txt.typeface = Sprites.font; txt.textSize = 13f
+        val w1 = txt.measureText(s1); val w2 = txt.measureText(s2); val lx = vw / 2 - (w1 + 18 + 15 + w2) / 2
+        outlined(c, s1, lx, t0 + 104, 13f, 0xFFD8D2EC.toInt(), Paint.Align.LEFT, 3f)
+        Sprites["u/gem"]?.let { b -> dR.set(lx + w1 + 18, t0 + 91, lx + w1 + 18 + 12.7f, t0 + 106); c.drawBitmap(b, null, dR, pix) }
+        outlined(c, s2, lx + w1 + 18 + 15, t0 + 104, 13f, 0xFFD9B8FF.toInt(), Paint.Align.LEFT, 3f)
+        steps(c, vw / 2 - 131.4f, t0 + 137, 1.8f)
         // 장비 획득 알림
         var ty = (if (wallpaper) fieldH * .8f else fieldH - 44f) - (toasts.size - 1) * 34f
         for (t in toasts) {
