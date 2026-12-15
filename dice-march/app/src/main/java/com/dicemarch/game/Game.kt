@@ -103,6 +103,7 @@ object Game {
             val o = JSONObject(s)
             gold = o.optDouble("gold", 0.0); crystals = o.optDouble("cry", 0.0)
             o.optJSONArray("lv")?.let { l -> for (i in 0 until min(4, l.length())) lv[i] = l.optInt(i) }
+            o.optJSONArray("rel")?.let { l -> for (i in 0 until min(relic.size, l.length())) relic[i] = l.optInt(i) }
             o.optJSONArray("own")?.let { a -> for (i in 0 until a.length()) if (Data.heroById.containsKey(a.getString(i))) owned.add(a.getString(i)) }
             o.optJSONArray("party")?.let { a -> for (i in 0 until a.length()) if (owned.contains(a.getString(i))) party.add(a.getString(i)) }
             o.optJSONObject("promo")?.let { p -> for (k in p.keys()) promo[k] = p.getInt(k) }
@@ -126,7 +127,7 @@ object Game {
     fun save() {
         last = System.currentTimeMillis()
         val o = JSONObject()
-        o.put("gold", gold); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList()))
+        o.put("gold", gold); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("rel", JSONArray(relic.toList()))
         o.put("own", JSONArray(owned.toList())); o.put("party", JSONArray(party))
         o.put("promo", JSONObject(promo as Map<*, *>)); o.put("stars", JSONObject(stars as Map<*, *>)); o.put("cnt", JSONObject(cnt as Map<*, *>))
         o.put("tf", JSONArray(tf.toList())); o.put("tails", tails); o.put("hk", hoyaKills)
@@ -147,13 +148,22 @@ object Game {
     fun pr(id: String) = promo[id] ?: 0
     fun st(id: String) = stars[id] ?: 0
 
+    // ---------- 주사위 보물 (거지키우기처럼: 올릴 때마다 +1%, 10레벨마다 +5% 보너스) ----------
+    data class Relic(val nm: String, val col: String, val stat: String)
+    val RELICS = listOf(Relic("황금 주사위", "gold", "골드"), Relic("붉은 주사위", "red", "공격력"), Relic("파란 주사위", "blue", "체력"),
+        Relic("초록 주사위", "green", "경험치"), Relic("보라 주사위", "purple", "결정 획득"), Relic("노란 주사위", "yellow", "쉬는 동안 골드"))
+    val relic = IntArray(6)
+    fun relicPct(i: Int) = relic[i] * 1.0 + (relic[i] / 10) * 5.0
+    fun relicMul(i: Int) = 1 + relicPct(i) / 100
+    fun relicCost(i: Int, l: Int = relic[i]) = floor((800.0 + i * 150) * 1.13.pow(l) * (1 + l * .5))
+
     // ---------- 공식 ----------
-    fun dmg() = (8 + lv[0] * 4) * 1.07.pow(lv[0]) * (1 + (hl - 1) * .05) * (if (atkBuff > System.currentTimeMillis()) 2.0 else 1.0) * (1 + Tree.f("r1")) * Dice.buffDmg()
+    fun dmg() = relicMul(1) * (8 + lv[0] * 4) * 1.07.pow(lv[0]) * (1 + (hl - 1) * .05) * (if (atkBuff > System.currentTimeMillis()) 2.0 else 1.0) * (1 + Tree.f("r1")) * Dice.buffDmg()
     fun teamHpMul() = party.map { Data.heroById[it]!!.hp / 100 + min(pr(it), 4) * .05 }.average().let { if (it.isNaN()) 1.0 else it }
-    fun maxHp() = (120 + lv[1] * 25) * 1.07.pow(lv[1]) * (1 + (hl - 1) * .05) * teamHpMul() * (1 + gear("hp") / 100) * Dice.hpMul() * (1 + Tree.f("b1")) * Dice.buffHp()
+    fun maxHp() = relicMul(2) * (120 + lv[1] * 25) * 1.07.pow(lv[1]) * (1 + (hl - 1) * .05) * teamHpMul() * (1 + gear("hp") / 100) * Dice.hpMul() * (1 + Tree.f("b1")) * Dice.buffHp()
     fun baseIntv() = .9 / (1 + lv[2] * .07)
-    fun gmul() = (1 + lv[3] * .15) * 1.04.pow(lv[3]) * (1 + (party.sumOf { Data.heroById[it]!!.mg } + gear("mag")) / 200) * (if (goldBuff > System.currentTimeMillis()) 2.0 else 1.0) * Dice.goldMul() * (1 + Tree.f("g2")) * Dice.buffGold()
-    fun xpMul() = (1 + (party.sumOf { Data.heroById[it]!!.xp } + gear("xp")) / 100) * Dice.goldMul()
+    fun gmul() = relicMul(0) * (1 + lv[3] * .15) * 1.04.pow(lv[3]) * (1 + (party.sumOf { Data.heroById[it]!!.mg } + gear("mag")) / 200) * (if (goldBuff > System.currentTimeMillis()) 2.0 else 1.0) * Dice.goldMul() * (1 + Tree.f("g2")) * Dice.buffGold()
+    fun xpMul() = relicMul(3) * (1 + (party.sumOf { Data.heroById[it]!!.xp } + gear("xp")) / 100) * Dice.goldMul()
     fun walkMul() = 1 + (party.map { Data.heroById[it]!!.sp }.average().let { if (it.isNaN()) 0.0 else it } + gear("spd")) / 100 * (1 + Tree.f("y2"))
     fun xpNeed() = floor(10 * 1.18.pow(hl - 1))
 
@@ -200,7 +210,7 @@ object Game {
     fun offlineGold(): Pair<Double, Long> {
         val away = (System.currentTimeMillis() - last) / 1000
         if (away < 60 || gps <= 0) return Pair(0.0, away)
-        return Pair(gps * min(away.toDouble(), 8 * 3600.0) * .5 * (1 + Tree.f("y4")), away)
+        return Pair(gps * min(away.toDouble(), 8 * 3600.0) * .5 * (1 + Tree.f("y4")) * relicMul(5), away)
     }
 
     fun fmt(v: Double): String {
@@ -298,18 +308,12 @@ object Game {
     }
     fun refreshDeals() {
         deals.clear()
-        val gi = listOf(3, 3, 4, 4, 5)
-        for (k in 0 until 3) {
-            val g = gi[Random.nextInt(gi.size)]; val defs = Data.items.filter { it.g == g }
-            val it = Item.roll(defs[Random.nextInt(defs.size)], zone + 2)
-            deals.add(Deal("gear", it, it.sellPrice() * 14, 0, 1))
-        }
         deals.add(Deal("stones", null, boxCost() * 2.5, 0, 25 + zone * 3))
-        deals.add(Deal(if (Random.nextBoolean()) "bless" else "protect", null, boxCost() * 4, 0, 2))
+        deals.add(Deal("bless", null, boxCost() * 4, 0, 2)); deals.add(Deal("protect", null, boxCost() * 5, 0, 2))
         dealsUntil = System.currentTimeMillis() + 4 * 3600_000L
         shopVer++; save()
     }
-    fun ensureDeals() { if (deals.isEmpty() || System.currentTimeMillis() > dealsUntil) refreshDeals() }
+    fun ensureDeals() { if (deals.isEmpty() || deals.any { it.kind == "gear" } || System.currentTimeMillis() > dealsUntil) refreshDeals() }
     fun rollDrop(boost: Int = 0): Item {
         val wts = Data.grades.mapIndexed { i, g -> g.w * (1 + (zone + boost) * .12).pow(i) }
         var r = Random.nextDouble() * wts.sum(); var gi = 0

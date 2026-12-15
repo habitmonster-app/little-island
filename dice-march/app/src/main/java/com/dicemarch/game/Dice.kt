@@ -151,7 +151,7 @@ object Dice {
             m[k] = (m[k] ?: 0) + gains[i]
             if (k == "star") while ((m["star"] ?: 0) >= AWAKE_NEED) { m["star"] = (m["star"] ?: 0) - AWAKE_NEED; aw[id] = awOf(id) + 1; awoke.add(id) }
         }
-        Game.crystals += cry; Game.gold += gold; rolls++; ver++; Game.heroVer++; Tree.ver++
+        Game.crystals += cry * Game.relicMul(4); Game.gold += gold; rolls++; ver++; Game.heroVer++; Tree.ver++
         Game.save()
         return Result(ids, eyes, gains, combo, col, cry, awoke, kind, held, match, mul, if (kind >= 2) buffName() else "", gold, isFever, streak, essTxt)
     }

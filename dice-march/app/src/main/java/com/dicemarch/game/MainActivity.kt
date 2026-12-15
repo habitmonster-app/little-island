@@ -548,12 +548,28 @@ class MainActivity : Activity() {
             t1.text = "가진 것"; t2.text = "결정 " + Game.fmt(Game.crystals) + " · 강화석 " + Game.fmt(Game.stones) + " · 축복 " + Game.bless + " · 보호 " + Game.protect
             b.visibility = View.INVISIBLE
         }
+        header("주사위 보물 · 올릴수록 영구 +1%", null, null)
+        for (i in Game.RELICS.indices) {
+            val r = Game.RELICS[i]
+            fun dieIc() = die(r.col, 1 + min(5, Game.relic[i] / 10))
+            val ic = iconView(dieIc())
+            row(ic, false, null, null, {
+                val c = Game.relicCost(i)
+                if (Game.gold >= c) { Game.gold -= c; World.goldShown = Game.gold; Game.relic[i]++
+                    if (Game.relic[i] % 10 == 0) World.banner(r.nm + " Lv" + Game.relic[i] + "! 보너스 +5%", 0xFFFFD76A.toInt())
+                    Game.save() }
+            }) { t1, t2, _, b ->
+                t1.text = r.nm + " Lv" + Game.relic[i]
+                t2.text = r.stat + " +" + Game.relicPct(i).toInt() + "% · 다음 10레벨 +5% 보너스"
+                ic.setImageDrawable(dieIc())
+                setBtn(b, Game.fmt(Game.relicCost(i)), Game.gold >= Game.relicCost(i))
+            }
+        }
+        header("상점", null, null)
         data class S(val icon: BitmapDrawable?, val nm: String, val sub: String, val price: () -> Double, val cur: Int, val buy: () -> Unit)
         val shop = listOf(
             S(ico("coins2"), "광고 보고 골드 2배", "광고 1편 = 10분 동안 골드 2배", { 0.0 }, 2) { val n = System.currentTimeMillis(); Game.goldBuff = maxOf(Game.goldBuff, n) + 600_000L; World.banner("골드 2배!", 0xFFFFCF4A.toInt()) },
-            S(ico("box"), "장비 상자", "지역보다 조금 좋은 장비 1개", { Game.boxCost() }, 0) { openBox(1, false) },
-            S(ico("box10"), "장비 상자 10개", "B 등급 이상 1개 꼭 들어 있어요", { Game.boxCost() * 9 }, 0) { openBox(10, false) },
-            S(ico("box_plus"), "고급 장비 상자", "B 등급 이상만 나와요", { 120.0 }, 1) { openBox(1, true) },
+            S(ico("box_plus"), "고급 장비 상자", "B 등급 이상만 나와요", { 300.0 }, 1) { openBox(1, true) },
             S(ico("stones"), "강화석 20개", "장비 강화에 써요", { Game.boxCost() * 1.5 }, 0) { Game.stones += 20; World.toast(null, "강화석 +20", 0xFF8FC4FF.toInt()) },
             S(ico("bless"), "축복 주문서", "강화 성공 확률 +20%", { 30.0 }, 1) { Game.bless++; World.toast(null, "축복 주문서 +1", 0xFFFFD76A.toInt()) },
             S(ico("protect"), "보호 주문서", "강화가 실패해도 단계가 안 떨어져요", { 50.0 }, 1) { Game.protect++; World.toast(null, "보호 주문서 +1", 0xFF8FC4FF.toInt()) },

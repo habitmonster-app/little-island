@@ -658,7 +658,7 @@ object World {
             if (c.t < .45f) { c.vy += 620 * dt; c.x += c.vx * dt; c.y += c.vy * dt; continue }
             val tx = if (c.kind == 1) hx * Z else goldX; val ty = if (c.kind == 1) (ln - 30) * Z else goldY + (if (c.kind == 2) 34 else 0)
             val dx = tx - c.x; val dy = ty - c.y; val d = hypot(dx, dy); val sp = (300 + (c.t - .45f) * 1800) * dt
-            if (d < sp + 6) { when (c.kind) { 0 -> gainGold(c.v); 1 -> gainXp(c.v); else -> Game.crystals += c.v }; ci2.remove(); continue }
+            if (d < sp + 6) { when (c.kind) { 0 -> gainGold(c.v); 1 -> gainXp(c.v); else -> Game.crystals += c.v * Game.relicMul(4) }; ci2.remove(); continue }
             c.x += dx / d * sp; c.y += dy / d * sp
         }
         for (m in motes) { m[0] -= (if (walking) .06f else .01f) * dt * m[2]; m[1] -= .015f * dt * m[2]; if (m[0] < 0) m[0] += 1f; if (m[1] < 0) m[1] += 1f }
