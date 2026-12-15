@@ -547,13 +547,14 @@ object World {
                 // 원본 기본 공격 모습: 탄이 없는 무기(결계·베기·번개 등)나 대장은 영웅 자리에서 한 번 재생
                 if ((!hasProj || i == 0) && sfx.none { it.follow == i && it.key.endsWith("_atk") }) playSk(id, "atk", slotX(i), slotY(i) - 36, 0f, i)
             }
-            // 변신 기술
-            if (Game.tf.contains(id) && tg != null && tg.wx - cam < ww * .95f && a.skT <= 0) {
-                a.skT = if (castEvery > 0) castEvery + i * .8f else h.scd.toFloat()
-                val p = Game.heroHit(h) * h.sx * (1 + .1 * Game.st(id)) * Dice.skMul(id) * (1 + Tree.f("p1")) * Dice.buffSk()
-                num(slotX(i), slotY(i) - 120 - i * 40, h.tf, 0xFFFFD76A.toInt(), false)
+            // 고유 기술: 처음부터 모든 영웅이 써요 (번개·별똥별…). 변신하면 더 자주, 훨씬 세게
+            val isTf = Game.tf.contains(id)
+            if (tg != null && tg.wx - cam < ww * .95f && a.skT <= 0) {
+                a.skT = if (castEvery > 0) castEvery + i * .8f else h.scd.toFloat() * (if (isTf) 1f else 1.5f)
+                val p = Game.heroHit(h) * h.sx * (if (isTf) 1.0 else .4) * (1 + .1 * Game.st(id)) * Dice.skMul(id) * (1 + Tree.f("p1")) * Dice.buffSk()
+                if (isTf) num(slotX(i), slotY(i) - 120 - i * 40, h.tf, 0xFFFFD76A.toInt(), false)
                 // 원본 기술은 영웅 둘레의 시전 오라로(반투명·작게), 본 연출은 옆모습용 Cast 로
-                if (playSk(id, "sk", slotX(i), slotY(i) - 36, 0f, i, .8f)) sfx.last().al = 120
+                if (isTf && playSk(id, "sk", slotX(i), slotY(i) - 36, 0f, i, .8f)) sfx.last().al = 120
                 val tgs = mons.filter { !it.dead && it.wx - cam < ww }.sortedBy { it.wx }.take(6)
                 val one = if (Cast.DEF.containsKey(id)) { Cast.start(id, slotX(i), slotY(i) - 36, tgs.map { it.wx - cam }, ln); Cast.list.last() } else null
                 for ((j, m) in tgs.withIndex()) {
