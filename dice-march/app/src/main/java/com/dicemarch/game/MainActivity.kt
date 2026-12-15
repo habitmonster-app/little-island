@@ -261,7 +261,8 @@ class MainActivity : Activity() {
         val tx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(9f), 0, dpi(6f), 0) }
         val t1 = tv(15f, 0xFFFFF3DC.toInt()); val t2 = tv(12.5f, 0xFFD6BE98.toInt())
         t1.setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt())
-        t2.maxLines = 2; t2.setLineSpacing(0f, .95f)
+        // 글씨는 절대 안 잘리게: 길면 줄을 바꿔서 끝까지 보여 줘요
+        t1.maxLines = 3; t1.ellipsize = null; t2.maxLines = 6; t2.ellipsize = null; t2.setLineSpacing(0f, .95f); t1.setLineSpacing(0f, .95f)
         tx.addView(t1); tx.addView(t2)
         if (onText != null) tx.setOnClickListener { onText() }
         r.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
@@ -278,7 +279,7 @@ class MainActivity : Activity() {
     private fun header(t: String, btnLabel: String?, on: (() -> Unit)?) {
         val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(2f), dpi(10f), dpi(2f), dpi(4f)) }
         r.addView(View(this).apply { background = round(0xFFFFC94A.toInt(), 2f) }, LinearLayout.LayoutParams(dpi(4f), dpi(16f)).apply { rightMargin = dpi(7f) })
-        val t1 = tv(14f, 0xFFFFD76A.toInt()); t1.text = t; t1.setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt())
+        val t1 = tv(14f, 0xFFFFD76A.toInt()); t1.maxLines = 2; t1.ellipsize = null; t1.text = t; t1.setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt())
         r.addView(t1, LinearLayout.LayoutParams(0, -2, 1f))
         if (btnLabel != null) { val b = btn(btnLabel, 0xFF6B2B2B.toInt(), Color.WHITE, 13f); b.setOnClickListener { on?.invoke(); refresh() }; r.addView(b, LinearLayout.LayoutParams(-2, dpi(34f))) }
         list.addView(r)
