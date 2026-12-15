@@ -138,7 +138,7 @@ class MainActivity : Activity() {
         intent?.getStringExtra("attend")?.let { ui.postDelayed({ Attend.show(this) }, 1500) }
         intent?.getStringExtra("profile")?.let { ui.postDelayed({ profile() }, 1500) }
         intent?.getStringExtra("settings")?.let { ui.postDelayed({ settings() }, 1500) }
-        intent?.getStringExtra("dlg")?.let { k -> ui.postDelayed({ when (k) { "stat" -> statDetail(); "box" -> openBox(10, false); "face" -> faceMenu(Game.party[0], 0); "skin" -> skins(); else -> Data.heroById[Game.party[0]]?.let { detail(it) } } }, 1500) }
+        intent?.getStringExtra("dlg")?.let { k -> ui.postDelayed({ when (k) { "stat" -> statDetail(); "box" -> openBox(10, false); "face" -> faceMenu(Game.party[0], 0); "skin" -> skins(); "help" -> help("dice"); else -> Data.heroById[Game.party[0]]?.let { detail(it) } } }, 1500) }
         intent?.getStringExtra("pick")?.let { pv -> ui.postDelayed({ World.debugPick(pv == "2") }, 1500) }
         intent?.getStringExtra("offline")?.toLongOrNull()?.let { m -> ui.postDelayed({ OfflineDice.show(this, Game.gps * m * 60 * .5 + 1234, m, intent.getStringExtra("offroll") == "1") }, 1500) }
         intent?.getStringExtra("cast")?.toFloatOrNull()?.let { World.castEvery = it }
@@ -351,6 +351,48 @@ class MainActivity : Activity() {
         refresh()
     }
 
+    /** 제목 + x1/x10/최대 + 전체 강화 (훈련과 보물을 싼 것부터 한 번에) */
+    private fun mulBar(title: String) {
+        val seg = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(4f), dpi(8f), 0, dpi(1f)) }
+        seg.addView(View(this).apply { background = round(0xFFFFC94A.toInt(), 2f) }, LinearLayout.LayoutParams(dpi(4f), dpi(16f)).apply { rightMargin = dpi(7f) })
+        seg.addView(tv(14f, 0xFFFFD76A.toInt()).apply { text = title }, LinearLayout.LayoutParams(0, -2, 1f))
+        mulBtns.clear()
+        for ((label, m) in listOf("x1" to 1, "x10" to 10, "최대" to 0)) {
+            val bt = btn(label, 0xFF25253A.toInt(), Color.WHITE, 13f)
+            bt.setOnClickListener { mul = m; paintMul(); refresh() }
+            mulBtns.add(bt); bt.tag = m
+            seg.addView(bt, LinearLayout.LayoutParams(dpi(46f), dpi(32f)).apply { leftMargin = dpi(4f) })
+        }
+        val all = btn("전체 강화", 0, Color.WHITE, 13f); all.background = pill(0xFFC0392B.toInt())
+        all.setOnClickListener {
+            val n = Game.buyAll()
+            if (n > 0) { World.goldShown = Game.gold; World.heroHp = Game.maxHp(); World.banner("전체 강화! +" + n + "번", 0xFFFFD76A.toInt()); burst.pop(all, true) } else toast("골드가 모자라요")
+            refresh()
+        }
+        seg.addView(all, LinearLayout.LayoutParams(dpi(78f), dpi(32f)).apply { leftMargin = dpi(6f) })
+        list.addView(seg); paintMul()
+    }
+    /** 쉬운 안내 창 */
+    private fun help(k: String) {
+        val (title, parts) = when (k) {
+            "dice" -> "주사위 안내" to listOf(
+                "영웅마다 자기 주사위가 1개씩 있어요.\n보스를 잡으면 출전한 영웅 3명이 주사위를 함께 굴려요.",
+                "나온 면이 +1 올라가고, 그 면의 효과만큼 그 영웅만 강해져요.\n예) 불꽃 면 = 그 영웅 피해 증가",
+                "같은 색이 2개 나오면 +2, 3개 나오면 모두 +3 이에요.\n★황금 면은 어느 색으로도 쳐 줘요.",
+                "면을 누르면: 결정을 써서 다음 굴림에 그 면이 꼭 나오게 하거나, 다른 면으로 바꿀 수 있어요.\n안 눌러도 게임은 알아서 진행돼요.")
+            "tree" -> "스킬 안내" to listOf(
+                "스킬은 파티 전체(모든 영웅)에 적용돼요. 누구 한 명의 스킬이 아니에요.",
+                "정수 = 스킬을 올리는 재료예요.\n주사위를 굴려서 나온 색, 정예·보스를 잡은 지역 색의 정수가 모여요.",
+                "위의 색 칸을 눌러 갈래를 고르고, 정수가 모이면 '배우기'를 누르면 돼요.\n한 칸이 Lv3이 되면 다음 칸이 열려요.")
+            else -> "재화 안내" to listOf(
+                "골드: 몬스터를 잡으면 나와요. 훈련과 주사위 보물을 올려요.",
+                "결정 (보라색): 보스, 출석, 목표 보상으로 받아요. 장비 뽑기, 스킨, 주문서, 영웅 승급에 써요.",
+                "정수: 스킬 탭에서만 쓰는 재료예요. 주사위 색대로 6가지가 따로 모여요.",
+                "강화석: 장비 탭에서 장비를 강화할 때 써요. 필요 없는 장비를 분해하면 나와요.")
+        }
+        pixDialog(title) { b, _ -> parts.forEachIndexed { i, s -> b.gap(dCard(dText(s, 14.5f)), if (i == 0) 0f else 5f) } }
+    }
+
     private fun buildUp() {
         // 목표 보상
         row(iconView(die("gold", 0)), false, null, null, { if (Tree.claim()) World.banner("목표 달성! 보상 받기", 0xFFFFD76A.toInt()) }) { t1, t2, _, b ->
@@ -362,17 +404,7 @@ class MainActivity : Activity() {
             lastGoal?.let { gv -> val want = if (done) 1 else 0; if (gv.tag != want) { gv.tag = want; gv.background = nine(if (done) R.drawable.pix_card_gold else R.drawable.pix_card); gv.setPadding(dpi(8f), dpi(7f), dpi(8f), dpi(7f)) } }
         }
         lastGoal = lastCard
-        val seg = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(4f), dpi(8f), 0, dpi(1f)) }
-        seg.addView(View(this).apply { background = round(0xFFFFC94A.toInt(), 2f) }, LinearLayout.LayoutParams(dpi(4f), dpi(16f)).apply { rightMargin = dpi(7f) })
-        seg.addView(tv(14f, 0xFFFFD76A.toInt()).apply { text = "훈련" }, LinearLayout.LayoutParams(0, -2, 1f))
-        mulBtns.clear()
-        for ((label, m) in listOf("x1" to 1, "x10" to 10, "최대" to 0)) {
-            val bt = btn(label, 0xFF25253A.toInt(), Color.WHITE, 13f)
-            bt.setOnClickListener { mul = m; paintMul(); refresh() }
-            mulBtns.add(bt); bt.tag = m
-            seg.addView(bt, LinearLayout.LayoutParams(dpi(50f), dpi(32f)).apply { leftMargin = dpi(4f) })
-        }
-        list.addView(seg); paintMul()
+        mulBar("훈련")
         // 훈련 = 주사위 색: 공격 불꽃, 체력 서리, 속도 번개, 골드 경험치
         val dice = listOf(die("red", 1), die("blue", 2), die("yellow", 3), die("xp", 0))
         for (i in 0..3) {
@@ -421,7 +453,7 @@ class MainActivity : Activity() {
             }
             val sic = iconView(Sprites["h/" + Game.pfId() + "_s_pt"]?.let { BitmapDrawable(resources, it).apply { paint.isFilterBitmap = false } }, 0xFFC9A2FF.toInt())
             row(sic, false, null, null, { skins() }) { t1, t2, _, b ->
-                t1.text = "스킨 옷장 · " + Game.skinOwned.size + "/" + Game.SKINS.size + "벌"; t2.text = "결정으로 사요. 1벌마다 공격력·골드 영구 +1%"
+                t1.text = "스킨 옷장 · " + Game.skinOwned.size + "/" + Game.SKINS.size + "벌"; t2.text = "결정으로 사요. 가진 만큼 공격력·골드 영구 증가 (지금 +" + Game.skinPct() + "%)"
                 setBtn(b, "열기", true, col = 0xFF6B4AA8.toInt())
             }
         }
@@ -487,7 +519,7 @@ class MainActivity : Activity() {
     private fun dieIcon(c: String, eye: Int) = Sprites[if (c == "gold" || c == "xp") "d/$c" else "d/${c}_$eye"]?.let { BitmapDrawable(resources, it) }
     private fun flatIcon(c: String) = Sprites["d/flat_" + c]?.let { BitmapDrawable(resources, it) }
     private fun buildTree() {
-        header("정수 스킬 트리 · 주사위에서 나온 색으로 정수가 모여요", null, null)
+        header("스킬 · 파티 전체(모든 영웅)에 적용돼요", "도움말") { help("tree") }
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         for ((i, b) in Tree.BR.withIndex()) {
             val on = i == treeBr
@@ -522,10 +554,10 @@ class MainActivity : Activity() {
     // ---------- 진화 주사위 ----------
     private var builtDice = -1
     private fun buildDice() {
-        header("진화 주사위 · 보스를 잡을 때마다 파티가 함께 굴려요", null, null)
-        val info = tv(12f, 0xFFD6BE98.toInt()); info.maxLines = 6; info.ellipsize = null
-        info.text = "나온 면이 +1 진화해요 (끝이 없어요)\n족보: 같은 색 3개 트리플 모두 +3 · 같은 색 2개 페어 +2 · ★황금은 어느 색으로도 쳐 줘요\n★황금 " + Dice.AWAKE_NEED + "개면 각성! 면을 누르면 고정하거나 바꿀 수 있어요"
-        list.addView(info, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dpi(4f) })
+        header("주사위 · 영웅마다 자기 주사위가 있어요", "도움말") { help("dice") }
+        val info = tv(13f, 0xFFF1DFC0.toInt()); info.maxLines = 4; info.ellipsize = null; info.setLineSpacing(dp(3f), 1f)
+        info.text = "보스를 잡으면 자동으로 굴려요. 나온 면이 +1 올라서 그 영웅만 강해져요."
+        list.addView(dCard(info), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dpi(4f) })
         val ids = Game.party + Game.owned.filter { !Game.inParty(it) }
         for (id in ids) {
             val h = Data.heroById[id] ?: continue
@@ -564,7 +596,7 @@ class MainActivity : Activity() {
         })
         if (idx != 5) opts.add(("다른 면으로 바꾸기 · 결정 " + Game.fmt(Dice.changeCost(id))) to { changeMenu(id, idx) })
         pixDialog(h.nm + " · " + (idx + 1) + "번 면") { b, d ->
-            b.addView(dCard(dText(f.el + " · " + f.nm + " +" + Dice.lvOf(id, f.k) + "\n" + f.desc + (if (idx == 5) "\n(★황금면은 바꿀 수 없어요)" else ""))))
+            b.addView(dCard(dText(h.nm + " 전용 면 · " + h.nm + "만 강해져요\n" + f.el + " · " + f.nm + " +" + Dice.lvOf(id, f.k) + "\n" + f.desc + (if (idx == 5) "\n(★황금면은 바꿀 수 없어요)" else ""))))
             for (o in opts) b.gap(dOpt(o.first, 0xFF6B4AA8.toInt()) { d.dismiss(); o.second(); buildList() })
         }
     }
@@ -643,6 +675,7 @@ class MainActivity : Activity() {
         private val tp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { typeface = Sprites.font; textAlign = android.graphics.Paint.Align.CENTER }
         private val bg = nine(R.drawable.pix_card_gold); private val slot = nine(R.drawable.pix_slot)
         private val src = android.graphics.Rect(); private val dst = android.graphics.RectF()
+        private val ap = android.graphics.Paint().apply { isFilterBitmap = false }
         override fun onMeasure(w: Int, h: Int) { setMeasuredDimension(View.MeasureSpec.getSize(w), dpi(142f)) }
         override fun onDraw(c: Canvas) {
             val w = width.toFloat(); val h = height.toFloat()
@@ -660,9 +693,11 @@ class MainActivity : Activity() {
                 if (bm != null) {
                     val cell = bm.height / 4; val n = maxOf(1, bm.width / cell)
                     val f = ((t * (if (a == "walk") 16f else 22f)).toInt()) % n
-                    src.set(f * cell, 2 * cell, f * cell + cell, 3 * cell)
-                    val sz = box - dp(8f); dst.set(cx - sz / 2, top + dp(4f), cx + sz / 2, top + dp(4f) + sz)
-                    c.drawBitmap(bm, src, dst, px)
+                    val u = (box - dp(6f)) / 80f; val cy = top + box / 2
+                    fun put(b2: Bitmap, fr: Int, row: Int, cl: Int, p2: android.graphics.Paint) { src.set(fr * cl, row * cl, fr * cl + cl, row * cl + cl); dst.set(cx - cl * u / 2, cy - cl * u / 2, cx + cl * u / 2, cy + cl * u / 2); c.drawBitmap(b2, src, dst, p2) }
+                    Sprites[base + "_sa_" + a]?.let { au -> ap.alpha = ((.725f + .175f * kotlin.math.sin(t * 6.28f)) * 255).toInt(); val ac = au.height / 4; put(au, f % maxOf(1, au.width / ac), 2, ac, ap) }
+                    put(bm, f, 2, cell, px)
+                    Sprites["h/" + id + "_sp"]?.let { sp -> put(sp, ((t / .07f).toInt()) % 16, 0, 64, px) }
                 }
                 tp.textSize = dp(11.5f); tp.color = 0xFFF1DFC0.toInt()
                 c.drawText(names[k], cx, top + box + dp(15f), tp)
@@ -677,11 +712,12 @@ class MainActivity : Activity() {
         val prev = SkinPrev(this); prev.hid = skinSel ?: Game.skinOn.firstOrNull() ?: Game.party.firstOrNull() ?: "bolt"
         dlg = pixDialog("스킨 옷장", top = prev) { box, _ ->
             val nx = Game.SKIN_TIERS.getOrNull(Game.skinRw)
-            box.addView(dCard(dText("스킨 1벌마다 공격력·골드 +1% (영구)\n모은 스킨 " + Game.skinOwned.size + "/" + Game.SKINS.size + "벌 · 지금 +" + Game.skinOwned.size + "% · 결정 " + Game.fmt(Game.crystals) +
+            box.addView(dCard(dText("가진 스킨만큼 공격력·골드 영구 증가 (보통 +1% · 화려 +2% · 전설 +3%)\n모은 스킨 " + Game.skinOwned.size + "/" + Game.SKINS.size + "벌 · 지금 +" + Game.skinPct() + "% · 결정 " + Game.fmt(Game.crystals) +
                 (if (nx != null) "\n다음 수집 보상: " + nx.first + "벌 → 결정 " + nx.second.toInt() + " + 전용 테두리" else "\n수집 보상을 모두 받았어요!"), 14f), true))
             var line: LinearLayout? = null
             var i = 0
-            for ((id, nm) in Game.SKINS) { val h = Data.heroById[id] ?: continue
+            for ((id, nm) in Game.SKINS.entries.sortedByDescending { Game.skinTier(it.key) }.map { it.key to it.value }) { val h = Data.heroById[id] ?: continue
+                val tier = Game.skinTier(id); val cost = Game.skinCost(id)
                 if (i % 3 == 0) { line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }; box.gap(line!!, 4f) }
                 i++
                 val own = Game.skinOwned.contains(id); val on = Game.skinOn.contains(id); val hero = Game.owned.contains(id)
@@ -691,17 +727,17 @@ class MainActivity : Activity() {
                 cell.addView(pt, LinearLayout.LayoutParams(dpi(64f), dpi(64f)))
                 cell.setOnClickListener { skinSel = id; prev.hid = id; prev.invalidate() }
                 cell.addView(tv(12.5f, if (own) 0xFFFFE08A.toInt() else Color.WHITE).apply { maxLines = 2; ellipsize = null; gravity = Gravity.CENTER; text = nm; setPadding(0, dpi(4f), 0, 0); minLines = 2 })
-                cell.addView(tv(11f, 0xFFD6BE98.toInt()).apply { gravity = Gravity.CENTER; text = h.nm })
-                val bt = btn(if (on) "벗기" else if (own) "입기" else if (hero) "결정 " + Game.SKIN_COST.toInt() else "영웅 없음", 0, Color.WHITE, 12.5f)
-                bt.background = pill(if (on) 0xFF7A4E2B.toInt() else if (own) 0xFF3E9A4A.toInt() else if (hero && Game.crystals >= Game.SKIN_COST) 0xFF6B4AA8.toInt() else 0xFF5A5560.toInt())
+                cell.addView(tv(11f, intArrayOf(0xFFD6BE98.toInt(), 0xFFD9B8FF.toInt(), 0xFFFFD76A.toInt())[tier]).apply { gravity = Gravity.CENTER; text = h.nm + " · " + Game.SKIN_TIER_NM[tier] + " +" + (tier + 1) + "%" })
+                val bt = btn(if (on) "벗기" else if (own) "입기" else if (hero) "결정 " + Game.fmt(cost) else "영웅 없음", 0, Color.WHITE, 12.5f)
+                bt.background = pill(if (on) 0xFF7A4E2B.toInt() else if (own) 0xFF3E9A4A.toInt() else if (hero && Game.crystals >= cost) 0xFF6B4AA8.toInt() else 0xFF5A5560.toInt())
                 bt.setOnClickListener {
                     if (on) { skinSel = id; Game.skinOn.remove(id); again() }
                     else if (own) { skinSel = id; Game.skinOn.add(id); again() }
                     else if (!hero) toast(h.nm + " 영웅을 먼저 영입해 주세요")
-                    else if (Game.crystals >= Game.SKIN_COST) { Game.crystals -= Game.SKIN_COST; Game.skinOwned.add(id); Game.skinOn.add(id); skinSel = id; World.banner(h.nm + " · " + nm + " 스킨!", 0xFFC9A2FF.toInt())
+                    else if (Game.crystals >= cost) { Game.crystals -= cost; Game.skinOwned.add(id); Game.skinOn.add(id); skinSel = id; World.banner(h.nm + " · " + nm + " 스킨!", 0xFFC9A2FF.toInt())
                         val rw = Game.skinReward(); if (rw > 0) toast("스킨 " + Game.skinOwned.size + "벌 수집! 결정 +" + rw.toInt() + ", 전용 테두리가 열렸어요")
                         again() }
-                    else toast("결정이 모자라요 (" + Game.SKIN_COST.toInt() + ")")
+                    else toast("결정이 모자라요 (" + Game.fmt(cost) + ")")
                 }
                 cell.addView(bt, LinearLayout.LayoutParams(-1, dpi(34f)).apply { topMargin = dpi(4f) })
                 line!!.addView(cell, LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(dpi(2f), 0, dpi(2f), 0) })
@@ -833,7 +869,7 @@ class MainActivity : Activity() {
         sb.append("[ 영웅별 한 방 ]\n")
         for (id in Game.party) { val h = Data.heroById[id] ?: continue
             sb.append(if (Game.tf.contains(id)) h.tf else h.nm).append("  ").append(Game.fmt(Game.heroHit(h))).append(" · 치명 ").append(Math.round(Dice.crit(id) * 100)).append("%\n") }
-        sb.append("\n[ 스킨 ]\n공격력·골드  +").append(Game.skinOwned.size).append("%  (").append(Game.skinOwned.size).append("벌)\n")
+        sb.append("\n[ 스킨 ]\n공격력·골드  +").append(Game.skinPct()).append("%  (").append(Game.skinOwned.size).append("벌)\n")
         sb.append("\n[ 주사위 보물 ]\n")
         for (i in Game.RELICS.indices) sb.append(Game.RELICS[i].stat).append("  +").append(Game.relicPct(i).toInt()).append("%  (Lv").append(Game.relic[i]).append(")\n")
         pixDialog("능력치") { b, _ ->
@@ -847,7 +883,7 @@ class MainActivity : Activity() {
             a?.let { setBtn(it, "축복\n" + (if (Game.useBless) "쓰기" else "안 씀"), true, col = if (Game.useBless) 0xFF8A6B1E.toInt() else 0xFF33334A.toInt()) }
             setBtn(b, "보호 주문서\n" + (if (Game.useProtect) "쓰기" else "안 씀"), true, col = if (Game.useProtect) 0xFF2B5A8A.toInt() else 0xFF33334A.toInt())
         }
-        header("장착 장비 · 더 좋은 장비는 줍자마자 바로 껴요", null, null)
+        header("장착 장비 · 파티 공용 (모든 영웅에게 똑같이 적용, 좋은 장비는 자동 장착)", null, null)
         for ((si, s) in Data.slots.withIndex()) {
             val it0 = Game.equip[si]
             row(iconView(gearIcon(it0), it0?.let { gradeOf(it).color } ?: 0), true, null, {
@@ -894,24 +930,24 @@ class MainActivity : Activity() {
 
     private fun buildShop() {
         Game.ensureDeals()
-        row(iconView(crop("e/xp_gem", 32, 1, 2)), false, null, null, {}) { t1, t2, _, b ->
+        row(iconView(crop("e/xp_gem", 32, 1, 2)), false, null, null, { help("money") }) { t1, t2, _, b ->
             t1.text = "가진 것"; t2.text = "결정 " + Game.fmt(Game.crystals) + " · 강화석 " + Game.fmt(Game.stones) + " · 축복 " + Game.bless + " · 보호 " + Game.protect
-            b.visibility = View.INVISIBLE
+            setBtn(b, "안내", true, col = 0xFF7A4E2B.toInt())
         }
         row(iconView(die("purple", 1 + Game.attDay % 6)), false, null, null, { Attend.show(this) }) { t1, t2, _, b ->
             t1.text = "출석 보상 · " + (Game.attDay % 7 + 1) + "일째"
             t2.text = if (Attend.canClaim()) "오늘 보상을 받을 수 있어요: 결정 " + Attend.REWARD[Game.attDay % 7] else "오늘은 받았어요. 내일 또 와요"
             setBtn(b, if (Attend.canClaim()) "받기" else "보기", true, col = if (Attend.canClaim()) 0xFF6B4AA8.toInt() else 0xFF5A3A3A.toInt())
         }
-        header("주사위 보물 · 올릴수록 영구 +1%", null, null)
+        mulBar("주사위 보물 · 영구 +1%")
         for (i in Game.RELICS.indices) {
             val r = Game.RELICS[i]
             fun dieIc() = die(r.col, 1 + min(5, Game.relic[i] / 10))
             val ic = iconView(dieIc())
             row(ic, false, null, null, {
-                val c = Game.relicCost(i)
-                if (Game.gold >= c) { Game.gold -= c; World.goldShown = Game.gold; Game.relic[i]++
-                    if (Game.relic[i] % 10 == 0) World.banner(r.nm + " Lv" + Game.relic[i] + "! 보너스 +5%", 0xFFFFD76A.toInt())
+                val (k, c) = Game.relicPlan(i, mul)
+                if (Game.gold >= c) { val before = Game.relic[i] / 10; Game.gold -= c; World.goldShown = Game.gold; Game.relic[i] += k
+                    if (Game.relic[i] / 10 > before) World.banner(r.nm + " Lv" + Game.relic[i] + "! 보너스 +5%", 0xFFFFD76A.toInt())
                     Game.save() }
             }) { t1, t2, _, b ->
                 t1.text = r.nm + " Lv" + Game.relic[i]

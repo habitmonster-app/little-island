@@ -25,8 +25,12 @@ object Attend {
         return d
     }
 
+    private var open = false
     fun show(a: Activity) {
+        if (open) return   // 두 번 겹쳐 뜨지 않게
+        open = true
         val d = Dialog(a, android.R.style.Theme_Translucent_NoTitleBar_Fullscreen)
+        d.setOnDismissListener { open = false }
         d.setContentView(AV(a) { d.dismiss() }, ViewGroup.LayoutParams(-1, -1))
         d.window?.setBackgroundDrawable(ColorDrawable(0))
         d.show()

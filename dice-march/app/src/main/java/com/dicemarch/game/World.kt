@@ -692,6 +692,27 @@ object World {
     }
     private fun frames(b: Bitmap?) = if (b == null) 1 else (b.width / (b.height / 4f)).roundToInt()
 
+    /** 스킨 시트는 칸이 원래보다 클 수 있어요(전설 +16px). 원래 칸(bc)에 맞춰 사방으로 넘치게 그려요 */
+    private fun sheetExt(c: Canvas, b: Bitmap?, f0: Int, cx: Float, fy: Float, sc: Float, bc: Int, p: Paint) {
+        if (b == null) return
+        val cell = b.height / 4; val n = max(1, b.width / cell); val f = f0 % n
+        sR.set(f * cell, 2 * cell, (f + 1) * cell, 3 * cell)
+        val ext = (cell - bc) / 2f
+        dR.set(cx - cell * sc / 2, fy - (bc + ext) * sc, cx + cell * sc / 2, fy + ext * sc)
+        c.drawBitmap(b, sR, dR, p)
+    }
+    private val auraP = Paint().apply { isFilterBitmap = false }
+    /** 영웅 한 칸: (스킨이면) 후광 → 몸 → 반짝이 */
+    private fun heroSheet(c: Canvas, id: String, a: String, f: Int, x: Float, y: Float, sc: Float, fx: Boolean = true) {
+        val k = "h/" + id + (if (Game.tf.contains(id)) "2" else "")
+        val base = Sprites[k + "_" + a]
+        val skin = if (Game.skinOn.contains(id)) Sprites[k + "_s_" + a] else null
+        val img = skin ?: base ?: return
+        val bc = (base ?: img).height / 4
+        if (skin != null && fx) Sprites[k + "_sa_" + a]?.let { auraP.alpha = ((.725f + .175f * sin(tod * 6.28f)) * 255).toInt(); sheetExt(c, it, f, x, y, sc, bc, auraP) }
+        sheetExt(c, img, f, x, y, sc, bc, pix)
+        if (skin != null && fx) Sprites["h/" + id + "_sp"]?.let { cellAt(c, it, 64, ((tod / .07f).toInt()) % 16, 0, x, y - bc * sc / 2, 64 * sc, pix) }
+    }
     private fun sheet(c: Canvas, b: Bitmap?, f0: Int, row: Int, cx: Float, fy: Float, sc: Float) {
         if (b == null) return
         val cell = b.height / 4; val n = b.width / cell; val f = min(n - 1, f0)
@@ -1015,7 +1036,7 @@ object World {
     }
     private fun drawFallen(c: Canvas, i: Int, id: String, x: Float, y: Float, sc: Float) {
         val t = deadT - i * .14f
-        if (t < .12f) { val im = hs(id, "idle"); sheet(c, im, 0, 2, x, y, sc); return }
+        if (t < .12f) { heroSheet(c, id, "idle", 0, x, y, sc, false); return }
         val ft = t - .12f
         val k = min(1f, ft / .38f)
         val fade = if (t > 2.3f) max(0f, 1 - (t - 2.3f) / .5f) else 1f
@@ -1035,7 +1056,7 @@ object World {
             if (ft > .38f && ft < .62f) { val bb = (ft - .38f) / .24f; ang += 10f * sin(bb * PI.toFloat()); lift = 4f * sin(bb * PI.toFloat()) }
             c.save(); c.translate(0f, -13f * k * sc / 2); c.rotate(ang, x, y - lift)
             pix.alpha = (fade * 255).toInt()
-            sheet(c, hs(id, "idle"), 0, 2, x, y - lift, sc)
+            heroSheet(c, id, "idle", 0, x, y - lift, sc, false)
             pix.alpha = 255
             c.restore()
         }
@@ -1065,7 +1086,7 @@ object World {
         val a = when (s.st) { "atk" -> "attack"; "walk" -> "walk"; else -> "idle" }
         val fps = when (a) { "attack" -> 22f; "walk" -> 16f; else -> 6f }
         val img = hs(id, a)
-        sheet(c, img, if (a == "attack") (s.t * fps).toInt() else (s.t * fps).toInt() % frames(img), 2, x, y, sc)
+        heroSheet(c, id, a, if (a == "attack") min(frames(img) - 1, (s.t * fps).toInt()) else (s.t * fps).toInt() % frames(img), x, y, sc)
         // RPG 머리 위 표시: 레벨·이름 + 작은 체력바 (화면 크기 기준으로 일정하게)
         val h = H(id)
         val w = Dice.awOf(id)

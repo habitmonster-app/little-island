@@ -176,14 +176,20 @@ object Game {
     // 설정
     var optShake = true; var optVib = true; var optWx = true; /** 스킨: 영웅마다 1벌, 결정으로 사요. 가진 벌 수만큼 공격력·골드 영구 +1% */
     val SKINS = linkedMapOf("rumi" to "황금 대마법사", "kai" to "산타 닌자", "serin" to "불꽃 여왕", "bolt" to "진홍 은기사", "bone" to "황금 해골", "orin" to "은하 점성술사", "mor" to "핏빛 사신", "pori" to "파란 요정버섯", "aria" to "벚꽃 수정 학자", "lilia" to "단풍 드루이드", "phoenix" to "푸른 불사조", "magma" to "자수정 골렘", "frost" to "황금 용기사", "yeti" to "솜사탕 눈보", "gob" to "황금 대족장", "jar" to "밤 사막 도적", "echo" to "나비 요정", "ramu" to "흑요석 파라오", "gron" to "용암 오크", "pim" to "얼음 임프", "hoya" to "백호 구미호", "veno" to "진홍 역병 의사", "nyang" to "검은 고양이 혼령", "peng" to "딸기 펭귄", "volt" to "황금 로봇")
-    const val SKIN_COST = 500.0
+    /** 스킨 등급: 0 보통 · 1 화려(반짝이) · 2 전설(큰 장식 + 후광 + 반짝이). 값은 사용자가 정한 결정 2,000 / 3,000 / 5,000 */
+    val SKIN_TIER = mapOf("rumi" to 2, "kai" to 0, "serin" to 1, "bolt" to 0, "bone" to 1, "orin" to 2, "mor" to 1, "pori" to 0, "aria" to 1, "lilia" to 0, "phoenix" to 2, "magma" to 1, "frost" to 2, "yeti" to 0, "gob" to 1, "jar" to 0, "echo" to 1, "ramu" to 1, "gron" to 0, "pim" to 0, "hoya" to 2, "veno" to 1, "nyang" to 0, "peng" to 0, "volt" to 1)
+    val SKIN_TIER_NM = arrayOf("보통", "화려", "전설")
+    fun skinTier(id: String) = SKIN_TIER[id] ?: 0
+    fun skinCost(id: String) = doubleArrayOf(2000.0, 3000.0, 5000.0)[skinTier(id)]
+    /** 가진 스킨의 영구 보너스 %: 보통 +1 · 화려 +2 · 전설 +3 */
+    fun skinPct() = skinOwned.sumOf { skinTier(it) + 1 }
     val skinOwned = HashSet<String>(); val skinOn = HashSet<String>()
 /** 수집 보상: 벌 수 to 결정 (전용 테두리도 같이 열려요) */
     val SKIN_TIERS = listOf(5 to 200.0, 10 to 400.0, 15 to 700.0, 25 to 1500.0)
     var skinRw = 0
     /** 새로 채운 수집 단계 보상을 주고, 받은 결정 합을 돌려줘요 */
     fun skinReward(): Double { var got = 0.0; while (skinRw < SKIN_TIERS.size && skinOwned.size >= SKIN_TIERS[skinRw].first) { got += SKIN_TIERS[skinRw].second; skinRw++ }; crystals += got; return got }
-    fun skinMul() = 1 + skinOwned.size * .01
+    fun skinMul() = 1 + skinPct() * .01
     var optNum = true; var optFlash = true; var optRed = true; var optSkill = true
     private var app: Context? = null
     fun vib(ms: Long) {
@@ -196,6 +202,26 @@ object Game {
     var attDay = 0; var attLast = 0L          // 출석: 다음에 받을 칸(0~6), 마지막으로 받은 날
     fun relicPct(i: Int) = relic[i] * 1.0 + (relic[i] / 10) * 5.0
     fun relicMul(i: Int) = 1 + relicPct(i) / 100
+    /** 보물을 mul 번 (0 = 살 수 있는 만큼) 올릴 때: 횟수 to 값 */
+    fun relicPlan(i: Int, mul: Int): Pair<Int, Double> {
+        var k = 0; var sum = 0.0; val want = if (mul == 0) 100000 else mul
+        while (k < want) { val c = relicCost(i, relic[i] + k); if (mul == 0 && sum + c > gold) break; sum += c; k++ }
+        if (k == 0) { k = 1; sum = relicCost(i) }
+        return k to sum
+    }
+    /** 전체 강화: 훈련 4종 + 보물 6종 중 가장 싼 것부터 골드가 되는 만큼 계속 올려요. 올린 횟수를 돌려줘요 */
+    fun buyAll(): Int {
+        var n = 0
+        while (n < 20000) {
+            var best = -1; var bc = Double.MAX_VALUE
+            for (i in 0..3) if (!maxed(i)) { val c = cost(i, lv[i]); if (c < bc) { bc = c; best = i } }
+            for (i in RELICS.indices) { val c = relicCost(i); if (c < bc) { bc = c; best = 10 + i } }
+            if (best < 0 || bc > gold) break
+            gold -= bc; if (best < 10) lv[best]++ else relic[best - 10]++; n++
+        }
+        if (n > 0) save()
+        return n
+    }
     fun relicCost(i: Int, l: Int = relic[i]) = floor((800.0 + i * 150) * 1.13.pow(l) * (1 + l * .5))
 
     // ---------- 공식 ----------

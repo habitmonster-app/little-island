@@ -191,6 +191,34 @@ jobs:
             sleep 4
             adb exec-out screencap -p > shots/settings_0.png
             adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es party orin,bolt,rumi --es tf 1 --es cast 1.4 --es wx clear --es tab 0
+            sleep 4
+            for i in 0 1 2 3 4 5; do adb exec-out screencap -p > shots/fxa_$i.png; sleep 0.3; done
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es party phoenix,mor,frost --es tf 1 --es cast 1.4 --es wx clear --es tab 4
+            sleep 4
+            for i in 0 1 2 3 4 5; do adb exec-out screencap -p > shots/fxb_$i.png; sleep 0.3; done
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es party orin,bolt,rumi --es tf 1 --es cast 1.4 --es wx clear --es skin 1
+            sleep 4
+            for i in 0 1 2 3 4 5; do adb exec-out screencap -p > shots/fxw_$i.png; sleep 0.3; done
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 5
+            sleep 4
+            adb exec-out screencap -p > shots/ui_tree.png
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 3
+            sleep 4
+            adb exec-out screencap -p > shots/ui_shop.png
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 4 --es dlg help
+            sleep 4
+            adb exec-out screencap -p > shots/ui_help.png
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 2
+            sleep 4
+            adb exec-out screencap -p > shots/ui_gear.png
+            adb shell am force-stop com.dicemarch.game
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 1 --es skin 1 --es dlg skin
             sleep 4
             adb exec-out screencap -p > shots/skin_0.png
