@@ -54,6 +54,7 @@ object Cast {
 
     /** 연출 크기: 영웅 발밑을 중심으로 키워서 그려요 (표적 위치는 거꾸로 줄여 저장) */
     var S = 1.2f   // World 가 앱 1.2 · 배경화면 1.35 로 정해요
+    const val TOP = 200f   // 사용자 기준선: 기술은 땅에서 이 높이(HUD 줄 바로 위)까지만 올라가요
     fun start(id: String, hx: Float, hy: Float, targets: List<Float>, ground: Float) {
         val d = DEF[id] ?: return
         val xs = (if (targets.isEmpty()) listOf(hx + 200f) else targets.take(6)).map { hx + (it - hx) / S }.toFloatArray()
@@ -172,10 +173,10 @@ object Cast {
             when (o.d.v) {
                 "meteor" -> {
                     if (after < 0) { // 오른쪽 위에서 비스듬히: 바위 심 + 불덩이 + 긴 불꼬리
-                        val mx = x + 115 * (1 - k); val my = g - 14 - 210 * (1 - k)
-                        val L = sqrt(115f * 115 + 210f * 210); val dx = 115 / L; val dy = -210 / L
+                        val mx = x + 115 * (1 - k); val my = g - 14 - 150 * (1 - k)
+                        val L = sqrt(115f * 115 + 150f * 150); val dx = 115 / L; val dy = -150 / L
                         glow(mx, my, 90f, o.d.c1, .8f)
-                        tail(c, o, mx, my, dx, dy, 140f, 11f, o.d.c1, o.d.c2, 1f)
+                        tail(c, o, mx, my, dx, dy, 60f, 10f, o.d.c1, o.d.c2, 1f)
                         orb(c, mx, my, 13f, o.d.c1, o.d.c2, 1f)
                         disc(c, mx + 2, my + 2, 8f, 0xFF4A2A1E.toInt()); disc(c, mx, my, 5f, 0xFF7A4A30.toInt()); box(c, mx - 4, my - 4, 2f, 2f, 0xFFFFE0B0.toInt())
                     } else boom(c, o, x, g, after, glow, 1.25f)
@@ -183,7 +184,7 @@ object Cast {
                 "pillar" -> {
                     val al = if (after < 0) k else 1f - after / .6f
                     if (al > 0) {
-                        val top = max(0f, g - 240f); val ph = g - top; val w = 12f + (if (after > 0) 14 * (1 - after / .6f) else 0f)
+                        val top = max(0f, g - TOP); val ph = g - top; val w = 12f + (if (after > 0) 14 * (1 - after / .6f) else 0f)
                         box(c, x - w - 6, top, w * 2 + 12, ph, a(o.d.c2, .16f * al)); box(c, x - w, top, w * 2, ph, a(o.d.c2, .4f * al)); box(c, x - w * .5f, top, w, ph, a(o.d.c1, .85f * al)); box(c, x - 3, top, 6f, ph, a(WHITE, al))
                         for (j in 0 until 8) { val f = (o.t * 1.6f + rnd(o, j + i * 9)) % 1f; box(c, x + (rnd(o, j + 40) - .5f) * w * 2.6f, g - ph * f, 2f, 6f, a(WHITE, al * (1 - f))) }
                         if (after > 0) boom(c, o, x, g, after, glow, .85f)
@@ -192,7 +193,7 @@ object Cast {
                 else -> { // 번개 (bolt, slam)
                     val al = if (after < 0) 1f else 1f - after / .3f
                     if (al > 0) {
-                        val topY = max(0f, g - 220f); val bottom = if (after < 0) topY + (g - topY) * k else g   // 번개는 화면 꼭대기가 아니라 영웅 위쪽 하늘에서
+                        val topY = max(0f, g - TOP); val bottom = if (after < 0) topY + (g - topY) * k else g   // 번개는 화면 꼭대기가 아니라 영웅 위쪽 하늘에서
                         val bx = if (after < 0) x + (rnd(o, i * 31) - .5f) * 30 * (1 - k) else x
                         zap(c, o, i * 31, x + (rnd(o, i * 31) - .5f) * 50, topY, bx, bottom, if (o.d.v == "slam") 6f else 4.5f, o.d.c1, al, true)
                     }
