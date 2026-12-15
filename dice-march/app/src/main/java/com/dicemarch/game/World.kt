@@ -1084,7 +1084,21 @@ object World {
     private fun drawHudWp(c: Canvas) {
         // 홈 화면: 나무 줄 위에 작은 한 줄만 (지역 · 전투 n/10). 골드·피버는 앱에서
         val gy = (lane() - 6 - (bg("trees")?.height ?: 30) * 2f) * Z - 34; val z = zone()
-        outlined(c, (Game.zone + 1).toString() + "구역 " + z.nm + wxName() + " · 전투 " + (Game.step + 1) + "/10", 12f, gy, 10.5f, 0xFFFFF3DC.toInt(), Paint.Align.LEFT, 3f)
+        val lapW = Game.zone / ZONES.size
+        outlined(c, (Game.zone + 1).toString() + "구역 " + z.nm + (if (lapW > 0) " " + (lapW + 1) + "회차" else "") + wxName() + " · 전투 " + (Game.step + 1) + "/10", 12f, gy, 10.5f, 0xFFFFF3DC.toInt(), Paint.Align.LEFT, 3f)
+        // 작은 진행 칸 10개 (5번째 정예, 10번째 보스) + 그 옆에 작은 피버 표시
+        var px = 12f; val py = gy + 6
+        for (i in 0 until 10) {
+            val w = when (i) { 9 -> 13f; 4 -> 11f; else -> 8f }
+            fill.color = 0xAA000000.toInt(); c.drawRect(px - 1, py - 1, px + w + 1, py + 5, fill)
+            fill.color = when { i < Game.step -> 0xFFFFD76A.toInt(); i == Game.step -> if (i == 9) 0xFFFF5A4E.toInt() else Color.WHITE; i == 9 -> 0xFF7A2A26.toInt(); else -> 0xFF4A4658.toInt() }
+            c.drawRect(px, py, px + w, py + 4, fill); px += w + 3
+        }
+        val nowW = System.currentTimeMillis(); val fonW = Dice.feverUntil > nowW
+        px += 8
+        fill.color = 0xAA000000.toInt(); c.drawRect(px - 1, py - 1, px + 41, py + 5, fill)
+        fill.color = if (fonW) 0xFFFFC94A.toInt() else 0xFFFF9A4E.toInt(); c.drawRect(px, py, px + 40 * (if (fonW) (Dice.feverUntil - nowW) / 30000f else (Dice.fever / 100).toFloat()), py + 4, fill)
+        outlined(c, if (fonW) "피버!" else "피버 " + Dice.fever.toInt() + "%", px + 46, py + 5.5f, 8.5f, if (fonW) 0xFFFFC94A.toInt() else 0xFFFFB36B.toInt(), Paint.Align.LEFT, 2.5f)
         // 새 전투: "전투 n" 이 잠깐 떠올라요
         if (wpStep != Game.step) { if (wpStep >= 0) wpStepAt = tod; wpStep = Game.step }
         val wpStepT = tod - wpStepAt
