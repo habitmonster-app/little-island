@@ -172,8 +172,8 @@ object Cast {
             when (o.d.v) {
                 "meteor" -> {
                     if (after < 0) { // 오른쪽 위에서 비스듬히: 바위 심 + 불덩이 + 긴 불꼬리
-                        val mx = x + 115 * (1 - k); val my = g - 14 - 360 * (1 - k)
-                        val L = sqrt(115f * 115 + 360f * 360); val dx = 115 / L; val dy = -360 / L
+                        val mx = x + 115 * (1 - k); val my = g - 14 - 210 * (1 - k)
+                        val L = sqrt(115f * 115 + 210f * 210); val dx = 115 / L; val dy = -210 / L
                         glow(mx, my, 90f, o.d.c1, .8f)
                         tail(c, o, mx, my, dx, dy, 140f, 11f, o.d.c1, o.d.c2, 1f)
                         orb(c, mx, my, 13f, o.d.c1, o.d.c2, 1f)
@@ -344,15 +344,15 @@ object Cast {
             val k = ((o.t - st) / .4f)
             if (k < 0) { if (o.d.v == "sun") { val ang = o.t * 8 + j * 2.1f; orb(c, o.hx + cos(ang) * 40, o.hy - 30 + sin(ang) * 20, 8f, o.d.c1, o.d.c2, 1f) }; continue }
             if (k <= 1) {
-                val arc = if (o.d.v == "crow" || o.d.v == "moth" || o.d.v == "shuriken") 60f else 220f
+                val arc = if (o.d.v == "crow" || o.d.v == "moth" || o.d.v == "shuriken") 45f else 85f
                 val y0 = o.hy - 30
                 fun X(kk: Float) = o.hx + (ti - o.hx) * kk
                 fun Y(kk: Float) = y0 + (g - 20 - y0) * kk - arc * 4 * kk * (1 - kk)
                 val x = X(k); val y = Y(k); val kb = max(0f, k - .04f)
                 var dx = X(kb) - x; var dy = Y(kb) - y; val dl = max(1f, sqrt(dx * dx + dy * dy)); dx /= dl; dy /= dl
                 when (o.d.v) {
-                    "sun", "lava" -> { val r = if (o.d.v == "sun") 13f else 8f
-                        tail(c, o, x, y, dx, dy, r * 6, r * .9f, o.d.c1, o.d.c2, 1f); orb(c, x, y, r, o.d.c1, o.d.c2, 1f); if (o.d.v == "sun") glow(x, y, 90f, o.d.c1, .7f) }
+                    "sun", "lava" -> { val r = if (o.d.v == "sun") 10f else 7f
+                        tail(c, o, x, y, dx, dy, r * 6, r * .9f, o.d.c1, o.d.c2, 1f); orb(c, x, y, r, o.d.c1, o.d.c2, 1f); if (o.d.v == "sun") glow(x, y, 60f, o.d.c1, .7f) }
                     "shuriken" -> { val sp = (o.t * 30 + j).toInt() % 2 == 0
                         for (tr in 1..3) box(c, x + dx * tr * 12 - 2, y + dy * tr * 12 - 2, 4f, 2f, a(o.d.c1, .5f - tr * .12f))
                         if (sp) { box(c, x - 10, y - 4, 20f, 8f, dark(o.d.c1)); box(c, x - 4, y - 10, 8f, 20f, dark(o.d.c1)); box(c, x - 8, y - 2, 16f, 4f, a(o.d.c1, 1f)); box(c, x - 2, y - 8, 4f, 16f, a(o.d.c1, 1f)) }
