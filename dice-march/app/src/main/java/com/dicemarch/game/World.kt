@@ -450,7 +450,7 @@ object World {
         bump("revive", 1.0)
         dead = true; deadT = 0f; sfx.clear(); Cast.list.clear()
         banner("후퇴! 강화하고 다시 도전", 0xFFFF7A6E.toInt())
-        later(2.4f) { mons.clear(); Game.step = 0; heroHp = Game.maxHp(); dead = false; spawnT = 1f; boneUsed = false; noHitT = 0f }
+        later(3.1f) { mons.clear(); Game.step = 0; heroHp = Game.maxHp(); dead = false; spawnT = 1f; boneUsed = false; noHitT = 0f }
     }
 
     /** 파티가 맞음 (보스 기술 포함). 특성: 연막, 얼음 방패, 눈덩이, 반격, 불사조 */
@@ -1007,12 +1007,12 @@ object World {
     }
     private fun drawFallen(c: Canvas, i: Int, id: String, x: Float, y: Float, sc: Float) {
         val t = deadT - i * .14f
-        if (t < .12f) { sheet(c, hs(id, "hit"), 0, 2, x, y, sc); return }
+        if (t < .12f) { val im = hs(id, "idle"); sheet(c, im, 0, 2, x, y, sc); return }
         val ft = t - .12f
         val k = min(1f, ft / .38f)
-        val fade = if (t > 1.7f) max(0f, 1 - (t - 1.7f) / .5f) else 1f
+        val fade = if (t > 2.3f) max(0f, 1 - (t - 2.3f) / .5f) else 1f
         if (fade <= 0f) return
-        if (t > 1.7f && ((t * 14).toInt() % 2 == 0)) return
+        if (t > 2.3f && ((t * 14).toInt() % 2 == 0)) return
         val key = id + (if (Game.tf.contains(id)) "2" else "")
         val dn = Sprites["h/" + key + "_down"]
         if (dn != null) {
@@ -1027,7 +1027,7 @@ object World {
             if (ft > .38f && ft < .62f) { val bb = (ft - .38f) / .24f; ang += 10f * sin(bb * PI.toFloat()); lift = 4f * sin(bb * PI.toFloat()) }
             c.save(); c.translate(0f, -13f * k * sc / 2); c.rotate(ang, x, y - lift)
             pix.alpha = (fade * 255).toInt()
-            sheet(c, hs(id, "hit"), 0, 2, x, y - lift, sc)
+            sheet(c, hs(id, "idle"), 0, 2, x, y - lift, sc)
             pix.alpha = 255
             c.restore()
         }
@@ -1043,7 +1043,7 @@ object World {
             }
         }
         // 머리 위 빙글 별
-        if (ft > .5f && t < 1.7f) for (j in 0 until 3) {
+        if (ft > .5f && t < 2.3f) for (j in 0 until 3) {
             val a = tod * 5 + j * 2.1f
             fill.color = 0xFFFFE066.toInt(); val sx = x - 34 + cos(a) * 9; val sy = y - 18 + sin(a) * 3
             c.drawRect(sx - 1.5f, sy - 1.5f, sx + 1.5f, sy + 1.5f, fill)
