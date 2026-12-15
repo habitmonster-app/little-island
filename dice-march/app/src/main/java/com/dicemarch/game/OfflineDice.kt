@@ -13,8 +13,7 @@ import kotlin.math.*
 import kotlin.random.Random
 
 /**
- * "다녀오셨어요!" 창: 그냥 받거나, 광고를 보고 진화 주사위를 굴려 ×2 · ×3 · ×4 배로 받아요.
- * 주사위 눈이 곧 배율 (2·3·4 눈만 나와요). 굴리는 시간은 진화 주사위와 같은 느낌으로.
+ * "다녀오셨어요!" 창: 그냥 받거나, 광고를 보고 진화 주사위를 굴려 주사위 3개를 굴려 족보대로 ×2 ~ ×4 배로 받아요.
  */
 object OfflineDice {
     fun show(a: Activity, gold: Double, awayMin: Long, auto: Boolean = false) {
@@ -31,10 +30,12 @@ object OfflineDice {
         if (auto) v.postDelayed({ v.roll() }, 2500)
     }
 
-    private class DV(val a: Activity, val gold: Double, val away: Long, val done: (Int) -> Unit) : View(a) {
+    private class DV(val a: Activity, val gold: Double, val away: Long, val done: (Double) -> Unit) : View(a) {
         var onAd: () -> Unit = {}
-        var st = 0; var t0 = SystemClock.uptimeMillis(); var mul = 1; var faceCol = "red"
-        val p = Paint().apply { isFilterBitmap = false }
+        var st = 0; var t0 = SystemClock.uptimeMillis(); var mul = 1.0; var combo = ""
+        val COLS = listOf("red", "blue", "green", "purple", "yellow")
+        val rc = arrayOf("red", "blue", "green"); val re = intArrayOf(1, 2, 3)   // 결과: 주사위 3개의 색과 눈
+        val STOP = floatArrayOf(1.0f, 1.7f, 2.4f)                                // 하나씩 멈추는 때
         val sm = Paint().apply { isFilterBitmap = true }
         val add = Paint().apply { isFilterBitmap = true; xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD) }
         val txt = Paint().apply { isAntiAlias = true; textAlign = Paint.Align.CENTER }
@@ -44,20 +45,26 @@ object OfflineDice {
         val btnL = a.resources.getDrawable(R.drawable.pix_btn, null).mutate().apply { isFilterBitmap = false; colorFilter = PorterDuffColorFilter(0xFF8A6A4A.toInt(), PorterDuff.Mode.MULTIPLY) }
         val btnR = a.resources.getDrawable(R.drawable.pix_btn, null).constantState!!.newDrawable().mutate().apply { isFilterBitmap = false; colorFilter = PorterDuffColorFilter(0xFFF0B84A.toInt(), PorterDuff.Mode.MULTIPLY) }
         val rL = RectF(); val rR = RectF(); val dR = RectF()
-        val cols = mapOf(2 to "red", 3 to "purple", 4 to "yellow")
         var sparks = ArrayList<FloatArray>()
 
+        /** 족보: 아무것도 아니면 ×2, 같은 수 ×2.5, 같은 색 ×3, 같은 색·같은 수 ×4 */
         fun roll() {
             if (st != 0) return
             val r = Random.nextInt(100)
-            mul = if (r < 60) 2 else if (r < 90) 3 else 4
-            faceCol = cols[mul]!!
+            val cs = COLS.shuffled(); val es = (1..6).shuffled()
+            when {
+                r < 55 -> { mul = 2.0; combo = "꽝"; for (i in 0..2) { rc[i] = cs[i]; re[i] = es[i] } }
+                r < 82 -> { mul = 2.5; combo = "같은 수!"; for (i in 0..2) { rc[i] = cs[i]; re[i] = es[0] } }
+                r < 97 -> { mul = 3.0; combo = "같은 색!"; for (i in 0..2) { rc[i] = cs[0]; re[i] = es[i] } }
+                else -> { mul = 4.0; combo = "잭팟!"; for (i in 0..2) { rc[i] = cs[0]; re[i] = es[0] } }
+            }
             st = 1; t0 = SystemClock.uptimeMillis(); invalidate()
         }
+        fun ms(m: Double) = if (m == 2.5) "×2.5" else "×" + m.toInt()
 
         fun text(c: Canvas, s: String, x: Float, y: Float, size: Float, col: Int, tf: Typeface = Sprites.font, sw: Float = size * .22f) {
             txt.typeface = tf; stroke.typeface = tf; txt.textSize = size; stroke.textSize = size; stroke.strokeWidth = sw
-            c.drawText(s, x, y, stroke); txt.color = col; c.drawText(s, x, y, txt)
+            if (sw > 0) c.drawText(s, x, y, stroke); txt.color = col; c.drawText(s, x, y, txt)
         }
         fun die(c: Canvas, name: String, x: Float, y: Float, sz: Float, rot: Float = 0f) {
             val b = Sprites["d/$name"] ?: return
@@ -66,56 +73,57 @@ object OfflineDice {
 
         override fun onDraw(c: Canvas) {
             val s = width / 390f; val t = (SystemClock.uptimeMillis() - t0) / 1000f
-            c.drawColor(0xD0000000.toInt())
-            c.save(); c.scale(s, s)
+            c.drawColor(0xD8000000.toInt())
             val H = height / s; val cy = H / 2
-            val top = cy - 230; val bot = cy + 230
-            stone.setBounds((24 * s).toInt(), (top * s).toInt(), (366 * s).toInt(), (bot * s).toInt())
-            c.restore(); stone.draw(c); c.save(); c.scale(s, s)
-            text(c, "다녀오셨어요!", 195f, top + 52, 30f, 0xFFFFD76A.toInt(), Sprites.title)
-            text(c, away.toString() + "분 동안 영웅들이 모은 골드", 195f, top + 80, 14f, 0xFFE8E2FF.toInt())
-            // 골드 숫자 (결과 땐 촤르르 올라감)
+            val top = cy - 240; val bot = cy + 240
+            fill.color = 0xFF1A1210.toInt(); c.drawRect(28 * s, (top + 4) * s, 362 * s, (bot - 4) * s, fill)
+            stone.setBounds((24 * s).toInt(), (top * s).toInt(), (366 * s).toInt(), (bot * s).toInt()); stone.draw(c)
+            c.save(); c.scale(s, s)
+            text(c, "다녀오셨어요!", 195f, top + 54, 30f, 0xFFFFD76A.toInt(), Sprites.title)
+            text(c, away.toString() + "분 동안 영웅들이 모은 골드", 195f, top + 82, 14f, 0xFFE8E2FF.toInt())
             val shown = if (st == 2) { val k = min(1f, (t - .2f).coerceAtLeast(0f) / 1.1f); gold * (1 + (mul - 1) * (1 - (1 - k) * (1 - k) * (1 - k))) } else gold
-            text(c, "+" + Game.fmt(shown) + " 골드", 195f, top + 118, if (st == 2) 30f else 26f, 0xFFFFD23F.toInt(), Sprites.title)
-            // 주사위
-            val dy = cy + 10
-            when (st) {
-                0 -> { // 기다리는 주사위: 2·3·4 눈이 번갈아 보이며 살짝 들썩
-                    val f = 2 + ((t / .45f).toInt() % 3)
-                    Sprites["d/glow_" + cols[f]]?.let { g -> add.alpha = ((.45f + .2f * sin(t * 4)) * 255).toInt(); dR.set(195f - 95, dy - 95, 195f + 95, dy + 95); c.drawBitmap(g, null, dR, add) }
-                    die(c, cols[f] + "_" + f, 195f, dy - abs(sin(t * 3)) * 6, 112f, sin(t * 3) * 4)
-                    text(c, "광고 보고 굴리면", 195f, dy + 86, 13f, 0xFFCFCBE0.toInt())
-                    // 배율표: 작은 주사위 + ×N
-                    for ((i, m) in listOf(2, 3, 4).withIndex()) {
-                        val x = 105f + i * 90
-                        die(c, cols[m] + "_" + m, x - 16, dy + 112, 30f)
-                        text(c, "×$m", x + 14, dy + 119, 18f, if (m == 4) 0xFFFFD76A.toInt() else Color.WHITE, Sprites.title)
-                        text(c, intArrayOf(60, 30, 10)[i].toString() + "%", x, dy + 142, 11f, 0xFFAFA8C8.toInt())
-                    }
-                }
-                1 -> { // 굴러요: 위에서 떨어져 세 번 튀고, 눈이 빠르게 바뀌다 천천히 멈춤
-                    val T = 1.7f
-                    val k = min(1f, t / T)
-                    val bounce = abs(cos(k * PI.toFloat() * 3.2f)) * (1 - k) * 130
-                    val x = 195f + sin(k * 9) * 30 * (1 - k)
-                    val period = .04f + k * k * .22f
-                    val f = 1 + ((t / period).toInt() * 7 % 6)
-                    val ccol = listOf("red", "blue", "green", "purple", "yellow")[(t / period).toInt() % 5]
-                    die(c, ccol + "_" + f, x, dy - bounce, 112f, (1 - k) * 720 * k * 2)
-                    if (t >= T) { st = 2; t0 = SystemClock.uptimeMillis()
-                        for (i in 0 until 26) sparks.add(floatArrayOf(195f, dy, (Random.nextFloat() - .5f) * 520, -Random.nextFloat() * 520 - 100, Random.nextFloat())) }
-                }
-                else -> { // 결과: 멈춘 눈 = 배율
-                    val pop = if (t < .25f) 1 + .35f * sin(t / .25f * PI.toFloat()) else 1f
-                    Sprites["d/glow_$faceCol"]?.let { g -> add.alpha = ((.7f + .25f * sin(t * 6)) * 255).toInt(); val gz = 120f * pop + (if (mul == 4) 30f else 0f); dR.set(195f - gz, dy - gz, 195f + gz, dy + gz); c.drawBitmap(g, null, dR, add) }
-                    die(c, faceCol + "_" + mul, 195f, dy, 112f * pop)
-                    for (sp in sparks) { val tt = t; val sx = sp[0] + sp[2] * tt; val sy = sp[1] + sp[3] * tt + 700 * tt * tt
-                        if (tt < 1.4f) { fill.color = (((1 - tt / 1.4f) * 255).toInt() shl 24) or (if (sp[4] > .5f) 0xFFE066 else 0xFFFFFF); c.drawRect(sx - 3, sy - 3, sx + 3, sy + 3, fill) } }
-                    text(c, "×$mul" + (if (mul == 4) " 잭팟!" else "!"), 195f, dy + 110, 40f * pop, if (mul == 4) 0xFFFFD76A.toInt() else if (mul == 3) 0xFFC9A2FF.toInt() else 0xFFFF9A6E.toInt(), Sprites.title)
+            text(c, "+" + Game.fmt(shown) + " 골드", 195f, top + 122, if (st == 2) 30f else 26f, 0xFFFFD23F.toInt(), Sprites.title)
+            // 주사위 3개
+            val dy = top + 215; val DS = 84f
+            for (i in 0..2) {
+                val x = 195f + (i - 1) * 104
+                when {
+                    st == 0 -> { val f = 1 + ((t / .5f).toInt() + i * 2) % 6; val cc = COLS[((t / .5f).toInt() + i) % 5]
+                        die(c, cc + "_" + f, x, dy - abs(sin(t * 3 + i)) * 5, DS, sin(t * 3 + i) * 4) }
+                    st == 1 && t < STOP[i] -> { // 구르는 중: 통통 튀고 눈·색이 빠르게 바뀌다 느려짐
+                        val k = t / STOP[i]; val period = .04f + k * k * .16f; val n = (t / period).toInt()
+                        val bounce = abs(cos(k * PI.toFloat() * (2.5f + i))) * (1 - k) * 60
+                        die(c, COLS[(n + i) % 5] + "_" + (1 + (n * 7 + i) % 6), x, dy - bounce, DS, (1 - k) * 540 * k) }
+                    else -> { // 멈춤: 결과
+                        val lt = if (st == 1) t - STOP[i] else 9f
+                        val pop = if (lt < .2f) 1 + .25f * sin(lt / .2f * PI.toFloat()) else 1f
+                        val hit = st == 2 && mul > 2.0
+                        if (hit || lt < .3f) Sprites["d/glow_" + rc[i]]?.let { g -> add.alpha = ((if (hit) .6f + .25f * sin(t * 6 + i) else 1 - lt / .3f) * 255).toInt(); val gz = DS * .95f; dR.set(x - gz, dy - gz, x + gz, dy + gz); c.drawBitmap(g, null, dR, add) }
+                        die(c, rc[i] + "_" + re[i], x, dy, DS * pop) }
                 }
             }
+            if (st == 1 && t >= STOP[2] + .35f) { st = 2; t0 = SystemClock.uptimeMillis()
+                if (mul > 2.0) for (i in 0 until (mul * 10).toInt()) sparks.add(floatArrayOf(195f, dy, (Random.nextFloat() - .5f) * 560, -Random.nextFloat() * 520 - 100, Random.nextFloat())) }
+            if (st == 2) {
+                for (sp in sparks) { val sx = sp[0] + sp[2] * t; val sy = sp[1] + sp[3] * t + 700 * t * t
+                    if (t < 1.4f) { fill.color = (((1 - t / 1.4f) * 255).toInt() shl 24) or (if (sp[4] > .5f) 0xFFE066 else 0xFFFFFF); c.drawRect(sx - 3, sy - 3, sx + 3, sy + 3, fill) } }
+                val pop = if (t < .25f) 1 + .35f * sin(t / .25f * PI.toFloat()) else 1f
+                text(c, combo + " " + ms(mul), 195f, dy + 96, 34f * pop, when (mul) { 4.0 -> 0xFFFFD76A.toInt(); 3.0 -> 0xFFC9A2FF.toInt(); 2.5 -> 0xFF8FE4FF.toInt(); else -> 0xFFE8E2FF.toInt() }, Sprites.title)
+            }
+            // 족보표
+            val ly = dy + 128
+            val rows = listOf(Triple("아무것도 아니면", 2.0, 0xFFE8E2FF.toInt()), Triple("같은 수", 2.5, 0xFF8FE4FF.toInt()), Triple("같은 색", 3.0, 0xFFC9A2FF.toInt()), Triple("같은 색 · 같은 수", 4.0, 0xFFFFD76A.toInt()))
+            for ((i, r) in rows.withIndex()) {
+                val y = ly + i * 22f; val on = st == 2 && r.second == mul
+                if (on) { fill.color = 0x55FFD76A; c.drawRect(60f, y - 15, 330f, y + 6, fill) }
+                txt.textAlign = Paint.Align.LEFT; stroke.textAlign = Paint.Align.LEFT
+                text(c, r.first, 70f, y, 14f, if (st == 2 && !on) 0xFF7A748C.toInt() else r.third)
+                txt.textAlign = Paint.Align.RIGHT; stroke.textAlign = Paint.Align.RIGHT
+                text(c, ms(r.second), 320f, y, 16f, if (st == 2 && !on) 0xFF7A748C.toInt() else r.third, Sprites.title)
+                txt.textAlign = Paint.Align.CENTER; stroke.textAlign = Paint.Align.CENTER
+            }
             // 버튼
-            val by = bot - 78
+            val by = bot - 72
             if (st == 0) {
                 rL.set(44f, by, 150f, by + 52); rR.set(160f, by, 346f, by + 52)
                 btn(c, btnL, rL, s); btn(c, btnR, rR, s)
@@ -124,7 +132,7 @@ object OfflineDice {
             } else if (st == 2 && t > .5f) {
                 rR.set(90f, by, 300f, by + 52); rL.setEmpty()
                 btn(c, btnR, rR, s)
-                text(c, "받기 ×$mul", rR.centerX(), rR.centerY() + 8, 22f, 0xFF3A2400.toInt(), Sprites.title, 0f)
+                text(c, "받기 " + ms(mul), rR.centerX(), rR.centerY() + 8, 22f, 0xFF3A2400.toInt(), Sprites.title, 0f)
             } else { rL.setEmpty(); rR.setEmpty() }
             c.restore()
             postInvalidateOnAnimation()
@@ -136,7 +144,7 @@ object OfflineDice {
         override fun onTouchEvent(e: MotionEvent): Boolean {
             if (e.actionMasked != MotionEvent.ACTION_UP) return true
             val s = width / 390f; val x = e.x / s; val y = e.y / s
-            if (st == 0 && rL.contains(x, y)) done(1)
+            if (st == 0 && rL.contains(x, y)) done(1.0)
             else if (st == 0 && rR.contains(x, y)) onAd()
             else if (st == 2 && rR.contains(x, y)) done(mul)
             return true

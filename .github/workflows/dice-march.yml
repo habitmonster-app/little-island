@@ -163,7 +163,7 @@ jobs:
             adb exec-out screencap -p > shots/off_0.png
             sleep 2.4
             adb exec-out screencap -p > shots/off_1.png
-            sleep 2
+            sleep 3.5
             adb exec-out screencap -p > shots/off_2.png
             adb shell am force-stop com.dicemarch.game
             adb shell am start -n com.dicemarch.game/.MainActivity --es tab 1
