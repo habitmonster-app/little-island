@@ -55,6 +55,63 @@ class MainActivity : Activity() {
     private fun dpi(v: Float) = dp(v).toInt()
     private fun round(col: Int, r: Float, stroke: Int = 0) = GradientDrawable().apply { setColor(col); cornerRadius = dp(r); if (stroke != 0) setStroke(dpi(2f), stroke) }
 
+    private lateinit var burst: Burst
+    private var gameView: View? = null
+    /** 강화·구매할 때 동전(또는 결정)이 튀어 올랐다가 위의 금화 숫자로 빨려 들어가는 연출 + "+1" 글자 */
+    inner class Burst(c: Context) : View(c) {
+        private inner class P(var x: Float, var y: Float, var vx: Float, var vy: Float, var t: Float, val f: Int)
+        private val ps = ArrayList<P>()
+        private val plus = ArrayList<FloatArray>()   // x, y, t, gem
+        private val pt = android.graphics.Paint().apply { isFilterBitmap = false }
+        private val tp = android.graphics.Paint().apply { isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER; typeface = Sprites.title }
+        private val sp = android.graphics.Paint().apply { isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER; typeface = Sprites.title; style = android.graphics.Paint.Style.STROKE; strokeWidth = 6f; color = Color.BLACK; strokeJoin = android.graphics.Paint.Join.ROUND }
+        private val sR = android.graphics.Rect(); private val dR = android.graphics.RectF()
+        private var gem = false; private var lastMs = 0L
+        init { isClickable = false; isFocusable = false }
+        fun pop(v: View, gemKind: Boolean) {
+            gem = gemKind
+            val a = IntArray(2); val me = IntArray(2); v.getLocationInWindow(a); getLocationInWindow(me)
+            val cx = a[0] - me[0] + v.width / 2f; val cy = a[1] - me[1] + v.height / 2f
+            for (i in 0 until 12) ps.add(P(cx, cy, (Random.nextFloat() - .5f) * dp(520f), -dp(260f) - Random.nextFloat() * dp(380f), -i * .015f, Random.nextInt(8)))
+            plus.add(floatArrayOf(cx, cy - dp(10f), 0f, if (gemKind) 1f else 0f))
+            while (ps.size > 90) ps.removeAt(0)
+            lastMs = 0L; invalidate()
+        }
+        override fun onDraw(c: Canvas) {
+            if (ps.isEmpty() && plus.isEmpty()) { lastMs = 0L; return }
+            val now = SystemClock.uptimeMillis(); val dt = if (lastMs == 0L) .016f else min(.05f, (now - lastMs) / 1000f); lastMs = now
+            val gv = gameView; val s = (gv?.width ?: width) / 390f
+            val gl = IntArray(2); val me = IntArray(2); gv?.getLocationInWindow(gl); getLocationInWindow(me)
+            val tx = gl[0] - me[0] + World.goldX * s; val ty = gl[1] - me[1] + World.goldY * s
+            val coin = Sprites["e/coin_spin"]; val gemB = Sprites["e/xp_gem"]
+            val sz = dp(22f)
+            val it = ps.iterator()
+            while (it.hasNext()) {
+                val p = it.next(); p.t += dt
+                if (p.t < 0) continue
+                if (p.t < .42f) { p.vy += dp(1500f) * dt; p.x += p.vx * dt; p.y += p.vy * dt }
+                else { val dx = tx - p.x; val dy = ty - p.y; val d = kotlin.math.hypot(dx, dy); val v = (dp(500f) + (p.t - .42f) * dp(4200f)) * dt
+                    if (d < v + 8) { it.remove(); continue }; p.x += dx / d * v; p.y += dy / d * v }
+                if (gem && gemB != null) { val cell = 32; sR.set(cell, 2 * cell, 2 * cell, 3 * cell) }
+                else if (coin != null) { val f = ((p.t * 16).toInt() + p.f) % 8; sR.set(f * 32, 0, f * 32 + 32, 32) }
+                dR.set(p.x - sz / 2, p.y - sz / 2, p.x + sz / 2, p.y + sz / 2)
+                (if (gem) gemB else coin)?.let { b -> c.drawBitmap(b, sR, dR, pt) }
+            }
+            val pi = plus.iterator()
+            while (pi.hasNext()) {
+                val q = pi.next(); q[2] += dt
+                if (q[2] > .9f) { pi.remove(); continue }
+                val k = q[2] / .9f; val a = ((1 - k * k) * 255).toInt()
+                val size = dp(22f) * (if (k < .15f) .7f + k * 2 else 1f)
+                tp.textSize = size; sp.textSize = size; tp.color = if (q[3] > 0) 0xFFC9A2FF.toInt() else 0xFFFFE066.toInt()
+                tp.alpha = a; sp.alpha = a
+                val y = q[1] - k * dp(56f)
+                c.drawText("+1", q[0], y, sp); c.drawText("+1", q[0], y, tp)
+            }
+            postInvalidateOnAnimation()
+        }
+    }
+
     inner class GameView(c: Context, private val wp: Boolean = false) : View(c) {
         override fun onDraw(c: Canvas) {
             val s = width / 390f
@@ -77,6 +134,7 @@ class MainActivity : Activity() {
         if (!BuildConfig.DEBUG) intent?.replaceExtras(null as Bundle?)  // 출시 빌드: 시험용 장치(demo, tab, roll…) 끔
         intent?.getStringExtra("demo")?.toIntOrNull()?.let { Game.demo(it); World.heroHp = Game.maxHp(); World.goldShown = Game.gold; World.keepArt() }
         intent?.getStringExtra("die")?.toLongOrNull()?.let { ui.postDelayed({ World.debugDie() }, it * 1000) }
+        intent?.getStringExtra("burst")?.let { for (k in 0 until 6) ui.postDelayed({ (list.getChildAt(2) as? LinearLayout)?.let { r -> burst.pop(r.getChildAt(r.childCount - 1), k == 5) } }, 2500L + k * 350) }
         intent?.getStringExtra("pick")?.let { pv -> ui.postDelayed({ World.debugPick(pv == "2") }, 1500) }
         intent?.getStringExtra("offline")?.toLongOrNull()?.let { m -> ui.postDelayed({ OfflineDice.show(this, Game.gps * m * 60 * .5 + 1234, m, intent.getStringExtra("offroll") == "1") }, 1500) }
         intent?.getStringExtra("cast")?.toFloatOrNull()?.let { World.castEvery = it }
@@ -87,7 +145,7 @@ class MainActivity : Activity() {
         if (intent?.getStringExtra("fever") == "1") ui.postDelayed({ World.addFever(100.0) }, 2500)
         if (intent?.getStringExtra("wp") == "1") { setContentView(GameView(this, true)); return }
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xFF0B0B12.toInt()) }
-        root.addView(GameView(this), LinearLayout.LayoutParams(-1, 0, 60f))
+        root.addView(GameView(this).also { gameView = it }, LinearLayout.LayoutParams(-1, 0, 60f))
         val pan = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = android.graphics.drawable.LayerDrawable(arrayOf(tile(R.drawable.pix_wood), nine(R.drawable.pix_stone))); setPadding(dpi(7f), dpi(2f), dpi(7f), dpi(7f)) }
         root.addView(View(this).apply { background = tile(R.drawable.pix_beam) }, LinearLayout.LayoutParams(-1, dpi(4f)))
         root.addView(pan, LinearLayout.LayoutParams(-1, 0, 40f))
@@ -136,7 +194,11 @@ class MainActivity : Activity() {
         // Android 15+는 화면 끝까지 그려요: 상태바·내비게이션 바만큼 안쪽으로
         @Suppress("DEPRECATION")
         root.setOnApplyWindowInsetsListener { v, ins -> v.setPadding(ins.systemWindowInsetLeft, ins.systemWindowInsetTop, ins.systemWindowInsetRight, ins.systemWindowInsetBottom); ins }
-        setContentView(root)
+        // 사면 동전이 버튼에서 촤르르 튀어 금화 숫자로 날아가요 (맨 위 겹침 층)
+        val frame = FrameLayout(this)
+        frame.addView(root, FrameLayout.LayoutParams(-1, -1))
+        burst = Burst(this); frame.addView(burst, FrameLayout.LayoutParams(-1, -1))
+        setContentView(frame)
         Ads.init(this)
         intent?.getStringExtra("tab")?.let { tab = it.toIntOrNull() ?: 0 }
         paintTabs(); buildList()
@@ -205,7 +267,8 @@ class MainActivity : Activity() {
         var a: Button? = null
         if (two) { a = btn("", 0xFF2B3A6B.toInt(), Color.WHITE, 13f); a.setOnClickListener { onA?.invoke(); refresh() }; r.addView(a, LinearLayout.LayoutParams(dpi(56f), dpi(46f)).apply { rightMargin = dpi(5f) }) }
         val b = btn("", 0xFF3D8C4A.toInt(), Color.WHITE, 14f)
-        b.setOnClickListener { onB(); refresh() }
+        b.setOnClickListener { val g0 = Game.gold; val c0 = Game.crystals; onB(); refresh()
+            if (Game.gold < g0 - .5) burst.pop(b, false) else if (Game.crystals < c0 - .01) burst.pop(b, true) }
         r.addView(b, LinearLayout.LayoutParams(dpi(92f), dpi(46f)))
         list.addView(r, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(5f) })
         rows.add { update(t1, t2, a, b) }
@@ -652,6 +715,7 @@ class MainActivity : Activity() {
     override fun onNewIntent(i: Intent?) {
         super.onNewIntent(i); if (i == null) return
         i.getStringExtra("wx")?.let { World.forceWx = it }
+        i.getStringExtra("burst")?.let { for (k in 0 until 6) ui.postDelayed({ (list.getChildAt(2) as? LinearLayout)?.let { r -> burst.pop(r.getChildAt(r.childCount - 1), k == 5) } }, 2500L + k * 350) }
         i.getStringExtra("pick")?.let { pv -> ui.postDelayed({ World.debugPick(pv == "2") }, 1500) }
         i.getStringExtra("offline")?.toLongOrNull()?.let { m -> ui.postDelayed({ OfflineDice.show(this, Game.gps * m * 60 * .5 + 1234, m, i.getStringExtra("offroll") == "1") }, 1500) }
         i.getStringExtra("die")?.toLongOrNull()?.let { ui.postDelayed({ World.debugDie() }, it * 1000) }

@@ -103,7 +103,8 @@ object World {
     var Z = .5f
     val ww get() = vw / Z
     val wh get() = fieldH / Z
-    private var goldX = 160f; private var goldY = 60f
+    var goldX = 160f; private set
+    var goldY = 60f; private set
 
     var cam = 0f
     val mons = ArrayList<Mon>(); private val fx = ArrayList<Fx>(); private val coins = ArrayList<Coin>()
