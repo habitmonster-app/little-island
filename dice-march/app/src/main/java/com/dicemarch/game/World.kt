@@ -440,15 +440,29 @@ object World {
             Game.cnt[id] = if (key == "nohit") max(Game.cnt[id] ?: 0.0, v) else (Game.cnt[id] ?: 0.0) + v * (1 + Tree.f("p3"))
         }
     }
+    /** 승급 빛 (원본 그림 14장, 2.6초). big = 변신, 작은 것 = 승급 단계 올릴 때 */
+    private val promos = ArrayList<FloatArray>()   // 자리, 시작 시각, 크기
+    val tfHide = HashSet<String>()                 // 빛이 닿기 전까지는 예전 모습
+    fun promoFx(id: String, big: Boolean) { val i = slotOf(id); if (i >= 0) promos.add(floatArrayOf(i.toFloat(), tod, if (big) 1f else .6f)) }
+    fun debugPromo() { val id = Game.party[0]; Game.tf.remove(id); Game.promo[id] = 5; Game.cnt[id] = Game.need(H(id)) * 2; keepArt() }
+    private fun drawPromos(c: Canvas) {
+        val b = Sprites["e/promote_light"]; val it = promos.iterator()
+        while (it.hasNext()) { val p = it.next(); val T = tod - p[1]
+            if (T > 2.6f || T < 0 || b == null) { it.remove(); continue }
+            val f = min(13, (T / 2.6f * 14).toInt()); val i = p[0].toInt(); val k = SKK * 1.15f * p[2] * Z
+            val x = slotX(i) * Z; val fy = slotY(i) * Z
+            sR.set(f * 140, 0, f * 140 + 140, 360); dR.set(x - 70 * k, fy - 330 * k, x + 70 * k, fy + 30 * k)
+            c.drawBitmap(b, sR, dR, addP) }
+    }
     private fun checkTf() {
         for (id in Game.party.toList()) {
             val h = H(id)
             if (Game.pr(id) < 5 || Game.tf.contains(id)) continue
             if (Game.progress(h) >= Game.need(h)) {
-                Game.tf.add(id); Game.heroVer++; keepArt()
-                val i = slotOf(id)
-                banner(h.nm + " 변신! " + h.tf, 0xFFFFD76A.toInt()); boom(h.ess, slotX(i), slotY(i) - 30, 1.8f); shake = .4f
-                Game.save()
+                // 승급(변신) 순간: 하늘에서 빛이 내려오고, 땅에 닿을 때 모습이 바뀌어요
+                Game.tf.add(id); Game.heroVer++; Game.save()
+                tfHide.add(id); promoFx(id, true)
+                later(.32f) { tfHide.remove(id); keepArt(); val i = slotOf(id); if (i >= 0) { banner(h.nm + " 승급! " + h.tf, 0xFFFFD76A.toInt()); boom(h.ess, slotX(i), slotY(i) - 30, 1.8f); if (Game.optShake) shake = .4f } }
             }
         }
     }
@@ -694,7 +708,7 @@ object World {
     private var shadeH = -1f; private var shade: LinearGradient? = null
 
     private fun hs(id: String, a: String): Bitmap? {
-        val k = "h/" + id + (if (Game.tf.contains(id)) "2" else "")
+        val k = "h/" + id + (if (Game.tf.contains(id) && !tfHide.contains(id)) "2" else "")
         if (a != "hit" && Game.skinOn.contains(id)) Sprites[k + "_s_" + a]?.let { return it }
         return Sprites[k + "_" + a]
     }
@@ -712,7 +726,7 @@ object World {
     private val auraP = Paint().apply { isFilterBitmap = false }
     /** 영웅 한 칸: (스킨이면) 후광 → 몸 → 반짝이 */
     private fun heroSheet(c: Canvas, id: String, a: String, f: Int, x: Float, y: Float, sc: Float, fx: Boolean = true) {
-        val k = "h/" + id + (if (Game.tf.contains(id)) "2" else "")
+        val k = "h/" + id + (if (Game.tf.contains(id) && !tfHide.contains(id)) "2" else "")
         val base = Sprites[k + "_" + a]
         val skin = if (Game.skinOn.contains(id)) Sprites[k + "_s_" + a] else null
         val img = skin ?: base ?: return
@@ -829,6 +843,7 @@ object World {
             if (flat) c.restore()
             skP.alpha = 255
         }
+        drawPromos(c)
         if (Game.optSkill) Cast.draw(c) { gx, gy, sz, col, al ->
             fill.shader = RadialGradient(gx, gy, max(1f, sz / 2), (col and 0x00FFFFFF) or (((al * .55f).coerceIn(0f, 1f) * 255).toInt() shl 24), col and 0x00FFFFFF, Shader.TileMode.CLAMP)
             c.drawCircle(gx, gy, sz / 2, fill); fill.shader = null

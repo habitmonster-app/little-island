@@ -135,6 +135,7 @@ class MainActivity : Activity() {
         intent?.getStringExtra("demo")?.toIntOrNull()?.let { Game.demo(it); World.heroHp = Game.maxHp(); World.goldShown = Game.gold; World.keepArt() }
         intent?.getStringExtra("skin")?.let { for (id in Game.party) { Game.skinOwned.add(id); Game.skinOn.add(id) } }
         intent?.getStringExtra("die")?.toLongOrNull()?.let { ui.postDelayed({ World.debugDie() }, it * 1000) }
+        intent?.getStringExtra("promo")?.toLongOrNull()?.let { ui.postDelayed({ World.debugPromo() }, it * 1000) }
         intent?.getStringExtra("burst")?.let { for (k in 0 until 6) ui.postDelayed({ (list.getChildAt(2) as? LinearLayout)?.let { r -> burst.pop(r.getChildAt(r.childCount - 1), k == 5) } }, 2500L + k * 350) }
         intent?.getStringExtra("attend")?.let { ui.postDelayed({ Attend.show(this) }, 1500) }
         intent?.getStringExtra("profile")?.let { ui.postDelayed({ profile() }, 1500) }
@@ -536,7 +537,7 @@ class MainActivity : Activity() {
                     if (Game.gold >= c) { Game.gold -= c; World.goldShown = Game.gold; Game.owned.add(id); if (Game.party.size < 3) Game.party.add(id); World.banner(h.nm + " 합류!", 0xFFFFD76A.toInt()); World.keepArt(); Game.heroVer++; Game.save() }
                 } else if (Game.pr(id) < 5) {
                     val c = Game.promoCost(h)
-                    if (Game.crystals >= c) { Game.crystals -= c; Game.promo[id] = Game.pr(id) + 1; World.banner(h.nm + " 승급 " + Game.pr(id) + "단계", 0xFFC9A2FF.toInt()); Game.heroVer++; Game.save() }
+                    if (Game.crystals >= c) { Game.crystals -= c; Game.promo[id] = Game.pr(id) + 1; if (Game.inParty(id)) World.promoFx(id, false); World.banner(h.nm + " 승급 " + Game.pr(id) + "단계", 0xFFC9A2FF.toInt()); Game.heroVer++; Game.save() }
                 } else if (Game.st(id) < 3) {
                     val c = Game.starCost(h)
                     if (Game.crystals >= c) { Game.crystals -= c; Game.stars[id] = Game.st(id) + 1; World.banner(h.nm + " ★" + Game.st(id), 0xFFFFD76A.toInt()); Game.heroVer++; Game.save() }

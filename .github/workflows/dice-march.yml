@@ -263,6 +263,14 @@ jobs:
             sleep 9
             adb exec-out screencap -p > shots/ad_3.png
             adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es party bolt,rumi,serin --es wx clear --es zone 0 --es promo 3
+            sleep 3
+            for i in 0 1 2 3 4 5 6 7 8 9; do adb exec-out screencap -p > shots/promo_$i.png; sleep 0.25; done
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es party orin,phoenix,frost --es wx clear --es zone 0 --es promo 3
+            sleep 3
+            for i in 0 1 2 3 4 5 6 7 8 9; do adb exec-out screencap -p > shots/promow_$i.png; sleep 0.25; done
+            adb shell am force-stop com.dicemarch.game
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 1 --es dlg stat
             sleep 4
             adb exec-out screencap -p > shots/dlg_stat.png
