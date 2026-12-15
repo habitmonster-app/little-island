@@ -347,7 +347,7 @@ object World {
         val k = S / 88f
         c.save(); c.rotate(rotDeg, x, y)
         dR.set(x - 76 * k, y - 94 * k, x + 100 * k, y + 82 * k); c.drawBitmap(b, null, dR, smooth)
-        if (flash > 0) { flashP.colorFilter = PorterDuffColorFilter((((flash / .3f) * 230).toInt() shl 24) or 0xFFFFFF, PorterDuff.Mode.SRC_ATOP); c.drawBitmap(b, null, dR, flashP) }
+        if (flash > 0 && Game.optFlash) { flashP.colorFilter = PorterDuffColorFilter((((flash / .3f) * 230).toInt() shl 24) or 0xFFFFFF, PorterDuff.Mode.SRC_ATOP); c.drawBitmap(b, null, dR, flashP) }
         c.restore()
     }
     private fun drawRoll(c: Canvas) {
@@ -355,7 +355,7 @@ object World {
         val n = r.ids.size; val y0 = diceY()
         val a = min(1f, rollT / .25f) * (if (rollT > rollEnd - .4f) max(0f, (rollEnd - rollT) / .4f) else 1f)
         fill.color = ((a * 170).toInt() shl 24) or 0x06080D; c.drawRect(-20f, -20f, vw + 20, fieldH + 20, fill)
-        if (rollT > teaseT && reels.any { !it.done }) { fill.color = (((redT / .55f) * 70).toInt().coerceIn(0, 255) shl 24) or 0xFF2020; c.drawRect(-20f, -20f, vw + 20, fieldH + 20, fill) }
+        if (Game.optRed && rollT > teaseT && reels.any { !it.done }) { fill.color = (((redT / .55f) * 70).toInt().coerceIn(0, 255) shl 24) or 0xFF2020; c.drawRect(-20f, -20f, vw + 20, fieldH + 20, fill) }
         c.saveLayerAlpha(-20f, -20f, vw + 20, fieldH + 20, (a * 255).toInt())
         for (i in 0 until n) {
             val R = reels[i]; val id = r.ids[i]; val x = diceX(i, n)
@@ -782,7 +782,7 @@ object World {
             if (flat) c.restore()
             skP.alpha = 255
         }
-        Cast.draw(c) { gx, gy, sz, col, al ->
+        if (Game.optSkill) Cast.draw(c) { gx, gy, sz, col, al ->
             fill.shader = RadialGradient(gx, gy, max(1f, sz / 2), (col and 0x00FFFFFF) or (((al * .55f).coerceIn(0f, 1f) * 255).toInt() shl 24), col and 0x00FFFFFF, Shader.TileMode.CLAMP)
             c.drawCircle(gx, gy, sz / 2, fill); fill.shader = null
         }
@@ -810,8 +810,8 @@ object World {
             val a = if (p > .7f) (1 - p) / .3f else 1f
             outlined(c, n.txt, n.x, n.y - p * 34, sz, (n.col and 0x00FFFFFF) or ((a * 255).toInt() shl 24))
         }
-        if (Cast.flash > 0 && !wallpaper) { fill.color = ((Cast.flash / .12f * 70).toInt().coerceIn(0, 255) shl 24) or 0xFFFFFF; c.drawRect(0f, 0f, vw, fh, fill) }
-        if (hitFlash > 0) { fill.color = ((hitFlash / .15f * 60).toInt() shl 24) or 0xFF2020; c.drawRect(0f, 0f, vw, fh, fill) }
+        if (Cast.flash > 0 && !wallpaper && Game.optFlash) { fill.color = ((Cast.flash / .12f * 70).toInt().coerceIn(0, 255) shl 24) or 0xFFFFFF; c.drawRect(0f, 0f, vw, fh, fill) }
+        if (hitFlash > 0 && Game.optRed) { fill.color = ((hitFlash / .15f * 60).toInt() shl 24) or 0xFF2020; c.drawRect(0f, 0f, vw, fh, fill) }
         if (Dice.feverOn()) {
             val a = ((.35f + .15f * sin(tod * 6)) * 255).toInt()
             fill.shader = LinearGradient(0f, 0f, 0f, 70f, (a shl 24) or 0xFFC94A, 0x00FFC94A, Shader.TileMode.CLAMP); c.drawRect(0f, 0f, vw, 70f, fill)
@@ -934,7 +934,7 @@ object World {
                     dot(x, y, 2f, 12f, al(190) or 0xB8D8FF); dot(x - 2, y + 12, 2f, 8f, al(150) or 0xB8D8FF)
                     if (y > gT - 30) dot(x - 4, gT - 4, 6f, 2f, al(120) or 0xD0E4FF)
                 }
-                if (w == "storm") { val ph = md(t, 6.3f); if (ph < .09f || (ph > .16f && ph < .22f)) { fill.color = al(130) or 0xE8F0FF; c.drawRect(0f, 0f, ww, wh, fill) } }
+                if (w == "storm" && Game.optFlash) { val ph = md(t, 6.3f); if (ph < .09f || (ph > .16f && ph < .22f)) { fill.color = al(130) or 0xE8F0FF; c.drawRect(0f, 0f, ww, wh, fill) } }
             }
             "snow", "blizzard" -> {
                 val n = ((if (w == "blizzard") 170 else 90) * dn).toInt(); val vx = if (w == "blizzard") -160f else -12f
@@ -1057,7 +1057,7 @@ object World {
     private fun drawHero(c: Canvas, i: Int, id: String, x: Float, y: Float) {
         val s = acts[i]; val sc = 2f; if (!dead) shadow(c, x, y, 24f)
         if (dead) { drawFallen(c, i, id, x, y, sc); return }
-        if (hitFlash > 0 && i == 0) { sheet(c, hs(id, "hit"), 0, 2, x, y, sc); return }
+        if (hitFlash > 0 && i == 0 && Game.optRed) { sheet(c, hs(id, "hit"), 0, 2, x, y, sc); return }
         val a = when (s.st) { "atk" -> "attack"; "walk" -> "walk"; else -> "idle" }
         val fps = when (a) { "attack" -> 22f; "walk" -> 16f; else -> 6f }
         val img = hs(id, a)

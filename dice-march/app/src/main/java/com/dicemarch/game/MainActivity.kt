@@ -624,17 +624,19 @@ class MainActivity : Activity() {
     }
     private fun settings() {
         pixDialog("설정") { b, d ->
-            val names = arrayOf("화면 흔들림" to "큰 공격 때 화면이 흔들려요", "진동" to "잭팟·아이템 줍기 때 짧게 울려요", "날씨 효과" to "비·눈·안개·화산재", "피해 숫자" to "몬스터 위에 뜨는 숫자")
+            b.addView(dText("여기서 바꾸면 앱과 배경화면에 똑같이 적용돼요", 12.5f, 0xFFD6BE98.toInt()).apply { setPadding(dpi(2f), 0, 0, dpi(6f)) })
+            val names = arrayOf("화면 흔들림" to "큰 공격 때 화면이 흔들려요", "진동" to "잭팟·아이템 줍기 때 짧게 울려요", "날씨 효과" to "비·눈·안개·화산재", "피해 숫자" to "몬스터 위에 뜨는 숫자",
+                "화면 번쩍임" to "폭풍우 번개·기술 때 화면이 하얗게 번쩍", "빨간 화면" to "맞았을 때 화면·영웅이 빨개져요", "기술 효과" to "번개·별똥별 같은 기술 그림")
             names.forEachIndexed { i, nm ->
-                fun cur() = when (i) { 0 -> Game.optShake; 1 -> Game.optVib; 2 -> Game.optWx; else -> Game.optNum }
+                fun cur() = when (i) { 0 -> Game.optShake; 1 -> Game.optVib; 2 -> Game.optWx; 3 -> Game.optNum; 4 -> Game.optFlash; 5 -> Game.optRed; else -> Game.optSkill }
                 val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-                die(arrayOf("red", "yellow", "blue", "green")[i], i + 1)?.let { r.addView(ImageView(this).apply { setImageDrawable(it) }, LinearLayout.LayoutParams(dpi(30f), dpi(30f)).apply { rightMargin = dpi(9f) }) }
+                die(arrayOf("red", "yellow", "blue", "green", "purple", "red", "yellow")[i], i % 6 + 1)?.let { r.addView(ImageView(this).apply { setImageDrawable(it) }, LinearLayout.LayoutParams(dpi(30f), dpi(30f)).apply { rightMargin = dpi(9f) }) }
                 r.addView(dText(nm.first + "\n", 15f).apply { text = android.text.SpannableString(nm.first + "\n" + nm.second).apply {
                     setSpan(android.text.style.ForegroundColorSpan(0xFFD6BE98.toInt()), nm.first.length, length, 0); setSpan(android.text.style.RelativeSizeSpan(.82f), nm.first.length, length, 0) } }, LinearLayout.LayoutParams(0, -2, 1f))
                 val tg = btn("", 0, Color.WHITE, 14f)
                 fun paint() { val on = cur(); tg.text = if (on) "켜짐" else "꺼짐"; tg.background = pill(if (on) 0xFF3E9A4A.toInt() else 0xFF5A5560.toInt()); tg.setTextColor(if (on) Color.WHITE else 0xFFCFCBE0.toInt()) }
                 paint()
-                tg.setOnClickListener { val v = !cur(); when (i) { 0 -> Game.optShake = v; 1 -> Game.optVib = v; 2 -> Game.optWx = v; else -> Game.optNum = v }; Game.save(); paint() }
+                tg.setOnClickListener { val v = !cur(); when (i) { 0 -> Game.optShake = v; 1 -> Game.optVib = v; 2 -> Game.optWx = v; 3 -> Game.optNum = v; 4 -> Game.optFlash = v; 5 -> Game.optRed = v; else -> Game.optSkill = v }; Game.save(); paint() }
                 r.addView(tg, LinearLayout.LayoutParams(dpi(66f), dpi(38f)))
                 val card = FrameLayout(this).apply { background = nine(R.drawable.pix_card); setPadding(dpi(10f), dpi(7f), dpi(9f), dpi(8f)); addView(r, FrameLayout.LayoutParams(-1, -2)) }
                 b.gap(card, if (i == 0) 0f else 5f)
