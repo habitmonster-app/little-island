@@ -249,6 +249,20 @@ jobs:
             sleep 5
             adb exec-out screencap -p > shots/skin_wp.png
             adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 3 --es adbuff 1 --es offmul 2.5
+            sleep 6
+            adb exec-out screencap -p > shots/ad_25.png
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 3 --es adbuff 1 --es offmul 4
+            sleep 5
+            adb exec-out screencap -p > shots/ad_4a.png
+            sleep 1
+            adb exec-out screencap -p > shots/ad_4b.png
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 3 --es offline 180 --es offroll 1 --es offmul 3
+            sleep 9
+            adb exec-out screencap -p > shots/ad_3.png
+            adb shell am force-stop com.dicemarch.game
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 1 --es dlg stat
             sleep 4
             adb exec-out screencap -p > shots/dlg_stat.png

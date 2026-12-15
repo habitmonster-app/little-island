@@ -1175,7 +1175,7 @@ object World {
         fill.color = 0x88000000.toInt(); c.drawRect(vw - 106, t0 + 30, vw - 14, t0 + 35, fill)
         fill.color = 0xFF6FD3FF.toInt(); c.drawRect(vw - 106, t0 + 30, vw - 106 + 92 * min(1.0, Game.xp / Game.xpNeed()).toFloat(), t0 + 35, fill)
         val now = System.currentTimeMillis(); val bf = ArrayList<String>()
-        if (Game.goldBuff > now) bf.add("골드x2 " + mmss(Game.goldBuff - now))
+        if (Game.goldBuff > now) bf.add("골드x" + (if (Game.goldBuffMul % 1.0 == 0.0) Game.goldBuffMul.toInt().toString() else Game.goldBuffMul.toString()) + " " + mmss(Game.goldBuff - now))
         if (Game.atkBuff > now) bf.add("힘x2 " + mmss(Game.atkBuff - now))
         if (Dice.buffMul > 1) bf.add(Dice.buffName())
         // 피버 게이지

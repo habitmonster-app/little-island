@@ -141,6 +141,8 @@ class MainActivity : Activity() {
         intent?.getStringExtra("settings")?.let { ui.postDelayed({ settings() }, 1500) }
         intent?.getStringExtra("dlg")?.let { k -> ui.postDelayed({ when (k) { "stat" -> statDetail(); "box" -> openBox(10, false); "face" -> faceMenu(Game.party[0], 0); "skin" -> skins(); "help" -> help("dice"); "party" -> pickParty(1); else -> Data.heroById[Game.party[0]]?.let { detail(it) } } }, 1500) }
         intent?.getStringExtra("pick")?.let { pv -> ui.postDelayed({ World.debugPick(pv == "2") }, 1500) }
+        intent?.getStringExtra("offmul")?.toDoubleOrNull()?.let { OfflineDice.force = it }
+        if (intent?.getStringExtra("adbuff") == "1") ui.postDelayed({ OfflineDice.buff(this) }, 1500)
         intent?.getStringExtra("offline")?.toLongOrNull()?.let { m -> ui.postDelayed({ OfflineDice.show(this, Game.gps * m * 60 * .5 + 1234, m, intent.getStringExtra("offroll") == "1") }, 1500) }
         intent?.getStringExtra("cast")?.toFloatOrNull()?.let { World.castEvery = it }
         intent?.getStringExtra("zone")?.toIntOrNull()?.let { Game.zone = it; Game.step = 1; World.keepArt() }
@@ -170,7 +172,7 @@ class MainActivity : Activity() {
             val lt = tv(11.5f, Color.WHITE); lt.gravity = Gravity.CENTER; lt.text = label
             t.addView(lt, LinearLayout.LayoutParams(-2, -2))
             t.tag = i
-            t.setOnClickListener { tab = i; paintTabs(); buildList(); scroll.scrollTo(0, 0) }
+            t.setOnClickListener { val ch = tab != i; tab = i; paintTabs(); buildList(); scroll.scrollTo(0, 0); if (ch) Ads.maybeInter(this) }
             val fr = FrameLayout(this); fr.addView(t, FrameLayout.LayoutParams(-1, -1))
             val dot = ImageView(this).apply { setImageDrawable(die("red", 1)); visibility = View.GONE }
             fr.addView(dot, FrameLayout.LayoutParams(dpi(16f), dpi(16f), Gravity.TOP or Gravity.END).apply { topMargin = dpi(-2f); rightMargin = dpi(-1f) })
@@ -373,6 +375,7 @@ class MainActivity : Activity() {
         }
         val all = btn("전체 강화", 0, Color.WHITE, 13f); all.background = pill(0xFFC0392B.toInt())
         all.setOnClickListener {
+            Ads.maybeInter(this)
             val n = Game.buyAll()
             if (n > 0) { World.goldShown = Game.gold; World.heroHp = Game.maxHp(); World.banner("전체 강화! +" + n + "번", 0xFFFFD76A.toInt()); burst.pop(all, true) } else toast("골드가 모자라요")
             refresh()
@@ -830,6 +833,15 @@ class MainActivity : Activity() {
                 val card = FrameLayout(this).apply { background = nine(R.drawable.pix_card); setPadding(dpi(10f), dpi(7f), dpi(9f), dpi(8f)); addView(r, FrameLayout.LayoutParams(-1, -2)) }
                 b.gap(card, if (i == 0) 0f else 5f)
             }
+            run { // 전면 광고 하루 끄기 (보상 광고는 그대로 볼 수 있어요)
+                val left = Game.noInterUntil - System.currentTimeMillis()
+                val t = if (left > 0) "전면 광고 꺼짐 · " + (left / 3_600_000L) + "시간 " + (left / 60_000L % 60) + "분 남음\n보상 광고(주사위 보너스)는 그대로 볼 수 있어요" else "전면 광고 하루 끄기\n광고 1편을 보면 24시간 동안 전면 광고가 안 나와요. 보상 광고는 그대로예요"
+                val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                r.addView(dText(t, 13.5f), LinearLayout.LayoutParams(0, -2, 1f))
+                r.addView(btn(if (left > 0) "시간\n더하기" else "광고 보고\n끄기", 0, Color.WHITE, 12.5f).apply { background = pill(0xFF2B6BA8.toInt()); setOnClickListener {
+                    watchAd { Game.noInterUntil = maxOf(Game.noInterUntil, System.currentTimeMillis()) + 86_400_000L; Game.save(); toast("24시간 동안 전면 광고가 안 나와요"); d.dismiss(); settings() } } }, LinearLayout.LayoutParams(dpi(78f), dpi(46f)))
+                b.gap(FrameLayout(this).apply { background = nine(R.drawable.pix_card_gold); setPadding(dpi(10f), dpi(7f), dpi(9f), dpi(8f)); addView(r, FrameLayout.LayoutParams(-1, -2)) }, 8f)
+            }
             b.gap(dOpt("배경화면으로 설정", 0xFF6B4AA8.toInt()) { d.dismiss(); setWallpaper() }, 8f)
             b.gap(dText("버전 " + BuildConfig.VERSION_NAME, 12f, 0xFFB9A88C.toInt()).apply { gravity = Gravity.CENTER }, 6f)
         }
@@ -1047,14 +1059,14 @@ class MainActivity : Activity() {
         header("상점", null, null)
         data class S(val icon: BitmapDrawable?, val nm: String, val sub: String, val price: () -> Double, val cur: Int, val buy: () -> Unit)
         val shop = listOf(
-            S(ico("coins2"), "광고 보고 골드 2배", "광고 1편 = 10분 동안 골드 2배", { 0.0 }, 2) { val n = System.currentTimeMillis(); Game.goldBuff = maxOf(Game.goldBuff, n) + 600_000L; World.banner("골드 2배!", 0xFFFFCF4A.toInt()) },
+            S(ico("coins2"), "광고 보고 골드 주사위", "광고 1편 = 주사위 3개를 굴려 10분 동안 골드 ×2 ~ ×4", { 0.0 }, 2) { OfflineDice.buff(this) },
             S(ico("box"), "장비 뽑기", "지역보다 조금 좋은 장비 1개", { 100.0 }, 1) { openBox(1, false) },
             S(ico("box10"), "장비 뽑기 10번", "B 등급 이상 1개 꼭 들어 있어요", { 900.0 }, 1) { openBox(10, false) },
             S(ico("box_plus"), "고급 장비 뽑기", "B 등급 이상만 나와요", { 300.0 }, 1) { openBox(1, true) },
             S(ico("stones"), "강화석 20개", "장비 강화에 써요", { Game.boxCost() * 1.5 }, 0) { Game.stones += 20; World.toast(null, "강화석 +20", 0xFF8FC4FF.toInt()) },
             S(ico("bless"), "축복 주문서", "강화 성공 확률 +20%", { 30.0 }, 1) { Game.bless++; World.toast(null, "축복 주문서 +1", 0xFFFFD76A.toInt()) },
             S(ico("protect"), "보호 주문서", "강화가 실패해도 단계가 안 떨어져요", { 50.0 }, 1) { Game.protect++; World.toast(null, "보호 주문서 +1", 0xFF8FC4FF.toInt()) },
-            S(ico("pot_gold"), "골드 2배 물약", "10분 동안 골드 2배 (겹치면 시간 추가)", { 40.0 }, 1) { val n = System.currentTimeMillis(); Game.goldBuff = maxOf(Game.goldBuff, n) + 600_000L; World.banner("골드 2배!", 0xFFFFCF4A.toInt()) },
+            S(ico("pot_gold"), "골드 2배 물약", "10분 동안 골드 2배 (겹치면 시간 추가)", { 40.0 }, 1) { val n = System.currentTimeMillis(); if (Game.goldBuff <= n) Game.goldBuffMul = 2.0; Game.goldBuff = maxOf(Game.goldBuff, n) + 600_000L; World.banner("골드 2배!", 0xFFFFCF4A.toInt()) },
             S(ico("pot_atk"), "힘의 물약", "10분 동안 공격력 2배", { 40.0 }, 1) { val n = System.currentTimeMillis(); Game.atkBuff = maxOf(Game.atkBuff, n) + 600_000L; World.banner("힘이 넘쳐요! 공격력 2배", 0xFFFF7A6E.toInt()) })
         for (x in shop) row(iconView(x.icon), false, null, null, {
             if (x.cur == 2) { watchAd { x.buy(); Game.save() }; return@row }

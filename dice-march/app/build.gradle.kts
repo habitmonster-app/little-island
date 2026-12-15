@@ -8,6 +8,7 @@ fun env(k: String, def: String) = System.getenv(k)?.takeIf { it.isNotBlank() } ?
 val admobApp = env("ADMOB_APP_ID", "ca-app-pub-3940256099942544~3347511713")
 val admobBanner = env("ADMOB_BANNER_ID", "ca-app-pub-3940256099942544/9214589741")
 val admobReward = env("ADMOB_REWARDED_ID", "ca-app-pub-3940256099942544/5224354917")
+val admobInter = env("ADMOB_INTERSTITIAL_ID", "ca-app-pub-3940256099942544/1033173712")
 // 버전 번호: Codemagic 출시 빌드는 VERSION_CODE를 넘겨줘요 (플레이 스토어에 올라간 것보다 1 크게)
 val vcode = env("VERSION_CODE", env("BUILD_NUMBER", env("GITHUB_RUN_NUMBER", "1"))).toInt()
 
@@ -24,6 +25,7 @@ android {
         manifestPlaceholders["admobAppId"] = admobApp
         buildConfigField("String", "AD_BANNER", "\"" + admobBanner + "\"")
         buildConfigField("String", "AD_REWARD", "\"" + admobReward + "\"")
+        buildConfigField("String", "AD_INTER", "\"" + admobInter + "\"")
     }
     buildFeatures { buildConfig = true }
 

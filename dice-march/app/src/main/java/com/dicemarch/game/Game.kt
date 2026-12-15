@@ -79,7 +79,8 @@ object Game {
     var stones = 0.0                          // 강화석 (분해해서 얻음)
     var bless = 0; var protect = 0            // 축복 주문서(+20%p), 보호 주문서(실패해도 안 떨어짐)
     var useBless = true; var useProtect = true
-    var goldBuff = 0L; var atkBuff = 0L       // 물약 끝나는 시각
+    var noInterUntil = 0L                     // 이 시각까지 전면 광고 끄기
+    var goldBuff = 0L; var goldBuffMul = 2.0; var atkBuff = 0L       // 물약 끝나는 시각
     val deals = ArrayList<Deal>(); var dealsUntil = 0L; var freeRefresh = 0L
     var shopVer = 0
     var invVer = 0                            // 장비가 바뀌면 +1 (목록 다시 그리기용)
@@ -135,7 +136,7 @@ object Game {
             o.optJSONArray("bag")?.let { a -> for (i in 0 until a.length()) Item.fromJson(a.getJSONObject(i))?.let { bag.add(it) } }
             stones = o.optDouble("stn", 0.0); bless = o.optInt("bls"); protect = o.optInt("prt")
             useBless = o.optBoolean("ub", true); useProtect = o.optBoolean("up", true)
-            goldBuff = o.optLong("gb"); atkBuff = o.optLong("ab"); dealsUntil = o.optLong("du"); freeRefresh = o.optLong("fr")
+            goldBuff = o.optLong("gb"); goldBuffMul = o.optDouble("gbm", 2.0); noInterUntil = o.optLong("niu"); atkBuff = o.optLong("ab"); dealsUntil = o.optLong("du"); freeRefresh = o.optLong("fr")
             o.optJSONArray("deals")?.let { a -> for (i in 0 until a.length()) Deal.fromJson(a.getJSONObject(i))?.let { deals.add(it) } }
             zone = o.optInt("zone"); step = o.optInt("step")
             xp = o.optDouble("xp", 0.0); hl = o.optInt("hl", 1); last = o.optLong("last", System.currentTimeMillis())
@@ -154,7 +155,7 @@ object Game {
         o.put("tf", JSONArray(tf.toList())); o.put("tails", tails); o.put("hk", hoyaKills)
         o.put("eqh", JSONObject().also { eh -> for ((id, arr) in equipOf) eh.put(id, JSONArray(arr.map { it?.toJson() ?: JSONObject.NULL })) }); o.put("bag", JSONArray(bag.map { it.toJson() }))
         o.put("stn", stones); o.put("bls", bless); o.put("prt", protect); o.put("ub", useBless); o.put("up", useProtect)
-        o.put("gb", goldBuff); o.put("ab", atkBuff); o.put("du", dealsUntil); o.put("fr", freeRefresh); o.put("deals", JSONArray(deals.map { it.toJson() }))
+        o.put("gb", goldBuff); o.put("gbm", goldBuffMul); o.put("niu", noInterUntil); o.put("ab", atkBuff); o.put("du", dealsUntil); o.put("fr", freeRefresh); o.put("deals", JSONArray(deals.map { it.toJson() }))
         o.put("zone", zone); o.put("step", step); o.put("xp", xp); o.put("hl", hl); o.put("last", last); o.put("gps", gps); o.put("dice", Dice.toJson()); o.put("tree", Tree.toJson())
         prefs?.edit()?.putString("s", o.toString())?.apply()
     }
@@ -255,7 +256,7 @@ object Game {
     fun teamHpMul() = party.map { Data.heroById[it]!!.hp / 100 + min(pr(it), 4) * .05 }.average().let { if (it.isNaN()) 1.0 else it }
     fun maxHp() = relicMul(2) * (120 + lv[1] * 25) * 1.07.pow(lv[1] * K) * (1 + (hl - 1) * .05) * teamHpMul() * (1 + gear("hp") / 100) * Dice.hpMul() * (1 + Tree.f("b1")) * Dice.buffHp()
     fun baseIntv() = .9 / (1 + lv[2] * .07)
-    fun gmul() = skinMul() * relicMul(0) * (1 + lv[3] * .15) * 1.04.pow(lv[3] * K) * (1 + (party.sumOf { Data.heroById[it]!!.mg } + gear("mag")) / 200) * (if (goldBuff > System.currentTimeMillis()) 2.0 else 1.0) * Dice.goldMul() * (1 + Tree.f("g2")) * Dice.buffGold()
+    fun gmul() = skinMul() * relicMul(0) * (1 + lv[3] * .15) * 1.04.pow(lv[3] * K) * (1 + (party.sumOf { Data.heroById[it]!!.mg } + gear("mag")) / 200) * (if (goldBuff > System.currentTimeMillis()) goldBuffMul else 1.0) * Dice.goldMul() * (1 + Tree.f("g2")) * Dice.buffGold()
     fun xpMul() = relicMul(3) * (1 + (party.sumOf { Data.heroById[it]!!.xp } + gear("xp")) / 100) * Dice.goldMul()
     fun walkMul() = 1 + (party.map { Data.heroById[it]!!.sp }.average().let { if (it.isNaN()) 0.0 else it } + gear("spd")) / 100 * (1 + Tree.f("y2"))
     fun xpNeed() = floor(10 * 1.18.pow(hl - 1))

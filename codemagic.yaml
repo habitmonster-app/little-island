@@ -23,7 +23,7 @@ workflows:
   #  1) Team/Personal settings > Code signing identities > Android keystores
   #     에 dice_march_upload.jks 올리고 Reference name = dice_march_upload
   #  2) 이 앱 Environment variables 에 그룹 dice_march 만들고
-  #     ADMOB_APP_ID, ADMOB_BANNER_ID, ADMOB_REWARDED_ID 넣기
+  #     ADMOB_APP_ID, ADMOB_BANNER_ID, ADMOB_REWARDED_ID, ADMOB_INTERSTITIAL_ID(전면) 넣기
   #     (플레이 자동 업로드까지 하려면 GCLOUD_SERVICE_ACCOUNT_CREDENTIALS 도)
   dice-march-release:
     name: 다이스 원정대 출시 AAB
@@ -43,7 +43,7 @@ workflows:
         script: |
           ok=1
           [ -z "$CM_KEYSTORE_PATH" ] && echo "서명 키(dice_march_upload)가 없어요" && ok=0
-          for v in ADMOB_APP_ID ADMOB_BANNER_ID ADMOB_REWARDED_ID; do
+          for v in ADMOB_APP_ID ADMOB_BANNER_ID ADMOB_REWARDED_ID ADMOB_INTERSTITIAL_ID; do
             [ -z "${!v}" ] && echo "$v 가 비어 있어요 (dice_march 그룹)" && ok=0
           done
           [ $ok = 1 ] || exit 1
