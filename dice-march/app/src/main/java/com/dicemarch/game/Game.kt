@@ -68,7 +68,13 @@ object Game {
     val tf = HashSet<String>()                // 변신한 영웅
     val cnt = HashMap<String, Double>()       // 변신 조건 진행 (승급 5단계 뒤부터)
     var tails = 0; var hoyaKills = 0.0
-    val equip = arrayOfNulls<Item>(6)
+    /** 장비는 영웅마다 따로 껴요 (6칸씩). equip = 지금 장비 탭에서 고른 영웅의 장비 */
+    val equipOf = HashMap<String, Array<Item?>>()
+    var gearHero = ""
+    fun gearSel() = if (gearHero.isNotEmpty() && owned.contains(gearHero)) gearHero else (party.firstOrNull() ?: "bolt")
+    fun eq(id: String) = equipOf.getOrPut(id) { arrayOfNulls<Item>(6) }
+    val equip: Array<Item?> get() = eq(gearSel())
+    fun allEquipped() = equipOf.values.flatMap { it.filterNotNull() }
     val bag = ArrayList<Item>()
     var stones = 0.0                          // 강화석 (분해해서 얻음)
     var bless = 0; var protect = 0            // 축복 주문서(+20%p), 보호 주문서(실패해도 안 떨어짐)
@@ -104,7 +110,7 @@ object Game {
             val o = JSONObject(s)
             gold = o.optDouble("gold", 0.0); crystals = o.optDouble("cry", 0.0)
             o.optJSONArray("lv")?.let { l -> for (i in 0 until min(4, l.length())) lv[i] = l.optInt(i) }
-            optShake = o.optBoolean("os", true); optVib = o.optBoolean("ov", true); optWx = o.optBoolean("ow", true); optNum = o.optBoolean("on", true); skinOwned.clear(); skinOn.clear(); skinRw = o.optInt("skr"); o.optJSONArray("sko")?.let { for (i in 0 until it.length()) skinOwned.add(it.getString(i)) }; o.optJSONArray("skn")?.let { for (i in 0 until it.length()) skinOn.add(it.getString(i)) }; optFlash = o.optBoolean("ofl", true); optRed = o.optBoolean("ord", true); optSkill = o.optBoolean("osk", true)
+            optShake = o.optBoolean("os", true); optVib = o.optBoolean("ov", true); optWx = o.optBoolean("ow", true); optNum = o.optBoolean("on", true); skinOwned.clear(); skinOn.clear(); frameOwned.clear(); o.optJSONArray("pfw")?.let { for (i in 0 until it.length()) frameOwned.add(it.getInt(i)) }; skinRw = o.optInt("skr"); o.optJSONArray("sko")?.let { for (i in 0 until it.length()) skinOwned.add(it.getString(i)) }; o.optJSONArray("skn")?.let { for (i in 0 until it.length()) skinOn.add(it.getString(i)) }; optFlash = o.optBoolean("ofl", true); optRed = o.optBoolean("ord", true); optSkill = o.optBoolean("osk", true)
             attDay = o.optInt("atd"); attLast = o.optLong("atl")
             pfHero = o.optString("pfh", ""); pfFrame = o.optInt("pff"); maxG = o.optInt("mxg", -1); att7 = o.optBoolean("at7")
             o.optJSONArray("pfo")?.let { a -> for (i in 0 until a.length()) pfOwned.add(a.getString(i)) }
@@ -116,7 +122,10 @@ object Game {
             o.optJSONObject("cnt")?.let { p -> for (k in p.keys()) cnt[k] = p.getDouble(k) }
             o.optJSONArray("tf")?.let { a -> for (i in 0 until a.length()) tf.add(a.getString(i)) }
             tails = o.optInt("tails"); hoyaKills = o.optDouble("hk", 0.0)
-            o.optJSONArray("eq")?.let { a -> for (i in 0 until min(6, a.length())) equip[i] = a.optJSONObject(i)?.let { Item.fromJson(it) } }
+            equipOf.clear(); gearHero = ""
+            val eh = o.optJSONObject("eqh")
+            if (eh != null) { for (id in eh.keys()) { val a = eh.getJSONArray(id); val arr = eq(id); for (i in 0 until min(6, a.length())) arr[i] = a.optJSONObject(i)?.let { Item.fromJson(it) } } }
+            else o.optJSONArray("eq")?.let { a -> val arr = eq(party.firstOrNull() ?: "bolt"); for (i in 0 until min(6, a.length())) arr[i] = a.optJSONObject(i)?.let { Item.fromJson(it) } }   // 예전 저장: 공용 장비는 대장에게
             o.optJSONArray("bag")?.let { a -> for (i in 0 until a.length()) Item.fromJson(a.getJSONObject(i))?.let { bag.add(it) } }
             stones = o.optDouble("stn", 0.0); bless = o.optInt("bls"); protect = o.optInt("prt")
             useBless = o.optBoolean("ub", true); useProtect = o.optBoolean("up", true)
@@ -126,18 +135,18 @@ object Game {
             xp = o.optDouble("xp", 0.0); hl = o.optInt("hl", 1); last = o.optLong("last", System.currentTimeMillis())
             gps = o.optDouble("gps", 0.0)
             Dice.fromJson(o.optJSONObject("dice")); Tree.fromJson(o.optJSONObject("tree"))
-            for (it in equip.filterNotNull() + bag) if (it.def.g > maxG) maxG = it.def.g
+            for (it in allEquipped() + bag) if (it.def.g > maxG) maxG = it.def.g
         } catch (e: Exception) { last = System.currentTimeMillis() }
     }
 
     fun save() {
         last = System.currentTimeMillis()
         val o = JSONObject()
-        o.put("gold", gold); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("os", optShake); o.put("ov", optVib); o.put("ow", optWx); o.put("on", optNum); o.put("skr", skinRw); o.put("sko", JSONArray(skinOwned.toList())); o.put("skn", JSONArray(skinOn.toList())); o.put("ofl", optFlash); o.put("ord", optRed); o.put("osk", optSkill); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
+        o.put("gold", gold); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("os", optShake); o.put("ov", optVib); o.put("ow", optWx); o.put("on", optNum); o.put("skr", skinRw); o.put("pfw", JSONArray(frameOwned.toList())); o.put("sko", JSONArray(skinOwned.toList())); o.put("skn", JSONArray(skinOn.toList())); o.put("ofl", optFlash); o.put("ord", optRed); o.put("osk", optSkill); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
         o.put("own", JSONArray(owned.toList())); o.put("party", JSONArray(party))
         o.put("promo", JSONObject(promo as Map<*, *>)); o.put("stars", JSONObject(stars as Map<*, *>)); o.put("cnt", JSONObject(cnt as Map<*, *>))
         o.put("tf", JSONArray(tf.toList())); o.put("tails", tails); o.put("hk", hoyaKills)
-        o.put("eq", JSONArray(equip.map { it?.toJson() ?: JSONObject.NULL })); o.put("bag", JSONArray(bag.map { it.toJson() }))
+        o.put("eqh", JSONObject().also { eh -> for ((id, arr) in equipOf) eh.put(id, JSONArray(arr.map { it?.toJson() ?: JSONObject.NULL })) }); o.put("bag", JSONArray(bag.map { it.toJson() }))
         o.put("stn", stones); o.put("bls", bless); o.put("prt", protect); o.put("ub", useBless); o.put("up", useProtect)
         o.put("gb", goldBuff); o.put("ab", atkBuff); o.put("du", dealsUntil); o.put("fr", freeRefresh); o.put("deals", JSONArray(deals.map { it.toJson() }))
         o.put("zone", zone); o.put("step", step); o.put("xp", xp); o.put("hl", hl); o.put("last", last); o.put("gps", gps); o.put("dice", Dice.toJson()); o.put("tree", Tree.toJson())
@@ -146,10 +155,13 @@ object Game {
 
     // ---------- 장비 합계 ----------
     private var gearCacheVer = -1; private val gearSum = HashMap<String, Double>()
-    fun gear(stat: String): Double {
-        if (gearCacheVer != invVer) { gearSum.clear(); for (it in equip) it?.values()?.forEach { (s, v) -> gearSum[s] = (gearSum[s] ?: 0.0) + v }; gearCacheVer = invVer }
-        return gearSum[stat] ?: 0.0
+    /** 한 영웅이 낀 장비의 합 (피해·공격 속도·범위는 그 영웅에게만) */
+    fun gearH(id: String, stat: String): Double {
+        if (gearCacheVer != invVer) { gearSum.clear(); for ((hid, arr) in equipOf) for (it in arr) it?.values()?.forEach { (s, v) -> gearSum[hid + "/" + s] = (gearSum[hid + "/" + s] ?: 0.0) + v }; gearCacheVer = invVer }
+        return gearSum[id + "/" + stat] ?: 0.0
     }
+    /** 파티 전체에 걸리는 능력(체력·골드·경험치·이동·회복): 출전 3명 장비의 평균 */
+    fun gear(stat: String): Double = party.sumOf { gearH(it, stat) } / 3.0
     fun inParty(id: String) = party.contains(id)
     fun pr(id: String) = promo[id] ?: 0
     fun st(id: String) = stars[id] ?: 0
@@ -161,16 +173,24 @@ object Game {
     val relic = IntArray(6)
     // 프로필: 초상화(영웅 얼굴, 없는 영웅은 결정 50) + 프레임(조건을 채우면 열림)
     var pfHero = ""; val pfOwned = HashSet<String>(); var pfFrame = 0; var maxG = -1; var att7 = false
-    class Frame(val nm: String, val col: Int, val how: String, val ok: () -> Boolean)
+    class Frame(val nm: String, val col: Int, val how: String, val cost: Double = 0.0, val ok: () -> Boolean)
+    val frameOwned = HashSet<Int>()
+    /** 사용자가 준 원본 프로필 테두리 12종 (assets a/f/0..11, 256px, 가운데 50%가 초상화 창). 얻는 법은 이 게임에 맞춘 임시 조건 */
     val FRAMES: List<Frame> by lazy {
-        val l = ArrayList<Frame>()
-        l.add(Frame("기본", 0, "처음부터", { true }))
-        for ((i, g) in Data.grades.withIndex()) l.add(Frame(g.g + " 등급", g.color, g.g + " 등급 장비 획득", { maxG >= i }))
-        l.add(Frame("개근", 0xFFFF9A4E.toInt(), "출석 7일 다 받기", { att7 }))
-        l.add(Frame("각성", 0xFF6FE8FF.toInt(), "영웅 1명 각성", { Dice.aw.values.any { it > 0 } }))
-        l.add(Frame("2회차", 0xFFFFFFFF.toInt(), "13구역 도착 (2회차)", { zone >= 12 }))
-        for ((k, n) in SKIN_TIERS.withIndex()) l.add(Frame("스킨 " + n.first + "벌", intArrayOf(0xFF58D8B0.toInt(), 0xFFF078A8.toInt(), 0xFF9A7AF8.toInt(), 0xFFFFD84A.toInt())[k], "스킨 " + n.first + "벌 모으기", { skinOwned.size >= n.first }))
-        l
+        val dec = java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) == java.util.Calendar.DECEMBER
+        listOf(
+            Frame("기본", 0, "처음부터") { true },
+            Frame("동", 0, "5구역 도착") { zone >= 4 },
+            Frame("은", 0, "10구역 도착") { zone >= 9 },
+            Frame("금", 0, "2회차 (13구역)") { zone >= 12 },
+            Frame("다이아", 0, "3회차 (25구역)") { zone >= 24 },
+            Frame("겨울 축제", 0, "12월에 접속") { dec || frameOwned.contains(5) },
+            Frame("수집왕", 0, "스킨 10벌 모으기") { skinOwned.size >= 10 },
+            Frame("개근", 0, "출석 7일 다 받기") { att7 },
+            Frame("불꽃", 0, "결정 1,000", 1000.0) { frameOwned.contains(8) },
+            Frame("얼음", 0, "결정 1,000", 1000.0) { frameOwned.contains(9) },
+            Frame("밤하늘", 0, "결정 1,000", 1000.0) { frameOwned.contains(10) },
+            Frame("숲", 0, "결정 1,000", 1000.0) { frameOwned.contains(11) })
     }
     fun pfId() = if (pfHero.isNotEmpty() && Data.heroById.containsKey(pfHero)) pfHero else (party.firstOrNull() ?: "bolt")
     // 설정
@@ -237,11 +257,11 @@ object Game {
     /** 영웅 한 명의 한 번 공격 피해 (무기 세기와 쿨타임, 고유 보너스, 승급, 장비 반영). */
     fun heroHit(h: Data.Hero): Double {
         val per = h.f.pow(.6) * (h.cd / .9)
-        val bonus = 1 + (h.dp + min(pr(h.id), 4) * 3 + gear("dmg") + (if (h.id == "hoya") tails * 3.0 else 0.0)) / 100
+        val bonus = 1 + (h.dp + min(pr(h.id), 4) * 3 + gearH(h.id, "dmg") + (if (h.id == "hoya") tails * 3.0 else 0.0)) / 100
         return dmg() * per * bonus * Dice.dmgMul(h.id)
     }
-    fun heroIntv(h: Data.Hero) = h.cd * baseIntv() / .9 / (1 + (h.cr + gear("cd")) / 100) / Dice.spdMul(h.id) / (1 + Tree.f("y1")) / Dice.buffSpd()
-    fun area(h: Data.Hero) = 1 + (h.ar + gear("size")) / 100
+    fun heroIntv(h: Data.Hero) = h.cd * baseIntv() / .9 / (1 + (h.cr + gearH(h.id, "cd")) / 100) / Dice.spdMul(h.id) / (1 + Tree.f("y1")) / Dice.buffSpd()
+    fun area(h: Data.Hero) = 1 + (h.ar + gearH(h.id, "size")) / 100
 
     class Up(val nm: String, val base: Double, val g: Double, val max: Int)
     val UPS = listOf(Up("공격력 훈련", 10.0, 1.14, 0), Up("체력 훈련", 12.0, 1.14, 0), Up("공격 속도 훈련", 60.0, 1.32, 20), Up("골드 획득", 40.0, 1.2, 0))
@@ -294,8 +314,8 @@ object Game {
     /** 화면 확인용 미리 만든 진행 상태 (adb 로 앱을 열 때 demo=1/2) */
     fun demo(n: Int) {
         owned.clear(); party.clear(); promo.clear(); stars.clear(); tf.clear(); cnt.clear(); bag.clear()
-        for (i in 0 until 6) equip[i] = null
-        fun gearUp(g: Int, e: Int) { for ((si, sl) in Data.slots.withIndex()) { val d = Data.items.filter { it.slot == sl.first && it.g == min(6, g + si % 2) }.random(); equip[si] = Item.roll(d, zone + 1).also { it.enh = e } } }
+        equipOf.clear(); gearHero = ""
+        fun gearUp(g: Int, e: Int) { for ((pi, id) in party.withIndex()) for ((si, sl) in Data.slots.withIndex()) { if (pi == 2 && si % 2 == 1) continue; val d = Data.items.filter { it.slot == sl.first && it.g == min(6, max(0, g - pi) + si % 2) }.random(); eq(id)[si] = Item.roll(d, zone + 1).also { it.enh = max(0, e - pi * 2) } } }
         if (n == 1) {
             owned.addAll(listOf("bolt", "rumi", "serin", "kai", "pori")); party.addAll(listOf("bolt", "rumi", "serin"))
             gold = 52000.0; crystals = 820.0; lv[0] = 22; lv[1] = 25; lv[2] = 5; lv[3] = 6; zone = 1; step = 3; hl = 9; promo["bolt"] = 2; promo["rumi"] = 1
@@ -329,13 +349,16 @@ object Game {
         val si = Data.slots.indexOfFirst { s -> s.first == it.def.slot }
         var got = 0.0
         if (it.def.g > maxG) maxG = it.def.g
-        val cur = equip[si]
-        if (cur == null || it.score() > cur.score()) { equip[si] = it; if (cur != null) bag.add(cur) } else bag.add(it)
+        // 출전 영웅 중 그 칸이 비었거나 가장 약한 영웅에게, 더 좋을 때만 자동 장착
+        val who = party.minByOrNull { id -> eq(id)[si]?.score() ?: -1.0 }
+        val cur = who?.let { eq(it)[si] }
+        if (who != null && (cur == null || it.score() > cur.score())) { eq(who)[si] = it; if (cur != null) bag.add(cur) } else bag.add(it)
         while (bag.size > 20) { val w = bag.minByOrNull { b -> b.score() }!!; got += w.stoneValue(); bag.remove(w) }
         stones += got; invVer++
         return got
     }
-    fun isEquipped(it: Item) = equip.any { e -> e === it }
+    fun isEquipped(it: Item) = equipOf.values.any { arr -> arr.any { e -> e === it } }
+    fun wearer(it: Item) = equipOf.entries.firstOrNull { (_, arr) -> arr.any { e -> e === it } }?.key
 
     // ---------- 강화 ----------
     fun stoneNeed(it: Item) = 1 + it.enh / 2 + it.def.g / 2
@@ -357,7 +380,8 @@ object Game {
         crystals -= rerollCost(it)
         val n = Item.roll(it.def, it.ilvl).let { r -> Item(it.key, it.ilvl, it.mr, it.sr, r.opts, it.enh) }
         val si = Data.slots.indexOfFirst { s -> s.first == it.def.slot }
-        if (equip[si] === it) equip[si] = n else { val bi = bag.indexOf(it); if (bi >= 0) bag[bi] = n }
+        val w = wearer(it)
+        if (w != null) eq(w)[si] = n else { val bi = bag.indexOf(it); if (bi >= 0) bag[bi] = n }
         invVer++; save(); return n
     }
 

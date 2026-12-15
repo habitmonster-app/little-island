@@ -154,7 +154,7 @@ class MainActivity : Activity() {
         // 설정 톱니 (전투 화면 왼쪽, 피버 표시 아래)
         gf.addView(Button(this).apply { text = "⚙"; textSize = 17f; setTextColor(Color.WHITE); setPadding(0, 0, 0, 0); minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0; stateListAnimator = null
             background = pill(0xFF7A4E2B.toInt()); setOnClickListener { settings() } }, FrameLayout.LayoutParams(dpi(36f), dpi(36f), Gravity.TOP or Gravity.START).apply { leftMargin = dpi(16f); topMargin = dpi(122f) })
-        gf.addView(FrameLayout(this).also { pfBox = it; it.setOnClickListener { profile() } }, FrameLayout.LayoutParams(dpi(52f), dpi(52f), Gravity.TOP or Gravity.START).apply { leftMargin = dpi(8f); topMargin = dpi(64f) })
+        gf.addView(FrameLayout(this).also { pfBox = it; it.setOnClickListener { profile() } }, FrameLayout.LayoutParams(dpi(84f), dpi(84f), Gravity.TOP or Gravity.START).apply { leftMargin = -dpi(8f); topMargin = dpi(48f) })
         updPf()
         root.addView(gf, LinearLayout.LayoutParams(-1, 0, 60f))
         val pan = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = android.graphics.drawable.LayerDrawable(arrayOf(tile(R.drawable.pix_wood), nine(R.drawable.pix_stone))); setPadding(dpi(7f), dpi(2f), dpi(7f), dpi(7f)) }
@@ -257,14 +257,21 @@ class MainActivity : Activity() {
     private class CardD(r: android.content.res.Resources, b: Bitmap) : BitmapDrawable(r, b)
     private fun ico(n: String): BitmapDrawable? = Sprites["i/" + n]?.let { CardD(resources, it).apply { paint.isFilterBitmap = true } }
     /** 프로필 프레임 그림 (assets/a/f) 을 초상화 위에 씌워요 */
-    private fun framed(d: android.graphics.drawable.Drawable?, fi: Int, glow: Boolean = false): FrameLayout = FrameLayout(this).apply {
-        val p = dpi(5f)
-        addView(ImageView(this@MainActivity).apply { setImageDrawable(d); scaleType = ImageView.ScaleType.FIT_CENTER; background = nine(R.drawable.pix_slot); setPadding(p, p, p, p) },
-            FrameLayout.LayoutParams(-1, -1).apply { setMargins(p, p, p, p) })
-        val fb = Sprites["f/" + fi.coerceIn(0, Game.FRAMES.size - 1)]
-        if (fb != null) addView(ImageView(this@MainActivity).apply { setImageDrawable(BitmapDrawable(resources, fb).apply { paint.isFilterBitmap = true }); scaleType = ImageView.ScaleType.FIT_XY }, FrameLayout.LayoutParams(-1, -1))
-        if (glow) foreground = GradientDrawable().apply { setColor(0); setStroke(dpi(2f), 0xFFFFCF4A.toInt()); cornerRadius = dp(8f) }
+    /** 원본 프로필 테두리: 그림의 가운데 50%가 초상화 창이에요. 장식이 창 밖으로 퍼져요 */
+    inner class FrameView(c: Context, val d: android.graphics.drawable.Drawable?, val fi: Int) : View(c) {
+        private val slot = nine(R.drawable.pix_slot)
+        private val fp = android.graphics.Paint().apply { isFilterBitmap = true; isAntiAlias = true }
+        private val dst = android.graphics.RectF()
+        override fun onDraw(c: Canvas) {
+            val s = min(width, height).toFloat(); val x0 = (width - s) / 2; val y0 = (height - s) / 2
+            val l = (x0 + s * .25f).toInt(); val t = (y0 + s * .25f).toInt(); val r = (x0 + s * .75f).toInt(); val b = (y0 + s * .75f).toInt()
+            slot.setBounds(l, t, r, b); slot.draw(c)
+            val pad = (s * .03f).toInt()
+            d?.let { it.setBounds(l + pad, t + pad, r - pad, b - pad); it.draw(c) }
+            Sprites["f/" + fi.coerceIn(0, Game.FRAMES.size - 1)]?.let { dst.set(x0, y0, x0 + s, y0 + s); c.drawBitmap(it, null, dst, fp) }
+        }
     }
+    private fun framed(d: android.graphics.drawable.Drawable?, fi: Int): View = FrameView(this, d?.constantState?.newDrawable(resources)?.mutate() ?: d, fi)
     /** 도트 판 창: 돌 테두리 + 나무 판 + 금색 제목 + 도트 버튼 (시스템 창 대신) */
     private fun pixDialog(title: String, okText: String = "닫기", top: View? = null, fill: (LinearLayout, android.app.Dialog) -> Unit): android.app.Dialog {
         val d = android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar)
@@ -446,9 +453,9 @@ class MainActivity : Activity() {
         run {
             val ic = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER
                 val hb = Data.heroById[Game.pfId()]?.let { heroIcon(it) }; val fb = Sprites["f/" + Game.pfFrame.coerceIn(0, Game.FRAMES.size - 1)]
-                setImageDrawable(if (fb == null) hb else android.graphics.drawable.LayerDrawable(arrayOf(nine(R.drawable.pix_slot), hb ?: ColorDrawable(0), BitmapDrawable(resources, fb))).apply { val q = dpi(5f); setLayerInset(0, q, q, q, q); setLayerInset(1, q + dpi(2f), q + dpi(2f), q + dpi(2f), q + dpi(2f)) }) }
+                setImageDrawable(if (fb == null) hb else android.graphics.drawable.LayerDrawable(arrayOf(nine(R.drawable.pix_slot), hb ?: ColorDrawable(0), BitmapDrawable(resources, fb))).apply { val q = dpi(9f); setLayerInset(0, q, q, q, q); setLayerInset(1, q + dpi(1f), q + dpi(1f), q + dpi(1f), q + dpi(1f)); setLayerInset(2, -dpi(4f), -dpi(4f), -dpi(4f), -dpi(4f)) }) }
             row(ic, false, null, null, { profile() }) { t1, t2, _, b ->
-                t1.text = "내 프로필"; t2.text = "초상화는 결정으로, 프레임은 조건을 채우면 열려요"
+                t1.text = "내 프로필"; t2.text = "초상화와 테두리를 골라요. 전투 화면 왼쪽 위에 보여요"
                 setBtn(b, "꾸미기", true, col = 0xFF6B4AA8.toInt())
             }
             val sic = iconView(Sprites["h/" + Game.pfId() + "_s_pt"]?.let { BitmapDrawable(resources, it).apply { paint.isFilterBitmap = false } }, 0xFFC9A2FF.toInt())
@@ -623,8 +630,8 @@ class MainActivity : Activity() {
         dlg = pixDialog("내 프로필") { box, _ ->
             val cur = Game.FRAMES[Game.pfFrame.coerceIn(0, Game.FRAMES.size - 1)]
             val topRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            topRow.addView(framed(Data.heroById[Game.pfId()]?.let { heroIcon(it) }, Game.pfFrame), LinearLayout.LayoutParams(dpi(84f), dpi(84f)))
-            topRow.addView(dText((Data.heroById[Game.pfId()]?.nm ?: "") + "\n" + cur.nm + " 프레임\n결정 " + Game.fmt(Game.crystals)).apply { setPadding(dpi(12f), 0, 0, 0) })
+            topRow.addView(framed(Data.heroById[Game.pfId()]?.let { heroIcon(it) }, Game.pfFrame), LinearLayout.LayoutParams(dpi(120f), dpi(120f)))
+            topRow.addView(dText((Data.heroById[Game.pfId()]?.nm ?: "") + "\n" + cur.nm + " 테두리\n결정 " + Game.fmt(Game.crystals)).apply { setPadding(dpi(12f), 0, 0, 0) })
             box.addView(dCard(topRow, true))
             box.addView(label("초상화 · 없는 영웅은 결정 50"))
             var line: LinearLayout? = null
@@ -648,20 +655,23 @@ class MainActivity : Activity() {
                 }
                 line!!.addView(cell, LinearLayout.LayoutParams(0, dpi(56f), 1f).apply { setMargins(dpi(2f), dpi(2f), dpi(2f), dpi(2f)) })
             }
-            box.addView(label("프레임 · 조건을 채우면 열려요"))
+            box.addView(label("테두리 · 조건을 채우거나 결정으로 사요"))
             Game.FRAMES.forEachIndexed { i, f ->
-                if (i % 4 == 0) { line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }; box.addView(line) }
-                val ok = f.ok()
+                if (i % 3 == 0) { line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }; box.addView(line) }
+                val ok = f.ok(); if (ok && i == 5) Game.frameOwned.add(5)
                 val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; background = nine(if (i == Game.pfFrame) R.drawable.pix_card_gold else R.drawable.pix_card); setPadding(dpi(4f), dpi(6f), dpi(4f), dpi(6f)) }
                 val fr = framed(if (ok) Data.heroById[Game.pfId()]?.let { heroIcon(it) } else null, i)
-                if (!ok) fr.alpha = .45f
-                cell.addView(fr, LinearLayout.LayoutParams(dpi(58f), dpi(58f)))
+                if (!ok) fr.alpha = .6f
+                cell.addView(fr, LinearLayout.LayoutParams(dpi(78f), dpi(78f)))
                 cell.addView(tv(12f, if (i == Game.pfFrame) 0xFFFFE08A.toInt() else if (ok) Color.WHITE else 0xFFB9A88C.toInt()).apply { maxLines = 3; ellipsize = null; gravity = Gravity.CENTER
                     text = if (i == Game.pfFrame) "✔ " + f.nm else if (ok) f.nm else f.how; setPadding(0, dpi(3f), 0, 0) })
-                cell.setOnClickListener { if (ok) { Game.pfFrame = i; again() } else Toast.makeText(this, f.nm + " 프레임: " + f.how, Toast.LENGTH_SHORT).show() }
+                cell.setOnClickListener {
+                    if (ok) { Game.pfFrame = i; again() }
+                    else if (f.cost > 0 && Game.crystals >= f.cost) { Game.crystals -= f.cost; Game.frameOwned.add(i); Game.pfFrame = i; World.banner(f.nm + " 테두리!", 0xFFC9A2FF.toInt()); again() }
+                    else Toast.makeText(this, f.nm + " 테두리: " + f.how + (if (f.cost > 0) " (결정이 모자라요)" else ""), Toast.LENGTH_SHORT).show() }
                 line!!.addView(cell, LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(dpi(2f), dpi(2f), dpi(2f), dpi(2f)) })
             }
-            (line as? LinearLayout)?.let { l -> while (l.childCount < 4) l.addView(View(this), LinearLayout.LayoutParams(0, dpi(10f), 1f).apply { setMargins(dpi(2f), dpi(2f), dpi(2f), dpi(2f)) }) }
+            (line as? LinearLayout)?.let { l -> while (l.childCount < 3) l.addView(View(this), LinearLayout.LayoutParams(0, dpi(10f), 1f).apply { setMargins(dpi(2f), dpi(2f), dpi(2f), dpi(2f)) }) }
         }
     }
     private var skinSel: String? = null
@@ -713,7 +723,7 @@ class MainActivity : Activity() {
         dlg = pixDialog("스킨 옷장", top = prev) { box, _ ->
             val nx = Game.SKIN_TIERS.getOrNull(Game.skinRw)
             box.addView(dCard(dText("가진 스킨만큼 공격력·골드 영구 증가 (보통 +1% · 화려 +2% · 전설 +3%)\n모은 스킨 " + Game.skinOwned.size + "/" + Game.SKINS.size + "벌 · 지금 +" + Game.skinPct() + "% · 결정 " + Game.fmt(Game.crystals) +
-                (if (nx != null) "\n다음 수집 보상: " + nx.first + "벌 → 결정 " + nx.second.toInt() + " + 전용 테두리" else "\n수집 보상을 모두 받았어요!"), 14f), true))
+                (if (nx != null) "\n다음 수집 보상: " + nx.first + "벌 → 결정 " + nx.second.toInt() + (if (nx.first == 10) " + 수집왕 테두리" else "") else "\n수집 보상을 모두 받았어요!"), 14f), true))
             var line: LinearLayout? = null
             var i = 0
             for ((id, nm) in Game.SKINS.entries.sortedByDescending { Game.skinTier(it.key) }.map { it.key to it.value }) { val h = Data.heroById[id] ?: continue
@@ -735,7 +745,7 @@ class MainActivity : Activity() {
                     else if (own) { skinSel = id; Game.skinOn.add(id); again() }
                     else if (!hero) toast(h.nm + " 영웅을 먼저 영입해 주세요")
                     else if (Game.crystals >= cost) { Game.crystals -= cost; Game.skinOwned.add(id); Game.skinOn.add(id); skinSel = id; World.banner(h.nm + " · " + nm + " 스킨!", 0xFFC9A2FF.toInt())
-                        val rw = Game.skinReward(); if (rw > 0) toast("스킨 " + Game.skinOwned.size + "벌 수집! 결정 +" + rw.toInt() + ", 전용 테두리가 열렸어요")
+                        val rw = Game.skinReward(); if (rw > 0) toast("스킨 " + Game.skinOwned.size + "벌 수집! 결정 +" + rw.toInt())
                         again() }
                     else toast("결정이 모자라요 (" + Game.fmt(cost) + ")")
                 }
@@ -772,6 +782,7 @@ class MainActivity : Activity() {
 
     /** RPG 장비 창: 가운데 대장 영웅(정면, 도트 그대로), 양옆 장비 6칸, 위에 LV 판 */
     inner class Doll(c: Context) : View(c) {
+        var gear = false
         private val px = android.graphics.Paint().apply { isFilterBitmap = false; isAntiAlias = false }
         private val tp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { typeface = Sprites.font; textAlign = android.graphics.Paint.Align.CENTER }
         private val sp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { typeface = Sprites.font; textAlign = android.graphics.Paint.Align.CENTER; style = android.graphics.Paint.Style.STROKE; color = 0xFF140B05.toInt() }
@@ -785,7 +796,7 @@ class MainActivity : Activity() {
         override fun onDraw(c: Canvas) {
             val w = width.toFloat(); val h = height.toFloat()
             card.setBounds(0, 0, width, height); card.draw(c)
-            val id = Game.party.firstOrNull() ?: return
+            val id = if (gear) Game.gearSel() else (Game.party.firstOrNull() ?: return)
             val hero = Data.heroes.firstOrNull { it.id == id }
             // 장비 칸: 왼쪽 3, 오른쪽 3
             val ss = (h - dp(30f)) / 3.3f; val gap = (h - dp(14f) - ss * 3) / 2
@@ -828,7 +839,7 @@ class MainActivity : Activity() {
             postInvalidateDelayed(160)
         }
     }
-    private fun addDoll() { list.addView(Doll(this), LinearLayout.LayoutParams(-1, dpi(196f)).apply { topMargin = dpi(6f) }); addStats() }
+    private fun addDoll(gear: Boolean = false) { list.addView(Doll(this).also { it.gear = gear }, LinearLayout.LayoutParams(-1, dpi(196f)).apply { topMargin = dpi(6f) }); addStats() }
     /** 능력치 판: 주사위 색 아이콘 + 큰 숫자 6칸 (항상 보임). "자세히" 를 누르면 전체 목록 */
     private fun statList(): List<Triple<String, String, String>> {
         fun pct(v: Double) = "+" + Math.round((v - 1) * 100) + "%"
@@ -877,13 +888,25 @@ class MainActivity : Activity() {
         }
     }
     private fun buildGear() {
-        addDoll()
+        // 누구 장비인지 고르기: 출전 영웅이 앞, 나머지 가진 영웅이 뒤
+        val selBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dpi(6f), 0, 0) }
+        for (id in Game.party + Game.owned.filter { !Game.inParty(it) }) { val h = Data.heroById[id] ?: continue
+            val on = id == Game.gearSel(); val n = Game.eq(id).count { it != null }
+            val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; background = if (on) pill(0xFFE9B04A.toInt()) else slotBg(0); setPadding(dpi(4f), dpi(5f), dpi(4f), dpi(4f)) }
+            cell.addView(ImageView(this).apply { setImageDrawable(heroIcon(h)); scaleType = ImageView.ScaleType.FIT_CENTER }, LinearLayout.LayoutParams(dpi(40f), dpi(40f)))
+            cell.addView(tv(11.5f, if (on) 0xFF2A1800.toInt() else Color.WHITE).apply { gravity = Gravity.CENTER; text = h.nm }, LinearLayout.LayoutParams(-1, -2))
+            cell.addView(tv(10.5f, if (on) 0xFF5A3A00.toInt() else if (Game.inParty(id)) 0xFF9EF07A.toInt() else 0xFFB9A88C.toInt()).apply { gravity = Gravity.CENTER; text = (if (Game.inParty(id)) "출전 " else "") + n + "/6" }, LinearLayout.LayoutParams(-1, -2))
+            cell.setOnClickListener { Game.gearHero = id; Game.invVer++; buildList() }
+            selBar.addView(cell, LinearLayout.LayoutParams(dpi(62f), -2).apply { rightMargin = dpi(4f) })
+        }
+        list.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(selBar) })
+        addDoll(true)
         row(iconView(ico("bless")), true, null, { Game.useBless = !Game.useBless; Game.save() }, { Game.useProtect = !Game.useProtect; Game.save() }) { t1, t2, a, b ->
             t1.text = "강화 재료"; t2.text = "강화석 " + Game.fmt(Game.stones) + " · 축복 " + Game.bless + "장 · 보호 " + Game.protect + "장"
             a?.let { setBtn(it, "축복\n" + (if (Game.useBless) "쓰기" else "안 씀"), true, col = if (Game.useBless) 0xFF8A6B1E.toInt() else 0xFF33334A.toInt()) }
             setBtn(b, "보호 주문서\n" + (if (Game.useProtect) "쓰기" else "안 씀"), true, col = if (Game.useProtect) 0xFF2B5A8A.toInt() else 0xFF33334A.toInt())
         }
-        header("장착 장비 · 파티 공용 (모든 영웅에게 똑같이 적용, 좋은 장비는 자동 장착)", null, null)
+        header((Data.heroById[Game.gearSel()]?.nm ?: "") + "의 장비 · 영웅마다 따로 껴요 (좋은 장비는 출전 영웅에게 자동 장착)", null, null)
         for ((si, s) in Data.slots.withIndex()) {
             val it0 = Game.equip[si]
             row(iconView(gearIcon(it0), it0?.let { gradeOf(it).color } ?: 0), true, null, {
@@ -923,7 +946,7 @@ class MainActivity : Activity() {
             }) { t1, t2, a, b ->
                 t1.text = "[" + g.g + "] " + it.def.nm + (if (it.enh > 0) " +" + it.enh else "") + " · " + it.def.slotKo; t1.setTextColor(g.color); t2.text = it.line()
                 a?.let { av -> setBtn(av, "분해\n+" + it.stoneValue().toInt(), true, col = 0xFF5A3A3A.toInt()) }
-                setBtn(b, "끼기", true, col = 0xFF2B3A6B.toInt())
+                setBtn(b, (Data.heroById[Game.gearSel()]?.nm ?: "") + "\n끼기", true, col = 0xFF2B3A6B.toInt())
             }
         }
     }

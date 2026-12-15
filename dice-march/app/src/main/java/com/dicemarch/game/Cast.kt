@@ -238,7 +238,7 @@ object Cast {
                 }
                 "flower", "shroom" -> { // 줄기가 솟고 꽃·버섯갓이 피어요
                     val hh = 64 * up
-                    if (hh > 4) {
+                    if (hh > 14) {
                         var yy = 0f; while (yy < hh) { val wx = sin(yy * .12f + i) * 3; box(c, x + wx - 5, g - yy - 4, 10f, 4f, dark(o.d.c2)); yy += 4 }
                         yy = 0f; while (yy < hh) { val wx = sin(yy * .12f + i) * 3; box(c, x + wx - 3, g - yy - 4, 6f, 4f, a(if (o.d.v == "flower") o.d.c1 else 0xFFF2E8D0.toInt(), 1f)); box(c, x + wx - 3, g - yy - 4, 2f, 4f, a(WHITE, .6f)); yy += 4 }
                         val ty = g - hh; val open = ((e - .1f) / .15f).coerceIn(0f, 1f)
@@ -247,7 +247,7 @@ object Cast {
                                 if (pass == 0) disc(c, px, py, 11f * open + 2, dark(o.d.c2)) else { disc(c, px, py, 11f * open, a(o.d.c2, 1f)); disc(c, px - 2, py - 2, 5f * open, a(WHITE, .7f)) } }
                             disc(c, x, ty, 8f, dark(o.d.c2)); disc(c, x, ty, 6f, 0xFFFFE27A.toInt()); box(c, x - 2, ty - 2, 2f, 2f, a(WHITE, 1f))
                         } else {
-                            val r = 12 + 16 * open
+                            val r = (12 + 16 * open) * min(1f, up * 1.4f)
                             var yy2 = -r; while (yy2 <= 0f) { val w = sqrt(max(0f, r * r - yy2 * yy2)); box(c, x - w - 2, ty + yy2 * .75f - 2, w * 2 + 4, 6f, dark(o.d.c1)); yy2 += 2 }
                             yy2 = -r; while (yy2 <= 0f) { val w = sqrt(max(0f, r * r - yy2 * yy2)); box(c, x - w, ty + yy2 * .75f, w * 2, 2f, a(if (yy2 > -4) o.d.c2 else o.d.c1, 1f)); yy2 += 2 }
                             for (j in 0 until 4) disc(c, x - r * .6f + j * r * .4f, ty - r * (.3f + .2f * (j % 2)), 3f, a(WHITE, .95f))

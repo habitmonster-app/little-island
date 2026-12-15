@@ -780,7 +780,7 @@ object World {
             p.gx = x * Z; p.gy = y * Z
         }
         // 장비 강화 합계 오라 (+12 파랑, +24 보라, +40 금빛)
-        val es = Game.equip.sumOf { it?.enh ?: 0 }
+        val es = Game.eq(Game.party.firstOrNull() ?: "bolt").sumOf { it?.enh ?: 0 }
         if (es >= 12 && !dead) { val row = if (es >= 40) 4 else if (es >= 24) 2 else 3; addP.alpha = ((.45f + .2f * sin(tod * 3)) * 255).toInt(); cellAt(c, gs, 32, 0, row, hx, ln - 8, 120f, addP); addP.alpha = 255 }
         if (!dead) for (i in 0 until min(3, Game.party.size)) { val w = Dice.awOf(Game.party[i]); if (w > 0) { addP.alpha = ((.55f + .25f * sin(tod * 4 + i)) * 255).toInt(); cellAt(c, gs, 32, 0, Dice.AW_ROWS[(w - 1) % 5], slotX(i), slotY(i) - 6, 70f + min(w, 5) * 10f, addP); addP.alpha = 255 } }
         data class E(val y: Float, val f: () -> Unit)
