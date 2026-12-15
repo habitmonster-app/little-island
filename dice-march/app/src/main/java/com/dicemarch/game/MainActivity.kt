@@ -277,6 +277,7 @@ class MainActivity : Activity() {
     }
     private fun framed(d: android.graphics.drawable.Drawable?, fi: Int): View = FrameView(this, d?.constantState?.newDrawable(resources)?.mutate() ?: d, fi)
     /** 도트 판 창: 돌 테두리 + 나무 판 + 금색 제목 + 도트 버튼 (시스템 창 대신) */
+    private var dlgSc: ScrollView? = null; private var restoreY = 0; private var skinBarX = 0
     private fun pixDialog(title: String, okText: String = "닫기", top: View? = null, fill: (LinearLayout, android.app.Dialog) -> Unit): android.app.Dialog {
         val d = android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar)
         val scrim = FrameLayout(this).apply { setBackgroundColor(0xB8000000.toInt()); setOnClickListener { d.dismiss() } }
@@ -294,6 +295,10 @@ class MainActivity : Activity() {
             override fun onMeasure(w: Int, h: Int) { super.onMeasure(w, View.MeasureSpec.makeMeasureSpec(maxH, View.MeasureSpec.AT_MOST)) }
         }.apply { isScrollbarFadingEnabled = false; isVerticalScrollBarEnabled = true; addView(body) }
         pan.addView(sc, LinearLayout.LayoutParams(-1, -2))
+        // 창을 다시 그릴 때(초상화·테두리·스킨 고르기) 보던 자리 그대로: 안 그러면 누를 때마다 맨 위로 튕겨요
+        val ry = restoreY; restoreY = 0; dlgSc = sc
+        if (ry > 0) sc.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
+            override fun onLayoutChange(v: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, orr: Int, ob: Int) { sc.scrollTo(0, ry); if (sc.scrollY > 0 || body.height > 0) sc.removeOnLayoutChangeListener(this) } })
         fill(body, d)
         pan.addView(btn(okText, 0, 0xFF2A1800.toInt(), 16f).apply { background = pill(0xFFE9B04A.toInt()); setOnClickListener { d.dismiss() } }, LinearLayout.LayoutParams(-1, dpi(44f)).apply { topMargin = dpi(4f) })
         scrim.addView(pan, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER).apply { setMargins(dpi(18f), dpi(24f), dpi(18f), dpi(24f)) })
@@ -687,7 +692,7 @@ class MainActivity : Activity() {
     /** 프로필 꾸미기: 초상화(가진 영웅은 무료, 없는 영웅은 결정 50) + 프레임(조건 달성) */
     private fun profile() {
         var dlg: android.app.Dialog? = null
-        fun again() { dlg?.dismiss(); Game.heroVer++; Game.save(); updPf(); profile() }
+        fun again() { restoreY = dlgSc?.scrollY ?: 0; val old = dlg; Game.heroVer++; Game.save(); updPf(); profile(); old?.dismiss() }
         fun label(t: String) = TextView(this).apply { text = t; typeface = Sprites.title; textSize = 14f; setTextColor(0xFFFFD76A.toInt()); setPadding(dpi(2f), dpi(10f), 0, dpi(4f)); setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) }
         dlg = pixDialog("내 프로필") { box, _ ->
             val cur = Game.FRAMES[Game.pfFrame.coerceIn(0, Game.FRAMES.size - 1)]
@@ -780,7 +785,8 @@ class MainActivity : Activity() {
     private fun skins() {
         var dlg: android.app.Dialog? = null
         val hid = skinSel?.takeIf { Skins.LIST.containsKey(it) } ?: Game.party.firstOrNull() ?: "bolt"
-        fun again(id: String = hid) { skinSel = id; dlg?.dismiss(); Game.heroVer++; Game.invVer++; Game.save(); heroIconCache.clear(); updPf(); buildList(); skins() }
+        var hbar: HorizontalScrollView? = null
+        fun again(id: String = hid) { skinSel = id; restoreY = dlgSc?.scrollY ?: 0; skinBarX = hbar?.scrollX ?: 0; val old = dlg; Game.heroVer++; Game.invVer++; Game.save(); heroIconCache.clear(); updPf(); buildList(); skins(); old?.dismiss() }
         val prev = SkinPrev(this); prev.hid = hid; prev.sn = Game.skinOn[hid] ?: 1
         val h = Data.heroById[hid]!!
         dlg = pixDialog("스킨 옷장", top = prev) { box, _ ->
@@ -795,7 +801,7 @@ class MainActivity : Activity() {
                 cell.setOnClickListener { again(id) }
                 bar.addView(cell, LinearLayout.LayoutParams(dpi(58f), -2).apply { rightMargin = dpi(4f) })
             }
-            box.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(bar) })
+            box.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(bar); hbar = this; val bx = skinBarX; if (bx > 0) post { scrollTo(bx, 0) } })
             // 2) 그 영웅의 3벌
             val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }; box.gap(line, 6f)
             val hero = Game.owned.contains(hid)
