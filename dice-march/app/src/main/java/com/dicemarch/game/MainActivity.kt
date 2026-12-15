@@ -22,6 +22,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.widget.*
 import kotlin.math.min
+import android.graphics.Paint
 import kotlin.random.Random
 
 /** 앱 화면: 위에는 싸우는 장면, 아래에는 강화 / 영웅 / 장비 탭. */
