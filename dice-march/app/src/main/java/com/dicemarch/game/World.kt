@@ -737,18 +737,18 @@ object World {
             val die = pickDie(p) ?: continue
             if (p.got >= 0) {   // 톡! 하고 위로 튀며 빙글 굴러요 (화면 좌표에서 계산)
                 val k = p.got / .55f; val x = p.gx / Z; val y = p.gy / Z - 70 * sin(k * PI.toFloat()) * 1.2f
-                val sz = 34f * (1 + k * .5f)
+                val sz = 52f * (1 + k * .5f)
                 c.save(); c.rotate(k * 720f, x, y); dR.set(x - sz / 2, y - sz / 2, x + sz / 2, y + sz / 2); c.drawBitmap(Sprites["d/" + (if (p.col == "gold") "gold" else p.col + "_" + (1 + ((k * 12).toInt() % 6)))] ?: die, null, dR, smooth); c.restore()
                 continue
             }
-            val x = p.wx - cam; val bob = abs(sin(p.t * 3.2f)) * 7; val y = ln - 16 - bob
+            val x = p.wx - cam; val bob = abs(sin(p.t * 3.2f)) * 7; val y = ln - 27 - bob
             val fade = if (p.t > 84) (90 - p.t) / 6 else min(1f, p.t * 2)
-            Sprites["d/glow_" + (if (p.col == "xp") "yellow" else p.col)]?.let { gb -> addP.alpha = ((.55f + .3f * sin(tod * 5)) * 255 * fade).toInt(); val gsz = 70f; dR.set(x - gsz / 2, y - gsz / 2, x + gsz / 2, y + gsz / 2); c.drawBitmap(gb, null, dR, addP); addP.alpha = 255 }
-            shadow(c, x, ln, 12f - bob * .5f)
-            val sz = 32f; smooth.alpha = (fade * 255).toInt(); dR.set(x - sz / 2, y - sz / 2, x + sz / 2, y + sz / 2); c.drawBitmap(die, null, dR, smooth); smooth.alpha = 255
+            Sprites["d/glow_" + (if (p.col == "xp") "yellow" else p.col)]?.let { gb -> addP.alpha = ((.55f + .3f * sin(tod * 5)) * 255 * fade).toInt(); val gsz = 120f; dR.set(x - gsz / 2, y - gsz / 2, x + gsz / 2, y + gsz / 2); c.drawBitmap(gb, null, dR, addP); addP.alpha = 255 }
+            shadow(c, x, ln, 20f - bob * .6f)
+            val sz = 52f; smooth.alpha = (fade * 255).toInt(); dR.set(x - sz / 2, y - sz / 2, x + sz / 2, y + sz / 2); c.drawBitmap(die, null, dR, smooth); smooth.alpha = 255
             // 눌러 달라는 작은 화살표
-            if ((p.t * 2).toInt() % 3 != 2) { val ay = y - 34 - abs(sin(p.t * 6)) * 5; fill.color = 0xFFFFFFFF.toInt()
-                c.drawRect(x - 6, ay, x + 6, ay + 3, fill); c.drawRect(x - 4, ay + 3, x + 4, ay + 6, fill); c.drawRect(x - 2, ay + 6, x + 2, ay + 9, fill) }
+            if ((p.t * 2).toInt() % 3 != 2) { val ay = y - 52 - abs(sin(p.t * 6)) * 6; fill.color = 0xFFFFFFFF.toInt()
+                fill.color = 0xFF000000.toInt(); c.drawRect(x - 11, ay - 2, x + 11, ay + 6, fill); c.drawRect(x - 7, ay + 6, x + 7, ay + 11, fill); c.drawRect(x - 4, ay + 11, x + 4, ay + 16, fill); fill.color = 0xFFFFFFFF.toInt(); c.drawRect(x - 9, ay, x + 9, ay + 4, fill); c.drawRect(x - 6, ay + 4, x + 6, ay + 9, fill); c.drawRect(x - 2.5f, ay + 9, x + 2.5f, ay + 14, fill) }
             p.gx = x * Z; p.gy = y * Z
         }
         // 장비 강화 합계 오라 (+12 파랑, +24 보라, +40 금빛)
