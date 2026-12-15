@@ -84,7 +84,7 @@ object OfflineDice {
             val shown = if (st == 2) { val k = min(1f, (t - .2f).coerceAtLeast(0f) / 1.1f); gold * (1 + (mul - 1) * (1 - (1 - k) * (1 - k) * (1 - k))) } else gold
             text(c, "+" + Game.fmt(shown) + " 골드", 195f, top + 122, if (st == 2) 30f else 26f, 0xFFFFD23F.toInt(), Sprites.title)
             // 주사위 3개
-            val dy = top + 215; val DS = 84f
+            val dy = top + 198; val DS = 84f
             for (i in 0..2) {
                 val x = 195f + (i - 1) * 104
                 when {
@@ -108,13 +108,13 @@ object OfflineDice {
                 for (sp in sparks) { val sx = sp[0] + sp[2] * t; val sy = sp[1] + sp[3] * t + 700 * t * t
                     if (t < 1.4f) { fill.color = (((1 - t / 1.4f) * 255).toInt() shl 24) or (if (sp[4] > .5f) 0xFFE066 else 0xFFFFFF); c.drawRect(sx - 3, sy - 3, sx + 3, sy + 3, fill) } }
                 val pop = if (t < .25f) 1 + .35f * sin(t / .25f * PI.toFloat()) else 1f
-                text(c, combo + " " + ms(mul), 195f, dy + 96, 34f * pop, when (mul) { 4.0 -> 0xFFFFD76A.toInt(); 3.0 -> 0xFFC9A2FF.toInt(); 2.5 -> 0xFF8FE4FF.toInt(); else -> 0xFFE8E2FF.toInt() }, Sprites.title)
+                text(c, combo + " " + ms(mul), 195f, dy + 86, 32f * pop, when (mul) { 4.0 -> 0xFFFFD76A.toInt(); 3.0 -> 0xFFC9A2FF.toInt(); 2.5 -> 0xFF8FE4FF.toInt(); else -> 0xFFE8E2FF.toInt() }, Sprites.title)
             }
             // 족보표
-            val ly = dy + 128
+            val ly = dy + 116
             val rows = listOf(Triple("아무것도 아니면", 2.0, 0xFFE8E2FF.toInt()), Triple("같은 수", 2.5, 0xFF8FE4FF.toInt()), Triple("같은 색", 3.0, 0xFFC9A2FF.toInt()), Triple("같은 색 · 같은 수", 4.0, 0xFFFFD76A.toInt()))
             for ((i, r) in rows.withIndex()) {
-                val y = ly + i * 22f; val on = st == 2 && r.second == mul
+                val y = ly + i * 21f; val on = st == 2 && r.second == mul
                 if (on) { fill.color = 0x55FFD76A; c.drawRect(60f, y - 15, 330f, y + 6, fill) }
                 txt.textAlign = Paint.Align.LEFT; stroke.textAlign = Paint.Align.LEFT
                 text(c, r.first, 70f, y, 14f, if (st == 2 && !on) 0xFF7A748C.toInt() else r.third)
