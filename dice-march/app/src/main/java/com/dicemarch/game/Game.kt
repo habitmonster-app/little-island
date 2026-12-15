@@ -143,7 +143,7 @@ object Game {
             zone = o.optInt("zone"); step = o.optInt("step")
             xp = o.optDouble("xp", 0.0); hl = o.optInt("hl", 1); last = o.optLong("last", System.currentTimeMillis())
             gps = o.optDouble("gps", 0.0)
-            Dice.fromJson(o.optJSONObject("dice")); Tree.fromJson(o.optJSONObject("tree"))
+            Dice.fromJson(o.optJSONObject("dice")); Daily.fromJson(o.optJSONObject("day")); Tree.fromJson(o.optJSONObject("tree"))
             for (it in allEquipped() + bag) if (it.def.g > maxG) maxG = it.def.g
         } catch (e: Exception) { last = System.currentTimeMillis() }
     }
@@ -158,7 +158,7 @@ object Game {
         o.put("eqh", JSONObject().also { eh -> for ((id, arr) in equipOf) eh.put(id, JSONArray(arr.map { it?.toJson() ?: JSONObject.NULL })) }); o.put("bag", JSONArray(bag.map { it.toJson() }))
         o.put("stn", stones); o.put("bls", bless); o.put("prt", protect); o.put("ub", useBless); o.put("up", useProtect)
         o.put("gb", goldBuff); o.put("gbm", goldBuffMul); o.put("niu", noInterUntil); o.put("ab", atkBuff); o.put("du", dealsUntil); o.put("fr", freeRefresh); o.put("deals", JSONArray(deals.map { it.toJson() }))
-        o.put("zone", zone); o.put("step", step); o.put("xp", xp); o.put("hl", hl); o.put("last", last); o.put("gps", gps); o.put("dice", Dice.toJson()); o.put("tree", Tree.toJson())
+        o.put("zone", zone); o.put("step", step); o.put("xp", xp); o.put("hl", hl); o.put("last", last); o.put("gps", gps); o.put("dice", Dice.toJson()); o.put("day", Daily.toJson()); o.put("tree", Tree.toJson())
         prefs?.edit()?.putString("s", o.toString())?.apply()
     }
 
@@ -248,7 +248,7 @@ object Game {
             if (best < 0 || bc > gold) break
             gold -= bc; if (best < 10) lv[best]++ else relic[best - 10]++; n++
         }
-        if (n > 0) save()
+        if (n > 0) { Daily.add(1, n); save() }
         return n
     }
     fun relicCost(i: Int, l: Int = relic[i]) = floor((800.0 + i * 150) * 1.13.pow(l * K) * (1 + l * .5))
@@ -303,10 +303,11 @@ object Game {
         else -> cnt[h.id] ?: 0.0
     }
 
+    const val OFF_HOURS = 12   // 쉬는 동안 골드는 12시간까지만 쌓여요 (하루 한두 번 받으러 오게)
     fun offlineGold(): Pair<Double, Long> {
         val away = (System.currentTimeMillis() - last) / 1000
         if (away < 60 || gps <= 0) return Pair(0.0, away)
-        return Pair(gps * min(away.toDouble(), 8 * 3600.0) * .5 * (1 + Tree.f("y4")) * relicMul(5), away)
+        return Pair(gps * min(away.toDouble(), OFF_HOURS * 3600.0) * .5 * (1 + Tree.f("y4")) * relicMul(5), away)
     }
 
     /** 큰 수 단위: 만 억 조 경 해 자 양 구 간 정 재 극 … (4자리마다 바뀌어서 숫자는 늘 4자리 이하) */
@@ -378,7 +379,7 @@ object Game {
     fun enhance(it: Item): Int {
         val c = it.enhCost(); val sn = stoneNeed(it)
         if (gold < c || stones < sn || it.enh >= 10) return -1
-        gold -= c; stones -= sn
+        gold -= c; stones -= sn; Daily.add(1)
         val usedBless = useBless && bless > 0 && Data.enh[it.enh] < 1.0
         val ok = Random.nextDouble() < enhRate(it)
         if (usedBless) bless--

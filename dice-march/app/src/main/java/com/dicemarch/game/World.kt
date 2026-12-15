@@ -20,7 +20,7 @@ object World {
 
     class Mon(val k: String, val nm: String, val kind: Char, var hp: Double, val max: Double, val atk: Double, val gold: Double, val xp: Double, var wx: Float, val sc: Float) {
         var ht = 0f; var dead = false; var dt = 0f; var cd = 1.2f + Random.nextFloat() * .4f; var lunge = 0f; var t = Random.nextFloat() * 3
-        val oy = Random.nextFloat() * 4 - 2; var psnT = 0f; var psnD = 0.0; var frz = 0f; var mark = 0f; var skT = 6f; var warn = 0f
+        val oy = Random.nextFloat() * 4 - 2; var psnT = 0f; var psnD = 0.0; var frz = 0f; var mark = 0f; var skT = 6f; var warn = 0f; var bounty = false
     }
     class Fx(val n: String, val cell: Int, val fr: Int, val fps: Float, val row: Int, val x: Float, val y: Float, val sc: Float, val add: Boolean) { var t = 0f }
     class Coin(var x: Float, var y: Float, var vx: Float, var vy: Float, var t: Float, val v: Double, val kind: Int) // 0 골드 1 경험치 2 결정
@@ -231,7 +231,7 @@ object World {
             Game.invVer++
         }
         // 특성
-        bump("kills", 1.0)
+        bump("kills", 1.0); Daily.add(2); if (m.kind == 'b' && !m.bounty) Daily.add(0)
         if (m.kind == 'e') bump("elite", 1.0)
         if (m.psnT > 0) {
             bump("psnk", 1.0)
@@ -248,7 +248,13 @@ object World {
         addFever(when (m.kind) { 'b' -> 8.0; 'e' -> 4.0; else -> .8 })
         if (m.kind != 'n') { val c = Tree.ZONE_C[Game.zone % 6]; val a = if (m.kind == 'b') 3.0 else 1.0; Tree.gain(c, a); Tree.add("ess", a) }
         if (m.kind == 'e' && Random.nextDouble() < Tree.f("s2")) later(1f) { rollNow() }
-        if (m.kind == 'b') {
+        if (m.bounty) {
+            bountyT = 0f; Daily.bountyWin()
+            banner("현상금 획득! 결정 +" + Daily.B_CRY, 0xFFFFD76A.toInt())
+            toast("i/bless", "축복 주문서 +" + Daily.B_BLESS + " · 보호 주문서 +" + Daily.B_PROTECT, 0xFFFFD76A.toInt()); toast("i/stone", "강화석 +" + Daily.B_STONE, 0xFF8FC4FF.toInt())
+            for (i in 0 until 24) coins.add(Coin(sx * Z, (y - 30) * Z, (Random.nextFloat() - .5f) * 320, -200 - Random.nextFloat() * 240, -i * .02f, 0.0, 2))
+            spawnT = 1.5f
+        } else if (m.kind == 'b') {
             bump("boss", 1.0); Tree.add("boss")
             Game.zone++; Game.step = 0; boneUsed = false
             banner("보스 처치!", 0xFFFFD76A.toInt())
@@ -472,6 +478,7 @@ object World {
     private fun heroDie() {
         if (has("bone") && !boneUsed) { boneUsed = true; heroHp = Game.maxHp() * .5; say(slotOf("bone"), "되살아나기!", 0xFFC9A2FF.toInt()); boom(2, hx(), lane() - 30, 1.2f); return }
         bump("revive", 1.0)
+        if (bountyT > 0) { bountyT = 0f; Daily.bountyLost() }
         dead = true; deadT = 0f; sfx.clear(); Cast.list.clear()
         banner("후퇴! 강화하고 다시 도전", 0xFFFF7A6E.toInt())
         later(3.1f) { mons.clear(); Game.step = 0; heroHp = Game.maxHp(); dead = false; spawnT = 1f; boneUsed = false; noHitT = 0f }
@@ -530,8 +537,25 @@ object World {
         update(dt)
     }
 
+    /** 오늘의 현상금 보스: 지금 싸우던 몬스터를 치우고, 보통 보스보다 센 보스가 와요. 60초 안에 잡아야 해요 */
+    var bountyT = 0f
+    fun startBounty(): Boolean {
+        if (dead || bountyT > 0) return false
+        val z = ZONES[Random.nextInt(ZONES.size)]; val ml = Game.zone * 10 + 9
+        mons.clear()
+        val hp = 22 * 1.16.pow(ml * Game.K) * 9.0 * 2.2
+        mons.add(Mon(z.b.first, "현상금 " + z.b.second, 'b', hp, hp, 5 * 1.14.pow(ml * Game.K) * 1.9, 3 * 1.15.pow(ml * Game.K) * 60.0, 60.0, cam + ww * 1.02f, 1.9f).apply { bounty = true; skT = (Data.bosses[k]?.every ?: 6.0).toFloat() + 2 })
+        bountyT = Daily.B_SEC; spawnT = 0f
+        banner("오늘의 현상금 · " + z.b.second + " · 60초!", 0xFFFFD76A.toInt()); shake = .5f
+        return true
+    }
+
     private fun update(dt: Float) {
         tod += dt
+        if (bountyT > 0) { val b0 = bountyT; bountyT -= dt
+            if (b0 > 30f && bountyT <= 30f) banner("현상금 30초 남음", 0xFFFFD76A.toInt())
+            if (b0 > 10f && bountyT <= 10f) banner("현상금 10초 남음!", 0xFFFF7A6E.toInt())
+            if (bountyT <= 0f) { bountyT = 0f; mons.removeAll { it.bounty && !it.dead }; Daily.bountyLost(); banner("현상금 보스가 달아났어요", 0xFFFF7A6E.toInt()); spawnT = 1f } }
         timers.filter { it.first <= tod }.also { timers.removeAll(it.toSet()) }.forEach { it.second() }
         val ln = lane(); val hx = hx()
         val tg = target()

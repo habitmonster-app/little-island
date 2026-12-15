@@ -139,7 +139,7 @@ class MainActivity : Activity() {
         intent?.getStringExtra("attend")?.let { ui.postDelayed({ Attend.show(this) }, 1500) }
         intent?.getStringExtra("profile")?.let { ui.postDelayed({ profile() }, 1500) }
         intent?.getStringExtra("settings")?.let { ui.postDelayed({ settings() }, 1500) }
-        intent?.getStringExtra("dlg")?.let { k -> ui.postDelayed({ when (k) { "stat" -> statDetail(); "box" -> openBox(10, false); "face" -> faceMenu(Game.party[0], 0); "skin" -> skins(); "help" -> help("dice"); "party" -> pickParty(1); else -> Data.heroById[Game.party[0]]?.let { detail(it) } } }, 1500) }
+        intent?.getStringExtra("dlg")?.let { k -> ui.postDelayed({ when (k) { "stat" -> statDetail(); "box" -> openBox(10, false); "face" -> faceMenu(Game.party[0], 0); "skin" -> skins(); "help" -> help("dice"); "party" -> pickParty(1); "daily" -> daily(); "bounty" -> World.startBounty(); else -> Data.heroById[Game.party[0]]?.let { detail(it) } } }, 1500) }
         intent?.getStringExtra("pick")?.let { pv -> ui.postDelayed({ World.debugPick(pv == "2") }, 1500) }
         intent?.getStringExtra("offmul")?.toDoubleOrNull()?.let { OfflineDice.force = it }
         if (intent?.getStringExtra("adbuff") == "1") ui.postDelayed({ OfflineDice.buff(this) }, 1500)
@@ -410,7 +410,44 @@ class MainActivity : Activity() {
         pixDialog(title) { b, _ -> parts.forEachIndexed { i, s -> b.gap(dCard(dText(s, 14.5f)), if (i == 0) 0f else 5f) } }
     }
 
+    /** 오늘 할 일 창: 임무 3개, 무료 뽑기, 무료 황금 주사위, 현상금 보스. 매일 자정에 새로 시작 */
+    private fun daily() {
+        Daily.check()
+        var dlg: android.app.Dialog? = null
+        fun again() { restoreY = dlgSc?.scrollY ?: 0; val old = dlg; refresh(); daily(); old?.dismiss() }
+        fun line(icon: android.graphics.drawable.Drawable?, t: String, sub: String, btnT: String, on: Boolean, gold: Boolean, col: Int, act: () -> Unit): View {
+            val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            r.addView(iconView(icon), LinearLayout.LayoutParams(dpi(42f), dpi(42f)))
+            val tx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(9f), 0, dpi(6f), 0) }
+            tx.addView(dText(t, 15f, if (gold) 0xFFFFE9A0.toInt() else 0xFFFFF3DC.toInt())); tx.addView(dText(sub, 12.5f, 0xFFD6BE98.toInt()))
+            r.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
+            r.addView(btn(btnT, 0, if (on) Color.WHITE else 0xFFB8A890.toInt(), 13.5f).apply { background = pill(if (on) col else 0xFF4A3A30.toInt()); setOnClickListener { if (on) act() } }, LinearLayout.LayoutParams(dpi(88f), dpi(44f)))
+            return dCard(r, gold)
+        }
+        dlg = pixDialog("오늘 할 일") { box, _ ->
+            box.addView(dText("매일 자정에 새로 시작해요. 보상은 파티 전체가 같이 써요.", 13f, 0xFFD6BE98.toInt()))
+            for (i in 0..2) { val m = Daily.MISSIONS[i]; val dn = Daily.done(i); val gt = Daily.got[i]
+                box.gap(line(die("gold", i + 1), m.nm, "진행 " + Daily.prog[i] + "/" + m.need + " · 보상 결정 " + m.cry, if (gt) "받았어요" else if (dn) "받기" else "하는 중", dn && !gt, dn && !gt, 0xFF6B4AA8.toInt()) { Daily.claim(i); again() }) }
+            val all = Daily.canAll()
+            box.gap(line(die("gold", 0), "임무 3개 모두 끝내면", "결정 " + Daily.ALL_CRY + " · 축복 주문서 " + Daily.ALL_BLESS + " · 보호 주문서 " + Daily.ALL_PROTECT + " · 강화석 " + Daily.ALL_STONE, if (Daily.allGot) "받았어요" else if (all) "받기" else "아직", all, all, 0xFFD9962B.toInt()) { Daily.claimAll(); again() })
+            box.gap(line(ico("box_plus"), "오늘의 무료 장비 뽑기", "B 등급 이상 장비 1개 · 하루 한 번 공짜", if (Daily.freeBox) "받았어요" else "공짜 뽑기", !Daily.freeBox, !Daily.freeBox, 0xFF3D8C4A.toInt()) { Daily.freeBox = true; Game.save(); again(); openBox(1, true) }, 10f)
+            box.gap(line(die("gold", 6), "오늘의 무료 황금 주사위", "★황금 면을 고정하고 한 번 굴려요 · 하루 한 번 공짜", if (Daily.freeRoll) "굴렸어요" else "공짜 굴림", !Daily.freeRoll, !Daily.freeRoll, 0xFF3D8C4A.toInt()) { Daily.freeRoll = true; Game.save(); World.rollNow(true); dlg?.dismiss(); refresh() })
+            val bs = Daily.bounty; val fighting = World.bountyT > 0
+            box.gap(line(ico("pot_atk"), "오늘의 현상금 보스", (if (bs == 1) "오늘은 잡았어요. 내일 새 현상금이 와요" else if (bs == 2) "놓쳤어요. 광고를 보면 다시 도전할 수 있어요" else "센 보스를 60초 안에 잡으면 큰 보상 · 하루 한 번") + "\n보상: 결정 " + Daily.B_CRY + " · 축복 " + Daily.B_BLESS + " · 보호 " + Daily.B_PROTECT + " · 강화석 " + Daily.B_STONE,
+                if (fighting) "싸우는 중" else if (bs == 1) "잡았어요" else if (bs == 2) "광고 보고\n다시 도전" else "도전", !fighting && bs != 1, bs == 0 && !fighting, if (bs == 2) 0xFF2B6BA8.toInt() else 0xFFB8452B.toInt()) {
+                if (bs == 2) watchAd { if (World.startBounty()) dlg?.dismiss() } else if (World.startBounty()) { Game.save(); dlg?.dismiss() } else toast("지금은 도전할 수 없어요. 잠시 뒤 다시 눌러 주세요") }, 10f)
+        }
+    }
+
     private fun buildUp() {
+        // 오늘 할 일 (매일 접속 보상)
+        row(iconView(die("gold", 6)), false, null, null, { daily() }) { t1, t2, _, b ->
+            val n = Daily.waiting()
+            t1.text = "오늘 할 일" + (if (n > 0) " · 받을 것 " + n + "개" else "")
+            t2.text = "임무 3개 · 무료 장비 뽑기 · 무료 황금 주사위 · 현상금 보스 (매일 새로)"
+            t1.setTextColor(if (n > 0) 0xFFFFD76A.toInt() else 0xFFF4EFE2.toInt())
+            setBtn(b, if (n > 0) "열기!" else "보기", true, col = if (n > 0) 0xFFD9962B.toInt() else 0xFF7A4E2B.toInt())
+        }
         // 목표 보상
         row(iconView(die("gold", 0)), false, null, null, { if (Tree.claim()) World.banner("목표 달성! 보상 받기", 0xFFFFD76A.toInt()) }) { t1, t2, _, b ->
             val g = Tree.goal(); val done = g.cur >= g.need
@@ -427,7 +464,7 @@ class MainActivity : Activity() {
         for (i in 0..3) {
             row(iconView(dice[i]), false, null, null, {
                 val (k, c) = Game.plan(i, mul)
-                if (!Game.maxed(i) && k > 0 && Game.gold >= c) { Game.gold -= c; World.goldShown = Game.gold; Game.lv[i] += k; if (i == 1) World.heroHp = Game.maxHp(); Game.save() }
+                if (!Game.maxed(i) && k > 0 && Game.gold >= c) { Game.gold -= c; World.goldShown = Game.gold; Game.lv[i] += k; Daily.add(1, k); if (i == 1) World.heroHp = Game.maxHp(); Game.save() }
             }) { t1, t2, _, b ->
                 t1.text = Game.UPS[i].nm + "  Lv " + Game.lv[i]; t2.text = Game.eff(i)
                 if (Game.maxed(i)) setBtn(b, "최대", false, true)
@@ -964,7 +1001,7 @@ class MainActivity : Activity() {
         val sb = StringBuilder()
         for ((_, nm, v) in statList()) sb.append(nm).append("  ").append(v).append("\n")
         sb.append("골드 배율  x").append(Game.fmt(Game.gmul())).append("\n")
-        sb.append("쉬는 동안 골드  초당 골드의 50%, 최대 8시간\n\n")
+        sb.append("쉬는 동안 골드  초당 골드의 50%, 최대 12시간\n\n")
         sb.append("[ 영웅별 한 방 ]\n")
         for (id in Game.party) { val h = Data.heroById[id] ?: continue
             sb.append(if (Game.tf.contains(id)) h.tf else h.nm).append("  ").append(Game.fmt(Game.heroHit(h))).append(" · 치명 ").append(Math.round(Dice.crit(id) * 100)).append("%\n") }
@@ -1066,7 +1103,7 @@ class MainActivity : Activity() {
             val ic = iconView(dieIc())
             row(ic, false, null, null, {
                 val (k, c) = Game.relicPlan(i, mul)
-                if (Game.gold >= c) { val before = Game.relic[i] / 10; Game.gold -= c; World.goldShown = Game.gold; Game.relic[i] += k
+                if (Game.gold >= c) { val before = Game.relic[i] / 10; Game.gold -= c; World.goldShown = Game.gold; Game.relic[i] += k; Daily.add(1, k)
                     if (Game.relic[i] / 10 > before) World.banner(r.nm + " Lv" + Game.relic[i] + "! 보너스 +5%", 0xFFFFD76A.toInt())
                     Game.save() }
             }) { t1, t2, _, b ->

@@ -331,6 +331,20 @@ jobs:
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 1 --es dlg party
             sleep 4
             adb exec-out screencap -p > shots/dlg_hero.png
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 0
+            sleep 4
+            adb exec-out screencap -p > shots/daily_row.png
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 0 --es dlg daily
+            sleep 4
+            adb exec-out screencap -p > shots/daily_0.png
+            adb shell input swipe 540 1400 540 800 400; sleep 1
+            adb exec-out screencap -p > shots/daily_1.png
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 0 --es dlg bounty
+            sleep 6
+            for i in 0 1 2 3; do adb exec-out screencap -p > shots/bounty_$i.png; sleep 2.5; done
             adb shell am force-stop com.dicemarch.game; (adb shell screenrecord --time-limit 40 --bit-rate 8000000 /sdcard/demo.mp4 &) ; sleep 1; adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 1 --es zone 0 --es wx clear --es pick 2 --es die 11; sleep 17; adb shell am force-stop com.dicemarch.game; adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 0 --es burst 1; sleep 5; adb shell am start -n com.dicemarch.game/.MainActivity --activity-single-top --es offline 180 --es offroll 1; sleep 22; adb pull /sdcard/demo.mp4 shots/demo.mp4 || true
             adb logcat -d -s AndroidRuntime:E > shots/crash.txt || true
       - name: 화면 사진을 릴리스에 같이 올리기
