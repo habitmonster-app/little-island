@@ -113,15 +113,15 @@ class MainActivity : Activity() {
 
     inner class GameView(c: Context, private val wp: Boolean = false) : View(c) {
         override fun onDraw(c: Canvas) {
-            val s = width / 390f
-            World.vw = 390f; World.vh = height / s; World.fieldH = height / s; World.top = if (wp) 34f else 0f; World.wallpaper = wp
+            val s = min(width, height) / 390f
+            World.vw = width / s; World.vh = height / s; World.fieldH = height / s; World.top = if (wp) 34f else 0f; World.wallpaper = wp
             World.Z = World.pickZ(.4f, s)  // 앱도 배경화면과 같은 먼 거리로 (도트 1칸 = 화면 정수 픽셀)
             World.tick(SystemClock.uptimeMillis())
             World.render(c, s)
             postInvalidateOnAnimation()
         }
         override fun onTouchEvent(e: MotionEvent): Boolean {
-            if (e.actionMasked == MotionEvent.ACTION_DOWN) { val s = width / 390f; World.tap(e.x / s, e.y / s) }
+            if (e.actionMasked == MotionEvent.ACTION_DOWN) { val s = min(width, height) / 390f; World.tap(e.x / s, e.y / s) }
             return true
         }
     }
@@ -147,7 +147,7 @@ class MainActivity : Activity() {
         intent?.getStringExtra("roll")?.let { rv -> if (rv == "3") { Dice.lock.clear(); Dice.forceKind = "atk" }; if (rv == "4") { Dice.lock.clear(); Dice.forceKind = "star" }; ui.postDelayed({ World.rollNow() }, 2500) }
         intent?.getStringExtra("wx")?.let { World.forceWx = it }
         if (intent?.getStringExtra("fever") == "1") ui.postDelayed({ World.addFever(100.0) }, 2500)
-        if (intent?.getStringExtra("wp") == "1") { setContentView(GameView(this, true)); return }
+        if (intent?.getStringExtra("wp") == "1") { if (intent?.getStringExtra("land") == "1") requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE; setContentView(GameView(this, true)); return }
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xFF0B0B12.toInt()) }
         val gf = FrameLayout(this)
         gf.addView(GameView(this).also { gameView = it }, FrameLayout.LayoutParams(-1, -1))

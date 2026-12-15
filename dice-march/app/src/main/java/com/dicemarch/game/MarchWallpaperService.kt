@@ -46,7 +46,7 @@ class MarchWallpaperService : WallpaperService() {
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> { downX = e.x; downY = e.y; downT = SystemClock.uptimeMillis() }
                 MotionEvent.ACTION_UP -> {
-                    val dw = resources.displayMetrics.widthPixels; val sw = if (dw > 0 && w > dw * 1.15f) dw else w; val s = sw / 390f
+                    val dw = resources.displayMetrics.widthPixels; val sw = if (dw > 0 && w > dw * 1.15f) dw else w; val s = minOf(sw, h) / 390f
                     if (SystemClock.uptimeMillis() - downT < 250 && Math.abs(e.x - downX) < 20 * s && Math.abs(e.y - downY) < 20 * s) World.tap((e.x - (w - sw) / 2f) / s, e.y / s)
                 }
             }
@@ -59,8 +59,9 @@ class MarchWallpaperService : WallpaperService() {
             val dw = resources.displayMetrics.widthPixels
             val sw = if (dw > 0 && w > dw * 1.15f) dw else w
             val ox = (w - sw) / 2f
-            val s = sw / 390f
-            World.vw = 390f; World.vh = h / s; World.fieldH = h / s; World.top = 34f; World.wallpaper = true
+            // 가로 모드: 짧은 쪽(높이) 기준으로 크기를 잡아서 세로일 때와 같은 먼 거리로 보이게 해요
+            val s = minOf(sw, h) / 390f
+            World.vw = sw / s; World.vh = h / s; World.fieldH = h / s; World.top = 34f; World.wallpaper = true
             World.Z = World.pickZ(.4f, s)
             World.tick(SystemClock.uptimeMillis())
             val c = try { holder.lockHardwareCanvas() } catch (e: Exception) { null } ?: try { holder.lockCanvas() } catch (e: Exception) { null }
