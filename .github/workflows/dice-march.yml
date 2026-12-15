@@ -280,6 +280,42 @@ jobs:
             adb shell input tap 540 1150; sleep 1.5
             adb exec-out screencap -p > shots/keep_2.png
             adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es party rumi,kai,serin --es tf 1 --es cast 1.2 --es wx clear --es zone 0
+            sleep 3.2
+            for i in 0 1 2 3 4 5 6 7; do adb exec-out screencap -p > shots/all0_$i.png; sleep 0.2; done
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es party bolt,bone,orin --es tf 1 --es cast 1.2 --es wx clear --es zone 0
+            sleep 3.2
+            for i in 0 1 2 3 4 5 6 7; do adb exec-out screencap -p > shots/all1_$i.png; sleep 0.2; done
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es party mor,pori,aria --es tf 1 --es cast 1.2 --es wx clear --es zone 0
+            sleep 3.2
+            for i in 0 1 2 3 4 5 6 7; do adb exec-out screencap -p > shots/all2_$i.png; sleep 0.2; done
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es party lilia,phoenix,magma --es tf 1 --es cast 1.2 --es wx clear --es zone 0
+            sleep 3.2
+            for i in 0 1 2 3 4 5 6 7; do adb exec-out screencap -p > shots/all3_$i.png; sleep 0.2; done
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es party frost,yeti,gob --es tf 1 --es cast 1.2 --es wx clear --es zone 0
+            sleep 3.2
+            for i in 0 1 2 3 4 5 6 7; do adb exec-out screencap -p > shots/all4_$i.png; sleep 0.2; done
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es party jar,echo,ramu --es tf 1 --es cast 1.2 --es wx clear --es zone 0
+            sleep 3.2
+            for i in 0 1 2 3 4 5 6 7; do adb exec-out screencap -p > shots/all5_$i.png; sleep 0.2; done
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es party gron,pim,hoya --es tf 1 --es cast 1.2 --es wx clear --es zone 0
+            sleep 3.2
+            for i in 0 1 2 3 4 5 6 7; do adb exec-out screencap -p > shots/all6_$i.png; sleep 0.2; done
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es party veno,nyang,peng --es tf 1 --es cast 1.2 --es wx clear --es zone 0
+            sleep 3.2
+            for i in 0 1 2 3 4 5 6 7; do adb exec-out screencap -p > shots/all7_$i.png; sleep 0.2; done
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es party volt,rumi,kai --es tf 1 --es cast 1.2 --es wx clear --es zone 0
+            sleep 3.2
+            for i in 0 1 2 3 4 5 6 7; do adb exec-out screencap -p > shots/all8_$i.png; sleep 0.2; done
+            adb shell am force-stop com.dicemarch.game
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 1 --es dlg stat
             sleep 4
             adb exec-out screencap -p > shots/dlg_stat.png
