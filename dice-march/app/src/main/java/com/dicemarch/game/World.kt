@@ -62,6 +62,38 @@ object World {
     class Toast(val icon: String?, val txt: String, val col: Int) { var t = 0f }
     class Loot(val item: Item, val wx: Float) { var t = 0f; var fly = -1f; var x = 0f; var y = 0f }
     private val loots = ArrayList<Loot>()
+    /** 바닥에 떨어진 주사위: 배경화면에서 톡 누르면 굴러서 보상 (안 누르면 1분 반 뒤 사라짐) */
+    class Pick(var wx: Float, val col: String, val eye: Int) { var t = 0f; var got = -1f; var gx = 0f; var gy = 0f }
+    private val picks = ArrayList<Pick>()
+    private var pickT = 18f
+    private val PICK_COLS = listOf("yellow" to 35, "red" to 20, "blue" to 15, "purple" to 12, "green" to 12, "gold" to 6)
+    private fun spawnPick() {
+        var r = Random.nextInt(100); var col = "yellow"
+        for ((k, w) in PICK_COLS) { if (r < w) { col = k; break }; r -= w }
+        picks.add(Pick(cam + ww * (.6f + Random.nextFloat() * .3f), col, 1 + Random.nextInt(6)))
+    }
+    /** 시험용: 주사위 2개를 바로 떨어뜨리고, auto 면 4초 뒤 하나를 대신 눌러요 */
+    fun debugPick(auto: Boolean) {
+        picks.add(Pick(cam + ww * .62f, "yellow", 5)); picks.add(Pick(cam + ww * .8f, "gold", 6))
+        if (auto) { later(4f) { picks.firstOrNull { it.got < 0 }?.got = 0f }; later(7f) { picks.firstOrNull { it.got < 0 }?.got = 0f } }
+    }
+    private fun pickDie(p: Pick) = Sprites[if (p.col == "gold") "d/gold" else "d/" + p.col + "_" + p.eye]
+    private fun collectPick(p: Pick) {
+        val gx = p.gx; val gy = p.gy
+        val e = if (p.col == "gold") 6 else p.eye
+        val g = max(gpsNow, Game.gps) * (20 + e * 10) + 10
+        fun rain(v: Double, kind: Int, n: Int) { for (k in 0 until n) coins.add(Coin(gx, gy, (Random.nextFloat() - .5f) * 260, -260f - Random.nextFloat() * 160, -k * .03f, v / n, kind)) }
+        when (p.col) {
+            "yellow" -> { rain(g, 0, 8); num(gx / Z, gy / Z - 20, "+" + Game.fmt(g) + " 골드", 0xFFFFD23F.toInt(), true) }
+            "red" -> { val n = 1 + e / 2; Game.stones += n; num(gx / Z, gy / Z - 20, "강화석 +" + n, 0xFF8FC4FF.toInt(), true) }
+            "blue" -> { heroHp = Game.maxHp(); rain(g * .5, 0, 5); num(gx / Z, gy / Z - 20, "체력 가득!", 0xFF6FD3FF.toInt(), true) }
+            "purple" -> { val n = max(1.0, e / 2.0); rain(n, 2, 3); num(gx / Z, gy / Z - 20, "결정 +" + n.toInt(), 0xFFC9A2FF.toInt(), true) }
+            "green" -> { addFever(8.0 + e * 4); num(gx / Z, gy / Z - 20, "피버 +" + (8 + e * 4), 0xFFFFB36B.toInt(), true) }
+            else -> { rain(g * 3, 0, 12); rain(3.0, 2, 3); addFever(30.0); banner("★ 황금 주사위! 골드·결정·피버", 0xFFFFD76A.toInt()) }
+        }
+        addFx("hit_spark", 48, 5, 25f, 4, gx / Z, gy / Z, 1.6f, true)
+        Game.save()
+    }
 
     // 화면 설정 (그리는 쪽이 매 프레임 알려 줌)
     var vw = 390f; var vh = 700f; var fieldH = 500f; var top = 0f; var wallpaper = false
@@ -457,6 +489,9 @@ object World {
 
     fun tap(x: Float, y: Float) {
         if (y > fieldH) return
+        picks.filter { it.got < 0 && it.t > .3f }.minByOrNull { hypot(it.gx - x, it.gy - y) }?.let { p ->
+            if (hypot(p.gx - x, p.gy - y) < 44) { p.got = 0f; bump("taps", 1.0); return }
+        }
         val tg = target()
         if (tg != null && tg.wx - cam < ww && !dead) hit(tg, Game.dmg() * .3, 4, false)
         else coins.add(Coin(x, y, (Random.nextFloat() - .5f) * 120, -200f, 0f, max(1.0, 3 * 1.15.pow(Game.zone * 10 + Game.step) * Game.gmul() * .25), 0))
@@ -608,6 +643,14 @@ object World {
                 if (l.fly > .7f) { collect(l); li.remove() }
             }
         }
+        if (!dead) { pickT -= dt; if (pickT <= 0 && picks.count { it.got < 0 } < 2) { spawnPick(); pickT = 40f + Random.nextFloat() * 35f } }
+        val pi = picks.iterator()
+        while (pi.hasNext()) {
+            val p = pi.next(); p.t += dt
+            if (p.got >= 0) { p.got += dt; if (p.got > .55f) { collectPick(p); pi.remove() }; continue }
+            if (p.wx - cam < 18) p.wx = cam + 18   // 뒤로 지나가도 화면 왼쪽 끝에 남아 있어요
+            if (p.t > 90) pi.remove()
+        }
         val ci2 = coins.iterator()
         while (ci2.hasNext()) {
             val c = ci2.next(); c.t += dt
@@ -688,6 +731,24 @@ object World {
                 addP.alpha = ((.5f + .3f * sin(tod * 6)) * 255).toInt(); cellAt(c, gs, 32, 0, 4, x, ln - 4, 40f + l.item.def.g * 6, addP); addP.alpha = 255
             }
             Sprites["g/" + l.item.def.ic]?.let { b -> dR.set(x - 15, y - 30, x + 15, y); c.drawBitmap(b, null, dR, smooth) }
+        }
+        for (p in picks) {
+            val die = pickDie(p) ?: continue
+            if (p.got >= 0) {   // 톡! 하고 위로 튀며 빙글 굴러요 (화면 좌표에서 계산)
+                val k = p.got / .55f; val x = p.gx / Z; val y = p.gy / Z - 70 * sin(k * PI.toFloat()) * 1.2f
+                val sz = 34f * (1 + k * .5f)
+                c.save(); c.rotate(k * 720f, x, y); dR.set(x - sz / 2, y - sz / 2, x + sz / 2, y + sz / 2); c.drawBitmap(Sprites["d/" + (if (p.col == "gold") "gold" else p.col + "_" + (1 + ((k * 12).toInt() % 6)))] ?: die, null, dR, smooth); c.restore()
+                continue
+            }
+            val x = p.wx - cam; val bob = abs(sin(p.t * 3.2f)) * 7; val y = ln - 16 - bob
+            val fade = if (p.t > 84) (90 - p.t) / 6 else min(1f, p.t * 2)
+            Sprites["d/glow_" + (if (p.col == "xp") "yellow" else p.col)]?.let { gb -> addP.alpha = ((.55f + .3f * sin(tod * 5)) * 255 * fade).toInt(); val gsz = 70f; dR.set(x - gsz / 2, y - gsz / 2, x + gsz / 2, y + gsz / 2); c.drawBitmap(gb, null, dR, addP); addP.alpha = 255 }
+            shadow(c, x, ln, 12f - bob * .5f)
+            val sz = 32f; smooth.alpha = (fade * 255).toInt(); dR.set(x - sz / 2, y - sz / 2, x + sz / 2, y + sz / 2); c.drawBitmap(die, null, dR, smooth); smooth.alpha = 255
+            // 눌러 달라는 작은 화살표
+            if ((p.t * 2).toInt() % 3 != 2) { val ay = y - 34 - abs(sin(p.t * 6)) * 5; fill.color = 0xFFFFFFFF.toInt()
+                c.drawRect(x - 6, ay, x + 6, ay + 3, fill); c.drawRect(x - 4, ay + 3, x + 4, ay + 6, fill); c.drawRect(x - 2, ay + 6, x + 2, ay + 9, fill) }
+            p.gx = x * Z; p.gy = y * Z
         }
         // 장비 강화 합계 오라 (+12 파랑, +24 보라, +40 금빛)
         val es = Game.equip.sumOf { it?.enh ?: 0 }
@@ -937,9 +998,48 @@ object World {
 
     private fun shadow(c: Canvas, x: Float, y: Float, w: Float) { fill.color = 0x59000000; dR.set(x - w, y - 2 - w * .32f, x + w, y - 2 + w * .32f); c.drawOval(dR, fill) }
 
+    /** 쓰러짐: 맞은 모습 → 뒤로 넘어가며 엎어짐 → 땅에서 한 번 튐 + 흙먼지 → 깜빡이며 사라짐 */
+    private fun drawFallen(c: Canvas, i: Int, id: String, x: Float, y: Float, sc: Float) {
+        val t = deadT - i * .14f
+        if (t < .12f) { sheet(c, hs(id, "hit"), 0, 2, x, y, sc); return }
+        val ft = t - .12f
+        val k = min(1f, ft / .38f)
+        var ang = -88f * k * k                       // 점점 빨라지며 뒤로 넘어가요
+        var lift = 0f
+        if (ft > .38f && ft < .62f) { val b = (ft - .38f) / .24f; ang += 10f * sin(b * PI.toFloat()); lift = 4f * sin(b * PI.toFloat()) }  // 땅에 닿고 한 번 튕김
+        val fade = if (t > 1.7f) max(0f, 1 - (t - 1.7f) / .5f) else 1f
+        if (fade <= 0f) return
+        val blink = t > 1.7f && ((t * 14).toInt() % 2 == 0)
+        if (blink) return
+        c.save(); c.translate(0f, -13f * k * sc / 2); c.rotate(ang, x, y - lift)
+        pix.alpha = (fade * 255).toInt()
+        // 넘어진 뒤엔 살짝 어둡게
+        if (ft > .38f) pix.colorFilter = android.graphics.LightingColorFilter(0xFFB8B0B0.toInt(), 0)
+        sheet(c, hs(id, "hit"), 0, 2, x, y - lift, sc)
+        pix.colorFilter = null; pix.alpha = 255
+        c.restore()
+        // 흙먼지 (닿는 순간 양옆으로)
+        if (ft > .36f && ft < 1.1f) {
+            val d = (ft - .36f) / .74f
+            for (j in 0 until 6) {
+                val dir = if (j % 2 == 0) -1f else 1f
+                val px = x - 30 + dir * (6 + d * (16 + j * 5)); val py = y - 3 - d * (4 + j % 3 * 3)
+                val r = (2.5f + j % 3) * (1 - d * .5f)
+                fill.color = (((1 - d) * 170).toInt() shl 24) or 0xB8A58A
+                c.drawRect(px - r, py - r, px + r, py + r, fill)
+            }
+        }
+        // 머리 위 빙글 별
+        if (ft > .5f && t < 1.7f) for (j in 0 until 3) {
+            val a = tod * 5 + j * 2.1f
+            fill.color = 0xFFFFE066.toInt(); val sx = x - 34 + cos(a) * 9; val sy = y - 18 + sin(a) * 3
+            c.drawRect(sx - 1.5f, sy - 1.5f, sx + 1.5f, sy + 1.5f, fill)
+        }
+    }
+
     private fun drawHero(c: Canvas, i: Int, id: String, x: Float, y: Float) {
         val s = acts[i]; val sc = 2f; shadow(c, x, y, 24f)
-        if (dead) { sheet(c, hs(id, "death"), (deadT * 4).toInt(), 2, x, y, sc); return }
+        if (dead) { drawFallen(c, i, id, x, y, sc); return }
         if (hitFlash > 0 && i == 0) { sheet(c, hs(id, "hit"), 0, 2, x, y, sc); return }
         val a = when (s.st) { "atk" -> "attack"; "walk" -> "walk"; else -> "idle" }
         val fps = when (a) { "attack" -> 22f; "walk" -> 16f; else -> 6f }

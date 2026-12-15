@@ -32,13 +32,23 @@ class MainActivity : Activity() {
     private var tab = 0
     private lateinit var list: LinearLayout
     private lateinit var scroll: ScrollView
+    private var moreHint: View? = null
+    private var moreT = 0
+    /** 아래로 더 내릴 게 있으면 ▼ 표시 (통통 튐) */
+    private fun updMore() {
+        val m = moreHint ?: return
+        val more = scroll.canScrollVertically(1)
+        m.visibility = if (more) View.VISIBLE else View.GONE
+        if (more) m.getChildAt0()?.translationY = if (moreT % 4 < 2) 0f else dp(3f)
+    }
+    private fun View.getChildAt0(): View? = (this as? android.view.ViewGroup)?.getChildAt(0)
     private val rows = ArrayList<() -> Unit>()
     private val mulBtns = ArrayList<Button>()
     private val tabBtns = ArrayList<Pair<LinearLayout, TextView>>(); private val tabDots = HashMap<Int, View>()
     private var builtInv = -1; private var builtHero = -1; private var builtShop = -1
     private val tick = object : Runnable { override fun run() {
         if ((tab == 2 && builtInv != Game.invVer) || (tab == 1 && builtHero != Game.heroVer) || (tab == 3 && builtShop != Game.shopVer) || (tab == 4 && builtDice != Dice.ver) || (tab == 5 && builtTree != Tree.ver)) buildList()
-        refresh(); updDots(); ui.postDelayed(this, 250)
+        refresh(); updDots(); moreT++; updMore(); ui.postDelayed(this, 250)
     } }
 
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics)
@@ -49,7 +59,7 @@ class MainActivity : Activity() {
         override fun onDraw(c: Canvas) {
             val s = width / 390f
             World.vw = 390f; World.vh = height / s; World.fieldH = height / s; World.top = if (wp) 34f else 0f; World.wallpaper = wp
-            World.Z = World.pickZ(if (wp) .4f else .5f, s)  // 도트 1칸 = 화면 정수 픽셀
+            World.Z = World.pickZ(.4f, s)  // 앱도 배경화면과 같은 먼 거리로 (도트 1칸 = 화면 정수 픽셀)
             World.tick(SystemClock.uptimeMillis())
             World.render(c, s)
             postInvalidateOnAnimation()
@@ -67,6 +77,8 @@ class MainActivity : Activity() {
         if (!BuildConfig.DEBUG) intent?.replaceExtras(null as Bundle?)  // 출시 빌드: 시험용 장치(demo, tab, roll…) 끔
         intent?.getStringExtra("demo")?.toIntOrNull()?.let { Game.demo(it); World.heroHp = Game.maxHp(); World.goldShown = Game.gold; World.keepArt() }
         intent?.getStringExtra("die")?.toLongOrNull()?.let { ui.postDelayed({ World.debugDie() }, it * 1000) }
+        intent?.getStringExtra("pick")?.let { pv -> ui.postDelayed({ World.debugPick(pv == "2") }, 1500) }
+        intent?.getStringExtra("offline")?.toLongOrNull()?.let { m -> ui.postDelayed({ OfflineDice.show(this, Game.gps * m * 60 * .5 + 1234, m, intent.getStringExtra("offroll") == "1") }, 1500) }
         intent?.getStringExtra("cast")?.toFloatOrNull()?.let { World.castEvery = it }
         intent?.getStringExtra("zone")?.toIntOrNull()?.let { Game.zone = it; Game.step = 1; World.keepArt() }
         intent?.getStringExtra("party")?.let { pv -> val ids = pv.split(","); Game.party.clear(); Game.party.addAll(ids); Game.owned.addAll(ids); ids.forEach { Game.promo[it] = 5; if (intent?.getStringExtra("tf") == "1") Game.tf.add(it) else Game.tf.remove(it) }; Game.step = 1; World.heroHp = Game.maxHp(); World.keepArt() }
@@ -97,8 +109,28 @@ class MainActivity : Activity() {
         }
         pan.addView(bar)
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(10f), 0, dpi(10f), dpi(12f)) }
-        scroll = ScrollView(this).apply { addView(list) }
-        pan.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        scroll = ScrollView(this).apply {
+            addView(list)
+            // 스크롤 막대: 항상 보이게 (금빛 도트 막대)
+            isVerticalScrollBarEnabled = true; isScrollbarFadingEnabled = false; scrollBarSize = dpi(5f)
+            scrollBarStyle = View.SCROLLBARS_INSIDE_OVERLAY
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                verticalScrollbarThumbDrawable = GradientDrawable().apply { setColor(0xFFE9B04A.toInt()); setStroke(dpi(1f), 0xFF3A2400.toInt()) }
+                verticalScrollbarTrackDrawable = GradientDrawable().apply { setColor(0x55000000) }
+            }
+            setOnScrollChangeListener { _, _, _, _, _ -> updMore() }
+        }
+        val sf = FrameLayout(this)
+        sf.addView(scroll, FrameLayout.LayoutParams(-1, -1))
+        // 아래에 더 있으면: 아래쪽 그늘 + 통통 튀는 ▼ "더 보기"
+        moreHint = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
+            background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, intArrayOf(0xEE1A0F08.toInt(), 0x001A0F08))
+            isClickable = false
+            addView(tv(11f, 0xFFFFE6B0.toInt()).apply { text = "▼ 아래로 더 있어요"; gravity = Gravity.CENTER; setShadowLayer(4f, 0f, 1f, Color.BLACK) }, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dpi(3f) })
+        }
+        sf.addView(moreHint, FrameLayout.LayoutParams(-1, dpi(34f), Gravity.BOTTOM))
+        pan.addView(sf, LinearLayout.LayoutParams(-1, 0, 1f))
         // 광고: 앱 화면 맨 아래 배너 (배경화면엔 없음)
         Ads.banner(this)?.let { root.addView(it, LinearLayout.LayoutParams(-1, -2).apply { gravity = Gravity.CENTER_HORIZONTAL }) }
         // Android 15+는 화면 끝까지 그려요: 상태바·내비게이션 바만큼 안쪽으로
@@ -148,6 +180,8 @@ class MainActivity : Activity() {
         val c = if (cell == 0) bm else Bitmap.createBitmap(bm, f * cell, row * cell, cell, cell)
         return BitmapDrawable(resources, c).apply { paint.isFilterBitmap = cell == 0 }
     }
+    /** 도트 아이템 그림 (assets/a/i, 24칸을 4배로 그린 것) */
+    private fun ico(n: String) = Sprites["i/" + n]?.let { BitmapDrawable(resources, it).apply { paint.isFilterBitmap = false } }
     private fun iconView(d: android.graphics.drawable.Drawable?, edge: Int = 0) = ImageView(this).apply {
         setImageDrawable(d); scaleType = ImageView.ScaleType.FIT_CENTER
         background = slotBg(edge)
@@ -458,7 +492,7 @@ class MainActivity : Activity() {
     private fun addDoll() { list.addView(Doll(this), LinearLayout.LayoutParams(-1, dpi(196f)).apply { topMargin = dpi(6f) }) }
     private fun buildGear() {
         addDoll()
-        row(iconView(crop("e/hit_spark", 48, 2, 3)), true, null, { Game.useBless = !Game.useBless; Game.save() }, { Game.useProtect = !Game.useProtect; Game.save() }) { t1, t2, a, b ->
+        row(iconView(ico("bless")), true, null, { Game.useBless = !Game.useBless; Game.save() }, { Game.useProtect = !Game.useProtect; Game.save() }) { t1, t2, a, b ->
             t1.text = "강화 재료"; t2.text = "강화석 " + Game.fmt(Game.stones) + " · 축복 " + Game.bless + "장 · 보호 " + Game.protect + "장"
             a?.let { setBtn(it, "축복\n" + (if (Game.useBless) "쓰기" else "안 씀"), true, col = if (Game.useBless) 0xFF8A6B1E.toInt() else 0xFF33334A.toInt()) }
             setBtn(b, "보호 주문서\n" + (if (Game.useProtect) "쓰기" else "안 씀"), true, col = if (Game.useProtect) 0xFF2B5A8A.toInt() else 0xFF33334A.toInt())
@@ -516,15 +550,15 @@ class MainActivity : Activity() {
         }
         data class S(val icon: BitmapDrawable?, val nm: String, val sub: String, val price: () -> Double, val cur: Int, val buy: () -> Unit)
         val shop = listOf(
-            S(crop("e/coin_spin", 32, 0, 0), "광고 보고 골드 2배", "광고 1편 = 10분 동안 골드 2배", { 0.0 }, 2) { val n = System.currentTimeMillis(); Game.goldBuff = maxOf(Game.goldBuff, n) + 600_000L; World.banner("골드 2배!", 0xFFFFCF4A.toInt()) },
-            S(crop("e/coin_burst", 192, 3, 0), "장비 상자", "지역보다 조금 좋은 장비 1개", { Game.boxCost() }, 0) { openBox(1, false) },
-            S(crop("e/coin_burst", 192, 4, 0), "장비 상자 10개", "B 등급 이상 1개 꼭 들어 있어요", { Game.boxCost() * 9 }, 0) { openBox(10, false) },
-            S(crop("e/explosion", 128, 3, 2), "고급 장비 상자", "B 등급 이상만 나와요", { 120.0 }, 1) { openBox(1, true) },
-            S(crop("e/hit_spark", 48, 2, 3), "강화석 20개", "장비 강화에 써요", { Game.boxCost() * 1.5 }, 0) { Game.stones += 20; World.toast(null, "강화석 +20", 0xFF8FC4FF.toInt()) },
-            S(crop("e/glow_spark", 32, 0, 4), "축복 주문서", "강화 성공 확률 +20%", { 30.0 }, 1) { Game.bless++; World.toast(null, "축복 주문서 +1", 0xFFFFD76A.toInt()) },
-            S(crop("e/glow_spark", 32, 0, 3), "보호 주문서", "강화가 실패해도 단계가 안 떨어져요", { 50.0 }, 1) { Game.protect++; World.toast(null, "보호 주문서 +1", 0xFF8FC4FF.toInt()) },
-            S(crop("e/coin_spin", 32, 0, 0), "골드 2배 물약", "10분 동안 골드 2배 (겹치면 시간 추가)", { 40.0 }, 1) { val n = System.currentTimeMillis(); Game.goldBuff = maxOf(Game.goldBuff, n) + 600_000L; World.banner("골드 2배!", 0xFFFFCF4A.toInt()) },
-            S(crop("e/glow_spark", 32, 0, 0), "힘의 물약", "10분 동안 공격력 2배", { 40.0 }, 1) { val n = System.currentTimeMillis(); Game.atkBuff = maxOf(Game.atkBuff, n) + 600_000L; World.banner("힘이 넘쳐요! 공격력 2배", 0xFFFF7A6E.toInt()) })
+            S(ico("coins2"), "광고 보고 골드 2배", "광고 1편 = 10분 동안 골드 2배", { 0.0 }, 2) { val n = System.currentTimeMillis(); Game.goldBuff = maxOf(Game.goldBuff, n) + 600_000L; World.banner("골드 2배!", 0xFFFFCF4A.toInt()) },
+            S(ico("box"), "장비 상자", "지역보다 조금 좋은 장비 1개", { Game.boxCost() }, 0) { openBox(1, false) },
+            S(ico("box10"), "장비 상자 10개", "B 등급 이상 1개 꼭 들어 있어요", { Game.boxCost() * 9 }, 0) { openBox(10, false) },
+            S(ico("box_plus"), "고급 장비 상자", "B 등급 이상만 나와요", { 120.0 }, 1) { openBox(1, true) },
+            S(ico("stones"), "강화석 20개", "장비 강화에 써요", { Game.boxCost() * 1.5 }, 0) { Game.stones += 20; World.toast(null, "강화석 +20", 0xFF8FC4FF.toInt()) },
+            S(ico("bless"), "축복 주문서", "강화 성공 확률 +20%", { 30.0 }, 1) { Game.bless++; World.toast(null, "축복 주문서 +1", 0xFFFFD76A.toInt()) },
+            S(ico("protect"), "보호 주문서", "강화가 실패해도 단계가 안 떨어져요", { 50.0 }, 1) { Game.protect++; World.toast(null, "보호 주문서 +1", 0xFF8FC4FF.toInt()) },
+            S(ico("pot_gold"), "골드 2배 물약", "10분 동안 골드 2배 (겹치면 시간 추가)", { 40.0 }, 1) { val n = System.currentTimeMillis(); Game.goldBuff = maxOf(Game.goldBuff, n) + 600_000L; World.banner("골드 2배!", 0xFFFFCF4A.toInt()) },
+            S(ico("pot_atk"), "힘의 물약", "10분 동안 공격력 2배", { 40.0 }, 1) { val n = System.currentTimeMillis(); Game.atkBuff = maxOf(Game.atkBuff, n) + 600_000L; World.banner("힘이 넘쳐요! 공격력 2배", 0xFFFF7A6E.toInt()) })
         for (x in shop) row(iconView(x.icon), false, null, null, {
             if (x.cur == 2) { watchAd { x.buy(); Game.save() }; return@row }
             val p = x.price()
@@ -547,7 +581,7 @@ class MainActivity : Activity() {
             b.visibility = View.INVISIBLE
         }
         for (d in Game.deals) {
-            val ic = if (d.item != null) gearIcon(d.item) else crop(if (d.kind == "stones") "e/hit_spark" else "e/glow_spark", if (d.kind == "stones") 48 else 32, if (d.kind == "stones") 2 else 0, if (d.kind == "stones") 3 else (if (d.kind == "bless") 4 else 3))
+            val ic = if (d.item != null) gearIcon(d.item) else ico(if (d.kind == "stones") "stones" else if (d.kind == "bless") "bless" else "protect")
             row(iconView(ic, d.item?.let { gradeOf(it).color } ?: 0), false, null, null, {
                 if (d.sold || Game.gold < d.price) return@row
                 Game.gold -= d.price; World.goldShown = Game.gold; d.sold = true
@@ -602,6 +636,8 @@ class MainActivity : Activity() {
     override fun onNewIntent(i: Intent?) {
         super.onNewIntent(i); if (i == null) return
         i.getStringExtra("wx")?.let { World.forceWx = it }
+        i.getStringExtra("pick")?.let { pv -> ui.postDelayed({ World.debugPick(pv == "2") }, 1500) }
+        i.getStringExtra("offline")?.toLongOrNull()?.let { m -> ui.postDelayed({ OfflineDice.show(this, Game.gps * m * 60 * .5 + 1234, m, i.getStringExtra("offroll") == "1") }, 1500) }
         i.getStringExtra("die")?.toLongOrNull()?.let { ui.postDelayed({ World.debugDie() }, it * 1000) }
         i.getStringExtra("demo")?.toIntOrNull()?.let { Game.demo(it); World.heroHp = Game.maxHp(); World.goldShown = Game.gold; World.keepArt(); Game.heroVer++ }
         i.getStringExtra("roll")?.let { rv -> if (rv == "3") { Dice.lock.clear(); Dice.forceKind = "atk" }; if (rv == "4") { Dice.lock.clear(); Dice.forceKind = "star" }; ui.postDelayed({ World.rollNow() }, 1200) }
@@ -615,11 +651,7 @@ class MainActivity : Activity() {
         val (g, away) = Game.offlineGold()
         if (g > 0) {
             Game.last = System.currentTimeMillis()
-            AlertDialog.Builder(this).setTitle("다녀오셨어요!")
-                .setMessage((away / 60).toString() + "분 동안 영웅들이 모은 골드\n\n+" + Game.fmt(g) + " 골드")
-                .setPositiveButton("받기") { _, _ -> World.gainGold(g); Game.save() }
-                .setNeutralButton("광고 보고 2배") { _, _ -> if (!Ads.showReward(this) { World.gainGold(g * 2); Game.save() }) { World.gainGold(g); Game.save(); Toast.makeText(this, "광고가 아직 준비 안 됐어요. 기본 골드만 받았어요", Toast.LENGTH_SHORT).show() } }
-                .setCancelable(false).show()
+            OfflineDice.show(this, g, away / 60)
         }
         ui.post(tick)
     }

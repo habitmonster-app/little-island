@@ -21,7 +21,8 @@ class MarchWallpaperService : WallpaperService() {
         override fun onCreate(holder: SurfaceHolder) {
             super.onCreate(holder)
             Game.init(this@MarchWallpaperService)
-            setTouchEventsEnabled(true)
+            // 시스템 미리보기 화면에선 터치를 안 받아요: 삼성 미리보기에서 누른 게 설정창까지 가려 버리지 않게
+            setTouchEventsEnabled(!isPreview)
         }
 
         override fun onVisibilityChanged(v: Boolean) {
@@ -46,7 +47,7 @@ class MarchWallpaperService : WallpaperService() {
                 MotionEvent.ACTION_DOWN -> { downX = e.x; downY = e.y; downT = SystemClock.uptimeMillis() }
                 MotionEvent.ACTION_UP -> {
                     val dw = resources.displayMetrics.widthPixels; val sw = if (dw > 0 && w > dw * 1.15f) dw else w; val s = sw / 390f
-                    if (SystemClock.uptimeMillis() - downT < 250 && Math.abs(e.x - downX) < 20 * s && Math.abs(e.y - downY) < 20 * s) World.tap(e.x / s, e.y / s)
+                    if (SystemClock.uptimeMillis() - downT < 250 && Math.abs(e.x - downX) < 20 * s && Math.abs(e.y - downY) < 20 * s) World.tap((e.x - (w - sw) / 2f) / s, e.y / s)
                 }
             }
         }
