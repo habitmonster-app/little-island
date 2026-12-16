@@ -172,7 +172,7 @@ class MainActivity : Activity() {
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(4f), dpi(6f), dpi(4f), dpi(6f)); background = tile(R.drawable.pix_beam) }
         // 탭 아이콘도 전부 주사위 (색 = 그 탭의 성격)
         val tabIcons = mapOf(0 to die("red", 6), 4 to die("gold", 0), 5 to die("purple", 5), 1 to die("blue", 4), 2 to die("green", 3), 3 to die("yellow", 2))
-        for ((i, label) in listOf(0 to "강화", 4 to "주사위", 5 to "패시브", 1 to "영웅", 2 to "장비", 3 to "상점")) {
+        for ((i, label) in listOf(0 to "강화", 4 to "주사위", 1 to "영웅", 3 to "상점", 2 to "장비", 5 to "패시브")) {
             val t = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(0, dpi(3f), 0, dpi(2f)) }
             t.addView(ImageView(this).apply { setImageDrawable(tabIcons[i]); scaleType = ImageView.ScaleType.FIT_CENTER }, LinearLayout.LayoutParams(dpi(24f), dpi(24f)))
             val lt = tv(11.5f, Color.WHITE); lt.gravity = Gravity.CENTER; lt.text = label
@@ -305,14 +305,14 @@ class MainActivity : Activity() {
             5 to Tree.NODES.any { Tree.open(it) && Tree.L(it.k) < it.max && Tree.has(it.c) >= Tree.cost(it) },
             1 to Data.heroes.any { h -> if (!Game.owned.contains(h.id)) Game.gold >= Game.recruitCost(h) else if (Game.pr(h.id) < 5) Game.crystals >= Game.promoCost(h) else false },
             3 to (System.currentTimeMillis() >= Game.freeRefresh || Attend.canClaim()))
-        for ((k, v) in tabDots) v.visibility = if (d[k] == true && k != tab) View.VISIBLE else View.GONE
+        for ((k, v) in tabDots) v.visibility = if (d[k] == true && k != tab && Game.tabOpen(k)) View.VISIBLE else View.GONE
     }
     private fun paintTabs() {
         tabBtns.forEach { (v, lt) -> val on = v.tag == tab
             v.background = if (on) pill(0xFFE9B04A.toInt()) else pill(0xFF7A4E2B.toInt())
             val i = v.tag as Int; val open = Game.tabOpen(i)
-            lt.text = if (open) Game.TAB_NAME[i] else Game.tabNeed(i).toString() + "구역"
-            lt.setTextColor(if (on) 0xFF3A2400.toInt() else 0xFFF1DFC0.toInt()); v.alpha = if (open) 1f else .38f }
+            lt.text = if (open) Game.TAB_NAME[i] else "🔒" + Game.tabNeed(i) + "구역"
+            lt.setTextColor(if (on) 0xFF3A2400.toInt() else 0xFFF1DFC0.toInt()); v.alpha = if (open) 1f else .6f }
     }
     private fun paintMul() { for (b in mulBtns) { val on = b.tag == mul; b.background = if (on) pill(0xFFE9B04A.toInt()) else pill(0xFF7A4E2B.toInt()); b.setTextColor(if (on) 0xFF2A1800.toInt() else 0xFFCFCBE0.toInt()) } }
     /** 입체 버튼: 아래쪽 진한 턱 + 위가 밝은 그라데이션 */
