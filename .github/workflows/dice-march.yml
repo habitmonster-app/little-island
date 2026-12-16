@@ -335,6 +335,11 @@ jobs:
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 0
             sleep 4
             adb exec-out screencap -p > shots/daily_row.png
+            for n in 0 1 2 3; do adb shell am force-stop com.dicemarch.game; adb shell am start -n com.dicemarch.game/.MainActivity --es guide $n; sleep 5; adb exec-out screencap -p > shots/guide_$n.png; done
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 0 --es dlg hud
+            sleep 4
+            adb exec-out screencap -p > shots/hud_help.png
             adb shell am force-stop com.dicemarch.game
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 0 --es dlg daily
             sleep 4

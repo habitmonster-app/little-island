@@ -187,3 +187,17 @@ def tornado(f):
     pal={1:(C("E8B85A"),C("FFE9A8"),C("B07A2A")),2:(C("C8923A"),C("E8B85A"),C("8A5A1E")),3:(C("FFF2C8"),C("FFFFFF"),C("E8D090"))}
     return finish(g,pal,C("3A2410"))
 strip([tornado(i) for i in range(3)]).save(OUT+"/tornado.png")
+# ---- 안내 손가락 (18x22, 아래를 가리킴): 흰 장갑 + 금빛 소매
+def finger():
+    g=grid(18,22)
+    ell(g,8.5,2.5,4.6,2,2)                # 소매
+    ell(g,8.5,7,5.6,3.6,1)                # 손등
+    for kx in (4.4,12.6): dot(g,kx,11.2,1,1.9)   # 접은 손가락 (양옆 혹)
+    dot(g,14.4,6.4,1,1.7)                 # 엄지
+    line(g,8.5,9,8.5,19.6,1,1.5)          # 검지
+    for kx in (6,11): line(g,kx,9,kx,12.6,3,.3)   # 손가락 사이 금
+    line(g,5,5.2,12,5.2,3,.3)             # 소매 밑 주름
+    line(g,7.6,15.5,9.6,15.5,3,.3)        # 검지 마디
+    pal={1:(C("FFF6E0"),C("FFFFFF"),C("D0BE98")),2:(C("F0B840"),C("FFE08A"),C("B87A20")),3:(None,C("B8A47C"),None)}
+    return finish(g,pal,C("2A1A10"))
+strip([finger()]).save(OUT+"/finger.png")

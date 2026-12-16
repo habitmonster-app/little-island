@@ -86,6 +86,16 @@ object Game {
     var invVer = 0                            // 장비가 바뀌면 +1 (목록 다시 그리기용)
     var heroVer = 0
     var zone = 0
+    // ---------- 처음 안내 · 메뉴 차례로 열기 ----------
+    /** 메뉴가 열리는 차례: 강화 → 주사위 → 영웅 → 상점 → 장비 → 패시브. n번째 메뉴는 n구역 보스를 잡으면 열려요 */
+    val TAB_ORDER = intArrayOf(0, 4, 1, 3, 2, 5)
+    val TAB_NAME = mapOf(0 to "강화", 4 to "주사위", 1 to "영웅", 3 to "상점", 2 to "장비", 5 to "패시브")
+    var guide = 0          // 0 훈련 눌러 보기, 1 주사위 메뉴, 2 영웅 메뉴, 99 끝
+    var tabsSeen = 0       // 지금까지 열린 메뉴 수 - 1 (한 번 열리면 다시 안 잠겨요)
+    var tabFree = false    // 안내가 생기기 전부터 하던 사람은 전부 열림
+    var tabAll = false     // 시험용: 전부 열기 (저장 안 함)
+    fun tabNeed(i: Int) = TAB_ORDER.indexOf(i)
+    fun tabOpen(i: Int) = tabFree || tabAll || tabNeed(i) <= tabsSeen
     var step = 0
     var xp = 0.0
     var hl = 1
@@ -143,7 +153,7 @@ object Game {
             zone = o.optInt("zone"); step = o.optInt("step")
             xp = o.optDouble("xp", 0.0); hl = o.optInt("hl", 1); last = o.optLong("last", System.currentTimeMillis())
             gps = o.optDouble("gps", 0.0)
-            Dice.fromJson(o.optJSONObject("dice")); Daily.fromJson(o.optJSONObject("day")); Tree.fromJson(o.optJSONObject("tree"))
+            Dice.fromJson(o.optJSONObject("dice")); Daily.fromJson(o.optJSONObject("day")); if (o.has("gd")) { guide = o.optInt("gd"); tabFree = o.optBoolean("tbf"); tabsSeen = o.optInt("tbs") } else { guide = 99; tabFree = true; tabsSeen = 5 }; Tree.fromJson(o.optJSONObject("tree"))
             for (it in allEquipped() + bag) if (it.def.g > maxG) maxG = it.def.g
         } catch (e: Exception) { last = System.currentTimeMillis() }
     }
@@ -158,7 +168,7 @@ object Game {
         o.put("eqh", JSONObject().also { eh -> for ((id, arr) in equipOf) eh.put(id, JSONArray(arr.map { it?.toJson() ?: JSONObject.NULL })) }); o.put("bag", JSONArray(bag.map { it.toJson() }))
         o.put("stn", stones); o.put("bls", bless); o.put("prt", protect); o.put("ub", useBless); o.put("up", useProtect)
         o.put("gb", goldBuff); o.put("gbm", goldBuffMul); o.put("niu", noInterUntil); o.put("ab", atkBuff); o.put("du", dealsUntil); o.put("fr", freeRefresh); o.put("deals", JSONArray(deals.map { it.toJson() }))
-        o.put("zone", zone); o.put("step", step); o.put("xp", xp); o.put("hl", hl); o.put("last", last); o.put("gps", gps); o.put("dice", Dice.toJson()); o.put("day", Daily.toJson()); o.put("tree", Tree.toJson())
+        o.put("zone", zone); o.put("step", step); o.put("xp", xp); o.put("hl", hl); o.put("last", last); o.put("gps", gps); o.put("dice", Dice.toJson()); o.put("day", Daily.toJson()); o.put("gd", guide); o.put("tbf", tabFree); o.put("tbs", tabsSeen); o.put("tree", Tree.toJson())
         prefs?.edit()?.putString("s", o.toString())?.apply()
     }
 
