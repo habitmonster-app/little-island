@@ -5,6 +5,10 @@ el() { echo "$(date +%s.%N) $T0" | awk '{printf "%.1f", $1-$2}'; }
 log() { echo "$(el)s $*" | tee -a $O/log.txt; }
 shot() { adb exec-out screencap -p > $O/$1.png; }
 tap() { log "TAP $3 ($1,$2)"; adb shell input tap $1 $2; }
+ui() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml $O/u.xml >/dev/null 2>&1; }
+# 글자가 "$1" 인 단추를 찾아 누르기
+tapt() { for k in 1 2 3; do ui; B=$(grep -o "text=\"$1\"[^>]*bounds=\"[^\"]*\"" $O/u.xml | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]"/\1 \2 \3 \4/')
+  if [ -n "$B" ]; then set -- "$1" "$2" $B; tap $(( ($3+$5)/2 )) $(( ($4+$6)/2 )) "$2"; return; fi; sleep 1; done; log "못 찾음: $1"; }
 adb install -r dm.apk >/dev/null
 adb shell pm clear com.dicemarch.game >/dev/null
 adb shell screenrecord --time-limit 180 --bit-rate 4000000 /sdcard/first3min.mp4 &
@@ -15,8 +19,8 @@ sleep 1.5; shot a00_loading
 sleep 2.0; shot a01_slide1
 for i in 1 2 3; do sleep 2.5; tap 540 1200 "이야기 넘기기"; sleep 0.6; shot a0$((i+1))_slide; done
 sleep 2.5; tap 540 1200 "이야기 마지막 장 넘기기"; sleep 1.2; shot a05_title
-tap 540 1848 "제목 화면 시작하기"; sleep 1.5; shot a06_welcome
-log "환영 창 시작하기"; adb shell input keyevent 4; sleep 1.2; shot a07_after_welcome
+tap 540 1624 "제목 화면 시작하기"; sleep 1.5; shot a06_welcome
+tapt "시작하기" "환영 창 시작하기"; sleep 1.2; shot a07_after_welcome
 # 훈련 단추 찾기
 TY=""
 for k in 1 2 3; do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml $O/u.xml >/dev/null 2>&1
