@@ -4,7 +4,7 @@
 
 ## 한국어
 
-**다이스 원정대**(이하 "앱")는 회원가입이나 로그인이 없고, 개발자가 이용자의 개인정보를 직접 모으거나 서버에 보관하지 않습니다.
+**다이스 원정대: 배경화면 방치형 RPG**(이하 "앱")는 회원가입이나 로그인이 없고, 개발자가 이용자의 개인정보를 직접 모으거나 서버에 보관하지 않습니다.
 
 ### 1. 앱이 저장하는 정보
 - 게임 진행 기록(골드, 영웅, 장비 등)은 **이용자의 기기 안에만** 저장됩니다. 개발자에게 전송되지 않습니다.
@@ -25,7 +25,7 @@
 이 방침이 바뀌면 이 페이지에 시행일과 함께 알립니다.
 
 ### 5. 문의
-이메일: (문의 이메일)
+이메일: kimdeyer001@gmail.com
 
 ---
 
@@ -37,4 +37,4 @@
 - **Ads (Google AdMob):** the app shows a banner at the bottom of the app screen and optional rewarded ads you choose to watch. No ads appear on the live wallpaper. Google AdMob may collect your advertising ID, device information, approximate location (from IP address) and ad interaction data. See https://policies.google.com/technologies/ads . You can reset or delete your advertising ID in your device settings.
 - **Children:** the app is not directed to children under 13 and does not knowingly collect their data.
 - **Changes:** updates to this policy will be posted on this page with a new effective date.
-- **Contact:** (contact email)
+- **Contact:** kimdeyer001@gmail.com
