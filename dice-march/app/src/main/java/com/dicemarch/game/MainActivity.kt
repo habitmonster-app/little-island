@@ -225,7 +225,7 @@ class MainActivity : Activity() {
         burst = Burst(this); frame.addView(burst, FrameLayout.LayoutParams(-1, -1))
         guideView = GuideView(this); frame.addView(guideView, FrameLayout.LayoutParams(-1, -1))
         // 켤 때 2.4초 시작 화면: 그동안 뒤에서 게임이 그림을 불러와요 (시험용 화면에선 splash=1 일 때만)
-        if (intent?.extras?.isEmpty != false || intent?.getStringExtra("splash") != null) { splashUntil = SystemClock.uptimeMillis() + SPLASH_MS + 300; frame.addView(Splash(this), FrameLayout.LayoutParams(-1, -1)) }
+        if (intent?.extras?.isEmpty != false || intent?.getStringExtra("splash") != null) { splashOn = true; frame.addView(Splash(this), FrameLayout.LayoutParams(-1, -1)) }
         setContentView(frame)
         Ads.init(this)
         intent?.getStringExtra("tab")?.let { tab = it.toIntOrNull() ?: 0 }
@@ -292,7 +292,7 @@ class MainActivity : Activity() {
             paintTabs(); buildList(); Game.save()
         }
         var target: View? = null; var txt = ""; var hint = ""; var mode = 0
-        val busy = guideDlg?.isShowing == true || SystemClock.uptimeMillis() < splashUntil
+        val busy = guideDlg?.isShowing == true || splashOn
         if (!Game.tabAll && !busy) {
             /** n번째 메뉴 단계: 열렸으면 손가락으로 가리키고, 들어가면 설명 창 + 다음 단계 */
             fun tabStep(st: Int, t: Int, next: Int, say: String, wait: String, helpKey: String) {
@@ -421,33 +421,64 @@ class MainActivity : Activity() {
     private fun framed(d: android.graphics.drawable.Drawable?, fi: Int): View = FrameView(this, d?.constantState?.newDrawable(resources)?.mutate() ?: d, fi)
     /** 도트 판 창: 돌 테두리 + 나무 판 + 금색 제목 + 도트 버튼 (시스템 창 대신) */
     private var bannerV: View? = null
-    private var splashUntil = 0L
+    private var splashOn = false; private var backPending = false
     private val SPLASH_MS = 2400L
-    /** 시작 화면: 어두운 바탕에 대표 영웅 + 이름 + 금빛 막대. 다 차면 스르륵 사라져요. 떠 있는 동안 손길은 막아요 */
+    /** 시작 화면: ① 2.4초 불러오는 화면(어두운 바탕, 대표 영웅, 금빛 막대) → ② 제목 화면(뒤에 전투가 비치고 "시작하기").
+     *  떠 있는 동안 손길은 막고, 출석·다녀오셨어요 창과 안내는 "시작하기" 뒤에 나와요 */
     inner class Splash(c: Context) : View(c) {
-        private val t0 = SystemClock.uptimeMillis()
+        private val t0 = SystemClock.uptimeMillis(); private var closeAt = 0L
         private val px = android.graphics.Paint().apply { isFilterBitmap = false }
-        private val fill = android.graphics.Paint()
+        private val fill = android.graphics.Paint().apply { isAntiAlias = true }
         private val tp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textAlign = android.graphics.Paint.Align.CENTER }
-        private val src = android.graphics.Rect(); private val dst = android.graphics.RectF()
+        private val src = android.graphics.Rect(); private val dst = android.graphics.RectF(); private val btnR = android.graphics.RectF()
         init { isClickable = true }
-        override fun onDraw(c: Canvas) {
-            val t = (SystemClock.uptimeMillis() - t0).toFloat(); val k = (t / SPLASH_MS).coerceIn(0f, 1f)
-            val a = if (t > SPLASH_MS) (1 - (t - SPLASH_MS) / 300f).coerceIn(0f, 1f) else 1f
-            if (a <= 0f) { (parent as? android.view.ViewGroup)?.let { p -> post { p.removeView(this) } }; return }
-            val al = (a * 255).toInt(); val w = width.toFloat(); val cy = height * .42f
-            fill.color = (al shl 24) or 0x0B0B12; c.drawRect(0f, 0f, w, height.toFloat(), fill)
-            // 대표 영웅이 제자리에서 걸어요
-            val id = Game.party.firstOrNull() ?: "bolt"
+        private fun hero(c: Canvas, id: String, cx: Float, bottom: Float, sz: Float, t: Float, al: Int) {
             (Sprites["h/" + id + "_walk"] ?: Sprites["h/bolt_walk"])?.let { b -> val cell = b.height / 4; val n = maxOf(1, b.width / cell); val f = (t / 90f).toInt() % n
-                val sz = dp(132f); src.set(f * cell, 2 * cell, f * cell + cell, 3 * cell); dst.set(w / 2 - sz / 2, cy - sz, w / 2 + sz / 2, cy); px.alpha = al; c.drawBitmap(b, src, dst, px) }
-            tp.typeface = Sprites.title; tp.textSize = dp(30f); tp.color = (al shl 24) or 0xFFD76A; tp.setShadowLayer(1f, dp(2f), dp(2f), (al shl 24) or 0x140B05)
-            c.drawText("다이스 원정대", w / 2, cy + dp(44f), tp)
-            tp.typeface = Sprites.font; tp.textSize = dp(13.5f); tp.color = (al shl 24) or 0xD8D2EC; tp.clearShadowLayer()
-            c.drawText(if (k < 1f) "원정 준비 중" + ".".repeat(1 + (t / 350f).toInt() % 3) else "출발!", w / 2, cy + dp(74f), tp)
-            // 금빛 막대 (도트 느낌: 네모 칸 12개가 차례로 켜져요)
-            val bw = dp(184f); val bx = w / 2 - bw / 2; val by = cy + dp(90f); val cellW = bw / 12
-            for (i in 0 until 12) { fill.color = (al shl 24) or (if (i < (k * 12 + .001f).toInt()) 0xFFCF4A else 0x2A2438); c.drawRect(bx + i * cellW + dp(1.5f), by, bx + (i + 1) * cellW - dp(1.5f), by + dp(10f), fill) }
+                src.set(f * cell, 2 * cell, f * cell + cell, 3 * cell); dst.set(cx - sz / 2, bottom - sz, cx + sz / 2, bottom); px.alpha = al; c.drawBitmap(b, src, dst, px) }
+        }
+        private fun text(c: Canvas, s: String, x: Float, y: Float, size: Float, col: Int, al: Int, tf: android.graphics.Typeface, sh: Int = 0x140B05) {
+            tp.typeface = tf; tp.textSize = size; tp.color = (al shl 24) or (col and 0xFFFFFF); tp.setShadowLayer(1f, size * .07f, size * .07f, (al shl 24) or sh); c.drawText(s, x, y, tp)
+        }
+        override fun onTouchEvent(e: MotionEvent): Boolean {
+            if (e.actionMasked == MotionEvent.ACTION_UP && closeAt == 0L && SystemClock.uptimeMillis() - t0 > SPLASH_MS + 300 && btnR.contains(e.x, e.y)) { closeAt = SystemClock.uptimeMillis(); Game.vib(15) }
+            return true
+        }
+        override fun onDraw(c: Canvas) {
+            val now = SystemClock.uptimeMillis(); val t = (now - t0).toFloat(); val k = (t / SPLASH_MS).coerceIn(0f, 1f)
+            val w = width.toFloat(); val h = height.toFloat()
+            if (closeAt > 0 && now - closeAt > 350) { splashOn = false; (parent as? android.view.ViewGroup)?.let { p -> post { p.removeView(this); if (backPending) { backPending = false; welcomeBack() } } }; return }
+            val out = if (closeAt > 0) 1 - (now - closeAt) / 350f else 1f          // 닫힐 때 스르륵
+            val ti = ((t - SPLASH_MS) / 400f).coerceIn(0f, 1f)                      // 불러오기 → 제목으로 넘어가는 정도
+            // 바탕: 불러오는 동안은 새까맣게, 제목에선 뒤의 전투가 비쳐요
+            fill.color = (((1 - ti * .42f) * out * 255).toInt() shl 24) or 0x0B0B12; c.drawRect(0f, 0f, w, h, fill)
+            val party = Game.party.ifEmpty { listOf("bolt") }
+            if (ti < 1f) {   // ① 불러오는 화면
+                val al = ((1 - ti) * 255).toInt(); val cy = h * .42f
+                hero(c, party[0], w / 2, cy, dp(132f), t, al)
+                text(c, "다이스 원정대", w / 2, cy + dp(44f), dp(30f), 0xFFD76A, al, Sprites.title)
+                text(c, if (k < 1f) "원정 준비 중" + ".".repeat(1 + (t / 350f).toInt() % 3) else "준비 끝!", w / 2, cy + dp(74f), dp(13.5f), 0xD8D2EC, al, Sprites.font)
+                val bw = dp(184f); val bx = w / 2 - bw / 2; val by = cy + dp(90f); val cw = bw / 12   // 금빛 칸 12개가 차례로 켜져요
+                for (i in 0 until 12) { fill.color = (al shl 24) or (if (i < (k * 12 + .001f).toInt()) 0xFFCF4A else 0x2A2438); c.drawRect(bx + i * cw + dp(1.5f), by, bx + (i + 1) * cw - dp(1.5f), by + dp(10f), fill) }
+            }
+            if (ti > 0f) {   // ② 제목 화면
+                val al = (ti * out * 255).toInt(); val drop = (1 - ti) * dp(-30f)
+                text(c, "다이스", w / 2, h * .17f + drop, dp(58f), 0xFFC94A, al, Sprites.title, 0xB03A1E)
+                text(c, "원정대", w / 2, h * .17f + dp(62f) + drop, dp(58f), 0xFF8A3C, al, Sprites.title, 0x6A1E10)
+                text(c, "주사위를 굴려 끝없이 진화하는 원정대", w / 2, h * .17f + dp(92f), dp(14f), 0xE8E2FF, al, Sprites.font)
+                // 주사위 3개가 둥실
+                val cols = arrayOf("red", "gold", "blue")
+                for (i in 0..2) Sprites[if (cols[i] == "gold") "d/gold" else "d/" + cols[i] + "_" + (i * 2 + 1)]?.let { b -> val x = w / 2 + (i - 1) * dp(70f); val y = h * .43f + kotlin.math.sin(t / 420f + i * 2f) * dp(7f) + (if (i == 1) dp(-14f) else 0f); val sz = dp(if (i == 1) 62f else 48f)
+                    px.alpha = al; px.isFilterBitmap = true; c.save(); c.rotate(kotlin.math.sin(t / 600f + i) * 8f, x, y); dst.set(x - sz / 2, y - sz / 2, x + sz / 2, y + sz / 2); c.drawBitmap(b, null, dst, px); c.restore(); px.isFilterBitmap = false }
+                // 출전 영웅들이 걸어요
+                for ((i, id) in party.withIndex()) hero(c, id, w / 2 + (i - (party.size - 1) / 2f) * dp(78f), h * .66f, dp(104f), t + i * 130, al)
+                // 시작하기 단추 (숨 쉬듯 살짝 커졌다 작아져요)
+                val pulse = 1 + .03f * kotlin.math.sin(t / 260f); val bw = dp(230f) * pulse; val bh = dp(58f) * pulse; val by = h * .78f
+                btnR.set(w / 2 - bw / 2, by - bh / 2, w / 2 + bw / 2, by + bh / 2)
+                fill.color = (al shl 24) or 0x3A2400; dst.set(btnR); dst.inset(-dp(3f), -dp(3f)); c.drawRoundRect(dst, dp(10f), dp(10f), fill)
+                fill.color = (al shl 24) or 0xB8801E; dst.set(btnR); dst.offset(0f, dp(4f)); c.drawRoundRect(dst, dp(8f), dp(8f), fill)
+                fill.color = (al shl 24) or 0xF0B84A; c.drawRoundRect(btnR, dp(8f), dp(8f), fill)
+                tp.clearShadowLayer(); tp.typeface = Sprites.title; tp.textSize = dp(24f); tp.color = (al shl 24) or 0x3A2400; c.drawText("▶ 시작하기", w / 2, by + dp(9f), tp)
+            }
             postInvalidateOnAnimation()
         }
     }
@@ -1462,8 +1493,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (!::list.isInitialized) return
-        val wait = splashUntil - SystemClock.uptimeMillis()
-        if (wait > 0) ui.postDelayed({ if (!isFinishing) welcomeBack() }, wait) else welcomeBack()
+        if (splashOn) backPending = true else welcomeBack()
         ui.post(tick)
         Bgm.start(this)
     }
