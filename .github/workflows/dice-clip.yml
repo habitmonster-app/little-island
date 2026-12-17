@@ -37,9 +37,9 @@ jobs:
             mkdir -p st
             adb install -r dm.apk
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 3; sleep 6; adb shell am force-stop com.dicemarch.game
-            (adb shell screenrecord --time-limit 12 --bit-rate 8000000 /sdcard/r3.mp4 &) ; sleep 1; adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 3 --es offline 180 --es offroll 1 --es offmul 3; sleep 14; adb pull /sdcard/r3.mp4 st/roll_x3.mp4; adb shell am force-stop com.dicemarch.game
-            (adb shell screenrecord --time-limit 12 --bit-rate 8000000 /sdcard/r2.mp4 &) ; sleep 1; adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 3 --es offline 180 --es offroll 1 --es offmul 2; sleep 14; adb pull /sdcard/r2.mp4 st/roll_x2.mp4; adb shell am force-stop com.dicemarch.game
-            (adb shell screenrecord --time-limit 12 --bit-rate 8000000 /sdcard/r4.mp4 &) ; sleep 1; adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 3 --es offline 180 --es offroll 1 --es offmul 4; sleep 14; adb pull /sdcard/r4.mp4 st/roll_x4.mp4; adb shell am force-stop com.dicemarch.game
+            (adb shell screenrecord --time-limit 18 --bit-rate 8000000 /sdcard/r3.mp4 &) ; sleep 1; adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 3 --es offline 180 --es offroll 1 --es offmul 3; sleep 20; adb pull /sdcard/r3.mp4 st/roll_x3.mp4; adb shell am force-stop com.dicemarch.game
+            (adb shell screenrecord --time-limit 18 --bit-rate 8000000 /sdcard/r2.mp4 &) ; sleep 1; adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 3 --es offline 180 --es offroll 1 --es offmul 2; sleep 20; adb pull /sdcard/r2.mp4 st/roll_x2.mp4; adb shell am force-stop com.dicemarch.game
+            (adb shell screenrecord --time-limit 18 --bit-rate 8000000 /sdcard/r4.mp4 &) ; sleep 1; adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 3 --es offline 180 --es offroll 1 --es offmul 4; sleep 20; adb pull /sdcard/r4.mp4 st/roll_x4.mp4; adb shell am force-stop com.dicemarch.game
       - name: 올리기
         if: always()
         env:
