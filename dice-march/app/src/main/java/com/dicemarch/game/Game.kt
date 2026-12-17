@@ -136,7 +136,7 @@ object Game {
             o.optJSONArray("lv")?.let { l -> for (i in 0 until min(4, l.length())) lv[i] = l.optInt(i) }
             optShake = o.optBoolean("os", true); optVib = o.optBoolean("ov", true); optWx = o.optBoolean("ow", true); optNum = o.optBoolean("on", true); skinOwned.clear(); skinOn.clear(); frameOwned.clear(); o.optJSONArray("pfw")?.let { for (i in 0 until it.length()) frameOwned.add(it.getInt(i)) }; skinRw = o.optInt("skr"); o.optJSONArray("sko")?.let { for (i in 0 until it.length()) { val k = it.getString(i); skinOwned.add(if (k.contains(':')) k else k + ":" + ((OLD_TIER[k] ?: 0) + 1)) } }   // 예전(영웅마다 1벌) 저장은 같은 옷의 새 번호로
             o.optJSONArray("skn")?.let { for (i in 0 until it.length()) { val k = it.getString(i); skinOn[k] = (OLD_TIER[k] ?: 0) + 1 } }
-            o.optJSONObject("skn2")?.let { m -> for (k in m.keys()) skinOn[k] = m.optInt(k, 1) }; optFlash = o.optBoolean("ofl", true); optRed = o.optBoolean("ord", true); optSkill = o.optBoolean("osk", true); optBgm = o.optBoolean("obg", true)
+            o.optJSONObject("skn2")?.let { m -> for (k in m.keys()) skinOn[k] = m.optInt(k, 1) }; optFlash = o.optBoolean("ofl", true); optRed = o.optBoolean("ord", true); optSkill = o.optBoolean("osk", true); optBgm = o.optBoolean("obg", true); introSeen = o.optBoolean("ist", true)
             attDay = o.optInt("atd"); attLast = o.optLong("atl")
             pfHero = o.optString("pfh", ""); pfFrame = o.optInt("pff"); maxG = o.optInt("mxg", -1); att7 = o.optBoolean("at7")
             o.optJSONArray("pfo")?.let { a -> for (i in 0 until a.length()) pfOwned.add(a.getString(i)) }
@@ -168,7 +168,7 @@ object Game {
     fun save() {
         last = System.currentTimeMillis()
         val o = JSONObject()
-        o.put("gold", gold); o.put("eco", 2); o.put("gold0", goldOld); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("os", optShake); o.put("ov", optVib); o.put("ow", optWx); o.put("on", optNum); o.put("skr", skinRw); o.put("pfw", JSONArray(frameOwned.toList())); o.put("sko", JSONArray(skinOwned.toList())); o.put("skn2", JSONObject(skinOn as Map<*, *>)); o.put("ofl", optFlash); o.put("ord", optRed); o.put("osk", optSkill); o.put("obg", optBgm); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
+        o.put("gold", gold); o.put("eco", 2); o.put("gold0", goldOld); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("os", optShake); o.put("ov", optVib); o.put("ow", optWx); o.put("on", optNum); o.put("skr", skinRw); o.put("pfw", JSONArray(frameOwned.toList())); o.put("sko", JSONArray(skinOwned.toList())); o.put("skn2", JSONObject(skinOn as Map<*, *>)); o.put("ofl", optFlash); o.put("ord", optRed); o.put("osk", optSkill); o.put("obg", optBgm); o.put("ist", introSeen); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
         o.put("own", JSONArray(owned.toList())); o.put("party", JSONArray(party))
         o.put("promo", JSONObject(promo as Map<*, *>)); o.put("stars", JSONObject(stars as Map<*, *>)); o.put("cnt", JSONObject(cnt as Map<*, *>))
         o.put("tf", JSONArray(tf.toList())); o.put("tails", tails); o.put("hk", hoyaKills)
@@ -236,7 +236,7 @@ object Game {
     /** 새로 채운 수집 단계 보상을 주고, 받은 결정 합을 돌려줘요 */
     fun skinReward(): Double { var got = 0.0; while (skinRw < SKIN_TIERS.size && skinOwned.size >= SKIN_TIERS[skinRw].first) { got += SKIN_TIERS[skinRw].second; skinRw++ }; crystals += got; return got }
     fun skinMul() = 1 + skinPct() * .01
-    var optNum = true; var optFlash = true; var optRed = true; var optSkill = true; var optBgm = true
+    var optNum = true; var optFlash = true; var optRed = true; var optSkill = true; var optBgm = true; var introSeen = false
     private var app: Context? = null
     fun vib(ms: Long) {
         if (!optVib) return

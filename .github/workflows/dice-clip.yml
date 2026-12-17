@@ -37,8 +37,8 @@ jobs:
             mkdir -p st
             adb install -r dm.apk
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 0; sleep 6; adb shell am force-stop com.dicemarch.game
-            (adb shell screenrecord --time-limit 13 --bit-rate 8000000 /sdcard/sp.mp4 &) ; sleep 1; adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 0 --es splash 1; sleep 8; adb shell input tap 540 1850; sleep 7; adb pull /sdcard/sp.mp4 st/splash.mp4; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 0 --es splash 1; sleep 1.8; adb exec-out screencap -p > st/splash_0.png; sleep 4; adb exec-out screencap -p > st/splash_1.png; adb shell input tap 540 1850; sleep 2; adb exec-out screencap -p > st/splash_2.png
+            (adb shell screenrecord --time-limit 34 --bit-rate 8000000 /sdcard/sp.mp4 &) ; sleep 1; adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 0 --es splash 1 --es intro 1; sleep 27; adb shell input tap 540 1938; sleep 4; adb exec-out screencap -p > st/title_settings.png; sleep 4; adb pull /sdcard/sp.mp4 st/splash.mp4; adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 0 --es splash 1 --es intro 1; sleep 8; adb exec-out screencap -p > st/skip_0.png; adb shell input tap 907 231; sleep 2; adb exec-out screencap -p > st/skip_1.png; adb shell input tap 540 1765; sleep 2; adb exec-out screencap -p > st/skip_2.png
       - name: 올리기
         if: always()
         env:
