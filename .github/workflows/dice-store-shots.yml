@@ -1,0 +1,55 @@
+name: 다이스 원정대 스토어 사진
+
+on:
+  push:
+    paths: [".github/workflows/dice-store-shots.yml"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: APK 만들기
+        working-directory: dice-march
+        run: chmod +x gradlew && ./gradlew :app:assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk ../dm.apk
+      - name: KVM 켜기
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: 스토어용 화면 찍기 (안내 끔)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            mkdir -p st
+            adb install -r dm.apk
+            P="adb shell am start -n com.dicemarch.game/.MainActivity --es guide 99"
+            K="adb shell am force-stop com.dicemarch.game"
+            $P --es wp 1 --es demo 2 --es party bolt,rumi,serin --es zone 0 --es wx clear; sleep 7; for i in 0 1 2; do adb exec-out screencap -p > st/a_$i.png; sleep 1.2; done; $K
+            $P --es wp 1 --es demo 2 --es party frost,yeti,aria --es zone 3 --es wx snow; sleep 7; for i in 0 1 2; do adb exec-out screencap -p > st/b_$i.png; sleep 1.2; done; $K
+            $P --es wp 1 --es demo 2 --es party phoenix,magma,orin --es zone 4 --es wx ash --es tf 1 --es cast 2.2; sleep 3; for i in 0 1 2 3 4 5; do adb exec-out screencap -p > st/c_$i.png; sleep 0.6; done; $K
+            $P --es wp 1 --es demo 2 --es party mor,veno,lilia --es zone 5 --es wx fog; sleep 7; for i in 0 1 2; do adb exec-out screencap -p > st/d_$i.png; sleep 1.2; done; $K
+            $P --es wp 1 --es demo 2 --es party gron,kai,pori --es zone 2 --es wx sand; sleep 7; for i in 0 1 2; do adb exec-out screencap -p > st/e_$i.png; sleep 1.2; done; $K
+            $P --es wp 1 --es demo 2 --es party bolt,rumi,serin --es wx clear --es zone 1 --es promo 3; sleep 3; for i in 0 1 2 3 4 5 6 7 8 9; do adb exec-out screencap -p > st/p_$i.png; sleep 0.25; done; $K
+            $P --es demo 2 --es tab 4 --es roll 4; sleep 9; adb exec-out screencap -p > st/j_0.png; sleep 1; adb exec-out screencap -p > st/j_1.png; $K
+            $P --es demo 2 --es tab 2; sleep 5; adb exec-out screencap -p > st/g_0.png; $K
+      - name: 올리기
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          find st -size 0 -delete
+          gh release create "dice-store-${{ github.run_number }}" st/* --target "${{ github.sha }}" --title "다이스 원정대 스토어 사진 ${{ github.run_number }}" --notes "스토어용" --latest=false
