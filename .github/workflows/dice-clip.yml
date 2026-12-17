@@ -11,6 +11,10 @@ permissions:
 jobs:
   shots:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [calm, busy]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -26,24 +30,19 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: 시작 화면 녹화
+      - name: 새로 설치한 사람처럼 첫 10분 재기
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 31
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: |
-            mkdir -p st
-            adb install -r dm.apk
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 0; sleep 6; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 2; sleep 7; adb shell input swipe 540 2150 540 1450 600; sleep 1; adb shell input swipe 540 2150 540 1450 600; sleep 1; adb shell input swipe 540 2150 540 1750 600; sleep 2; adb exec-out screencap -p > st/enh_0.png
-            for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do adb shell input tap 960 1560; adb shell input tap 960 1700; adb shell input tap 960 1840; adb shell input tap 960 1980; adb shell input tap 960 2120; done
-            sleep 3; adb exec-out screencap -p > st/enh_1.png; adb shell input tap 960 1700; sleep 0.5; adb exec-out screencap -p > st/enh_2.png
+          script: bash .github/ret/run.sh ${{ matrix.mode }}
       - name: 올리기
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           find st -size 0 -delete
-          gh release create "dice-clip-${{ github.run_number }}" st/* --target "${{ github.sha }}" --title "다이스 원정대 짧은 영상 ${{ github.run_number }}" --notes "확인용 영상" --latest=false
+          cd st && zip -qr ../ret-${{ matrix.mode }}.zip . && cd ..
+          gh release create "dice-ret-${{ github.run_number }}-${{ matrix.mode }}" ret-${{ matrix.mode }}.zip --target "${{ github.sha }}" --title "다이스 원정대 짧은 영상 ${{ github.run_number }}" --notes "확인용 영상" --latest=false
