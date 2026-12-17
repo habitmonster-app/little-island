@@ -147,8 +147,8 @@ def put_mel(s, bars_mel, start_bar, unit, fn=lead, vol=0.2, oct_=0):
 
 
 # ───────────────────────── 들판 (원정대의 행진) ─────────────────────────
-def field():
-    s = Song(bpm=112, bars=32)
+def field_pass(s, o, v):
+    """o = 시작 마디, v = 0 첫 바퀴, 1 두 번째 바퀴(변주)"""
     e = s.beat / 2  # 8분음표
     A_ch = ['Dm', 'C', 'Bb', 'C', 'Dm', 'C', 'Bb', 'A']
     A2_ch = ['Dm', 'C', 'Bb', 'C', 'Dm', 'C', 'Bb', 'Dm']
@@ -178,38 +178,58 @@ def field():
         [('G5', 2), ('F5', 2), ('E5', 2), ('D5', 2)],
         [('E5', 4), ('C#5', 2), ('A4', 2)],
     ]
-    put_mel(s, A, 0, e, vol=0.19)
-    put_mel(s, A2, 8, e, vol=0.19)
-    put_mel(s, A2, 8, e, fn=lambda f, d, v: harm(f, d, v), vol=0.045, oct_=-12)  # 두 번째엔 아래 옥타브 겹침
-    put_mel(s, B, 16, e, vol=0.2)
-    put_mel(s, A, 24, e, vol=0.19)
+    put_mel(s, A, o + 0, e, vol=0.19)
+    put_mel(s, A2, o + 8, e, vol=0.19)
+    put_mel(s, A2, o + 8, e, fn=lambda f, d, vv: harm(f, d, vv), vol=0.045, oct_=-12)  # 두 번째엔 아래 옥타브 겹침
+    if v:
+        put_mel(s, B[:4], o + 16, e, fn=lambda f, d, vv: bell(f, d * 2, vv), vol=0.09)  # 쉬어 가는 구간: 종소리 선율
+        put_mel(s, B[4:], o + 20, e, vol=0.2)
+        put_mel(s, B[4:], o + 20, e, fn=lambda f, d, vv: harm(f, d, vv), vol=0.04, oct_=-12)
+        put_mel(s, A, o + 0, e, fn=lambda f, d, vv: bell(f, d, vv), vol=0.035, oct_=12)  # 한 옥타브 위 반짝임
+        put_mel(s, A, o + 24, e, fn=lambda f, d, vv: harm(f, d, vv), vol=0.045, oct_=-12)
+    else:
+        put_mel(s, B, o + 16, e, vol=0.2)
+    put_mel(s, A, o + 24, e, vol=0.19)
     for b, c in enumerate(chords):
-        t0 = b * s.bar; ch = CH[c]
+        t0 = (o + b) * s.bar; ch = CH[c]
+        quiet = v and 16 <= b < 20  # 두 번째 바퀴 B 앞 4마디: 북 쉼
         # 화음 받침: 2박씩 두 번
         for h in (0, 2):
             for m in ch:
                 s.add(t0 + h * s.beat, harm(hz(m + 12), 2 * s.beat * 0.95, 0.035))
         # 베이스: 행진 리듬 (근음-근음-5도-근음)
-        r = ch[0] - 12; pat = [(0, r, 1.5), (1.5, r, .5), (2, r + 7, 1), (3, r, .5), (3.5, r + 12, .5)]
+        r = ch[0] - 12
+        if quiet:
+            s.add(t0, bass(hz(r), 4 * s.beat * 0.9, 0.22)); pat = []
+        else:
+            pat = [(0, r, 1.5), (1.5, r, .5), (2, r + 7, 1), (3, r, .5), (3.5, r + 12, .5)]
         for off, m, d in pat:
             s.add(t0 + off * s.beat, bass(hz(m), d * s.beat * 0.9))
         # 드럼
         for k in range(8):
             t = t0 + k * e
             s.add(t, hat(s.rng, 0.05 if k % 2 else 0.07))
-        s.add(t0, kick()); s.add(t0 + 2 * s.beat, kick(0.45)); s.add(t0 + 2.5 * s.beat, kick(0.3))
-        s.add(t0 + s.beat, snare(s.rng)); s.add(t0 + 3 * s.beat, snare(s.rng))
+        if not quiet:
+            s.add(t0, kick()); s.add(t0 + 2 * s.beat, kick(0.45)); s.add(t0 + 2.5 * s.beat, kick(0.3))
+            s.add(t0 + s.beat, snare(s.rng)); s.add(t0 + 3 * s.beat, snare(s.rng))
         if b % 8 == 7:  # 8마디마다 북 넘김
             for i, f in enumerate([180, 150, 120, 100]):
                 s.add(t0 + 3 * s.beat + i * s.beat / 4, tom(f, 0.22))
         # B 구간: 반짝이는 16분 아르페지오
-        if 16 <= b < 24:
+        if 16 <= b < 24 or (v and b >= 8):
             ar = [ch[0] + 24, ch[1] + 24, ch[2] + 24, ch[1] + 24]
             for i in range(16):
                 s.add(t0 + i * s.beat / 4, bell(hz(ar[i % 4]), s.beat / 4 * 2, 0.045))
         elif b % 2 == 0:  # 나머지: 마디 첫 박에 종 한 번
             s.add(t0, bell(hz(ch[2] + 24), s.beat, 0.05))
+
+
+def field():
+    s = Song(bpm=112, bars=64)  # 두 바퀴(두 번째는 변주) = 약 2분 17초마다 반복
+    field_pass(s, 0, 0)
+    field_pass(s, 32, 1)
     return s.finish(echo=(s.beat * 0.75, 0.22))
+
 
 
 # ───────────────────────── 보스 (주사위가 운명을 정할 때) ─────────────────────────
