@@ -279,7 +279,9 @@ object Game {
     var easy = false   // 시험용 화면(demo)은 예전 값 그대로
     fun mHp(ml: Int) = 22 * (if (easy) 1.16 else 1.38).pow(ml * K)   // 실제 폰 의견(2026-12-18): 초반인데 피해 숫자가 너무 큼 → 몬스터·영웅 성장 폭을 같이 낮춤
     fun mAtk(ml: Int) = 5 * (if (easy) 1.14 else 1.33).pow(ml * K)
-    fun mGold(ml: Int) = (if (easy) 3.0 else 1.5) * (if (easy) 1.15 else 1.3).pow(ml * KG)   // 실제 폰 의견(2026-12-17): 초반 골드가 너무 많음 → 절반 + 느리게
+    /** 실제 폰 의견(2026-12-18): "골드가 너무 많이 나오니 광고를 볼 필요가 있을까? 골드를 확 줄여, 광고 2·3·4배가 있으니까" → 기본 골드를 40%로 (첫 구역은 그대로, 2구역은 70%: 처음 안내가 느려지지 않게) */
+    fun goldCut(ml: Int) = if (easy || ml < 10) 1.0 else if (ml < 20) .7 else .4
+    fun mGold(ml: Int) = goldCut(ml) * (if (easy) 3.0 else 1.5) * (if (easy) 1.15 else 1.3).pow(ml * KG)   // 실제 폰 의견(2026-12-17): 초반 골드가 너무 많음 → 절반 + 느리게
     fun dmg() = skinMul() * relicMul(1) * (8 + lv[0] * 4) * (if (easy) 1.07 else 1.02).pow(lv[0] * K) * (1 + (hl - 1) * .05) * (if (atkBuff > System.currentTimeMillis()) 2.0 else 1.0) * (1 + Tree.f("r1")) * Dice.buffDmg()
     fun teamHpMul() = party.map { Data.heroById[it]!!.hp / 100 + min(pr(it), 4) * .05 }.average().let { if (it.isNaN()) 1.0 else it }
     fun maxHp() = relicMul(2) * (120 + lv[1] * 25) * (if (easy) 1.07 else 1.02).pow(lv[1] * K) * (1 + (hl - 1) * .05) * teamHpMul() * (1 + gear("hp") / 100) * Dice.hpMul() * (1 + Tree.f("b1")) * Dice.buffHp()
