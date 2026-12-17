@@ -1051,6 +1051,18 @@ class MainActivity : Activity() {
                 val card = FrameLayout(this).apply { background = nine(R.drawable.pix_card); setPadding(dpi(10f), dpi(7f), dpi(9f), dpi(8f)); addView(r, FrameLayout.LayoutParams(-1, -2)) }
                 b.gap(card, if (i == 0) 0f else 5f)
             }
+            run { // 배경음악 (앱 안에서만)
+                val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                die("blue", 3)?.let { r.addView(ImageView(this).apply { setImageDrawable(it) }, LinearLayout.LayoutParams(dpi(30f), dpi(30f)).apply { rightMargin = dpi(9f) }) }
+                r.addView(dText("", 15f).apply { text = android.text.SpannableString("배경음악\n앱을 켜 두면 흘러나와요 (배경화면에선 조용해요)").apply {
+                    setSpan(android.text.style.ForegroundColorSpan(0xFFD6BE98.toInt()), 4, length, 0); setSpan(android.text.style.RelativeSizeSpan(.82f), 4, length, 0) } }, LinearLayout.LayoutParams(0, -2, 1f))
+                val tg = btn("", 0, Color.WHITE, 14f)
+                fun paint() { val on = Game.optBgm; tg.text = if (on) "켜짐" else "꺼짐"; tg.background = pill(if (on) 0xFF3E9A4A.toInt() else 0xFF5A5560.toInt()); tg.setTextColor(if (on) Color.WHITE else 0xFFCFCBE0.toInt()) }
+                paint()
+                tg.setOnClickListener { Bgm.set(this, !Game.optBgm); Game.save(); paint() }
+                r.addView(tg, LinearLayout.LayoutParams(dpi(66f), dpi(38f)))
+                b.gap(FrameLayout(this).apply { background = nine(R.drawable.pix_card); setPadding(dpi(10f), dpi(7f), dpi(9f), dpi(8f)); addView(r, FrameLayout.LayoutParams(-1, -2)) }, 5f)
+            }
             run { // 전면 광고 하루 끄기 (보상 광고는 그대로 볼 수 있어요)
                 val left = Game.noInterUntil - System.currentTimeMillis()
                 val t = if (left > 0) "전면 광고 꺼짐 · " + (left / 3_600_000L) + "시간 " + (left / 60_000L % 60) + "분 남음\n보상 광고(주사위 보너스)는 그대로 볼 수 있어요" else "전면 광고 하루 끄기\n광고 1편을 보면 24시간 동안 전면 광고가 안 나와요. 보상 광고는 그대로예요"
@@ -1388,7 +1400,8 @@ class MainActivity : Activity() {
             OfflineDice.show(this, g, away / 60)
         }
         ui.post(tick)
+        Bgm.start(this)
     }
 
-    override fun onPause() { super.onPause(); ui.removeCallbacks(tick); Game.save() }
+    override fun onPause() { super.onPause(); ui.removeCallbacks(tick); Bgm.stop(); Game.save() }
 }
