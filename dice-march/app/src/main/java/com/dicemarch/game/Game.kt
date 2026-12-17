@@ -326,7 +326,7 @@ object Game {
     const val OFF_HOURS = 12   // 쉬는 동안 골드는 12시간까지만 쌓여요 (하루 한두 번 받으러 오게)
     fun offlineGold(): Pair<Double, Long> {
         val away = (System.currentTimeMillis() - last) / 1000
-        if (away < 60 || gps <= 0) return Pair(0.0, away)
+        if (away < 300 || gps <= 0) return Pair(0.0, away)   // 5분은 지나야 "다녀오셨어요" (광고 보고 오거나 잠깐 나갔다 올 땐 안 떠요)
         return Pair(gps * min(away.toDouble(), OFF_HOURS * 3600.0) * .5 * (1 + Tree.f("y4")) * relicMul(5), away)
     }
 

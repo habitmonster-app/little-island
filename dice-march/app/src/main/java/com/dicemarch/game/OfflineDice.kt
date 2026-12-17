@@ -52,7 +52,13 @@ object OfflineDice {
         var st = 0; var t0 = SystemClock.uptimeMillis(); var mul = 1.0; var combo = ""
         val COLS = listOf("red", "blue", "green", "purple", "yellow")
         val rc = arrayOf("red", "blue", "green"); val re = intArrayOf(1, 2, 3)   // 결과: 주사위 3개의 색과 눈
-        val STOP = floatArrayOf(.8f, 1.12f, 1.44f); val hit = booleanArrayOf(false, false, false)
+        val STOP = floatArrayOf(1.0f, 1.6f, 2.2f); val hit = booleanArrayOf(false, false, false)
+        var END = 2.7f; val banged = booleanArrayOf(false, false, false); var shakeT = 0f; var shakeK = 0f; var flashT = 0f
+        val rings = ArrayList<FloatArray>()   // 쾅! 퍼지는 고리: x, y, 나이, 세기
+        val ring = Paint().apply { isAntiAlias = true; style = Paint.Style.STROKE }
+        fun bang(x: Float, y: Float, k: Float) { shakeT = .28f; shakeK = k; rings.add(floatArrayOf(x, y, 0f, k)); Game.vib((18 * k).toLong())
+            for (j in 0 until (10 * k).toInt()) sparks2.add(floatArrayOf(x, y, (Random.nextFloat() - .5f) * 520, (Random.nextFloat() - .6f) * 520, 0f)) }
+        val sparks2 = ArrayList<FloatArray>()
         var last = 0L; val conf = ArrayList<FloatArray>(); var confT = 0f                                // 하나씩 멈추는 때
         val sm = Paint().apply { isFilterBitmap = true }
         val add = Paint().apply { isFilterBitmap = true; xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD) }
@@ -82,6 +88,10 @@ object OfflineDice {
             // 맞춘 주사위만 빛나요
             for (i in 0..2) hit[i] = mul >= 3.0 || (mul == 2.5 && (0..2).any { it != i && rc[it] == rc[i] })
             give(mul)
+            // 앞의 두 개가 같은 색이거나 같은 숫자면 마지막 주사위가 뜸을 들여요 (두근두근)
+            val tease = rc[0] == rc[1] || re[0] == re[1]
+            STOP[2] = if (tease) 3.1f else 2.2f; END = STOP[2] + .5f
+            for (i in 0..2) banged[i] = false
             st = 1; t0 = SystemClock.uptimeMillis(); invalidate()
         }
         fun mcol(m: Double) = when (m) { 4.0 -> 0xFFFF8AE0.toInt(); 3.5 -> 0xFFFF9A3C.toInt(); 3.0 -> 0xFFFFD76A.toInt(); 2.5 -> 0xFF8FE4FF.toInt(); else -> 0xFFE8E2FF.toInt() }
@@ -108,6 +118,7 @@ object OfflineDice {
             stone.setBounds((24 * s).toInt(), (top * s).toInt(), (366 * s).toInt(), (bot * s).toInt()); stone.draw(c)
             c.save(); c.scale(s, s)
             val now = SystemClock.uptimeMillis(); val dt = if (last == 0L) 0f else min(.05f, (now - last) / 1000f); last = now
+            if (shakeT > 0) { shakeT -= dt; val k = shakeK * (shakeT / .28f).coerceAtLeast(0f); if (Game.optShake) c.translate((Random.nextFloat() - .5f) * 14 * k, (Random.nextFloat() - .5f) * 14 * k) }
             text(c, if (buff) "골드 주사위 보너스" else "다녀오셨어요!", 195f, top + 54, 30f, 0xFFFFD76A.toInt(), Sprites.title)
             text(c, if (buff) "주사위 3개로 골드 배수가 정해져요" else away.toString() + "분 동안 영웅들이 모은 골드", 195f, top + 82, 14f, 0xFFE8E2FF.toInt())
             if (buff) text(c, if (st == 2) "10분 동안 골드 " + ms(mul) else "10분 동안 골드 ×2 ~ ×4", 195f, top + 122, if (st == 2) 28f else 24f, 0xFFFFD23F.toInt(), Sprites.title)
@@ -120,31 +131,43 @@ object OfflineDice {
                 when {
                     st == 0 -> { val f = 1 + ((t / .5f).toInt() + i * 2) % 6; val cc = COLS[((t / .5f).toInt() + i) % 5]
                         die(c, cc + "_" + f, x, dy - abs(sin(t * 3 + i)) * 5, DS, sin(t * 3 + i) * 4) }
-                    st == 1 && t < STOP[i] -> { // 구르는 중: 통통 튀고 눈·색이 빠르게 바뀌다 느려짐
-                        val k = t / STOP[i]; val period = .04f + k * k * .16f; val n = (t / period).toInt()
-                        val bounce = abs(cos(k * PI.toFloat() * (2.5f + i))) * (1 - k) * 60
-                        die(c, COLS[(n + i) % 5] + "_" + (1 + (n * 7 + i) % 6), x, dy - bounce, DS, (1 - k) * 540 * k) }
+                    st == 1 && t < STOP[i] -> { // 구르는 중: 아주 빠르게 돌면서 잔상, 멈추기 직전에만 느려져요
+                        val k = t / STOP[i]; val slow = ((k - .8f) / .2f).coerceIn(0f, 1f); val period = .03f + slow * slow * .14f; val n = (t / period).toInt()
+                        val wait = i == 2 && STOP[2] > 3f && t > 2.2f   // 뜸 들이는 중: 제자리에서 부르르
+                        val bounce = if (wait) abs(sin(t * 40)) * 5 else abs(sin(t * (13f + i * 2))) * (1 - slow) * 26
+                        val rot = t * (1100f + i * 180) * (1 - slow * .85f)
+                        val jx = if (wait) (Random.nextFloat() - .5f) * 6 else 0f
+                        sm.alpha = 70; die(c, COLS[(n + i + 4) % 5] + "_" + (1 + (n * 7 + i + 5) % 6), x + jx, dy - bounce - 12 * (1 - slow), DS * 1.04f, rot - 50)
+                        sm.alpha = 130; die(c, COLS[(n + i + 2) % 5] + "_" + (1 + (n * 7 + i + 3) % 6), x + jx, dy - bounce - 6 * (1 - slow), DS * 1.02f, rot - 25)
+                        sm.alpha = 255; die(c, COLS[(n + i) % 5] + "_" + (1 + (n * 7 + i) % 6), x + jx, dy - bounce, DS, rot)
+                        if (wait) Sprites["d/glow_" + rc[0]]?.let { g -> add.alpha = (120 + 100 * sin(t * 18)).toInt().coerceIn(0, 255); val gz = DS * (.9f + .1f * sin(t * 18)); dR.set(x - gz, dy - gz, x + gz, dy + gz); c.drawBitmap(g, null, dR, add) } }
                     else -> { // 멈춤: 결과
                         val lt = if (st == 1) t - STOP[i] else 9f
-                        val pop = if (lt < .2f) 1 + .25f * sin(lt / .2f * PI.toFloat()) else 1f
+                        if (st == 1 && !banged[i]) { banged[i] = true; bang(x, dy, if (i == 2) 1.6f else 1f) }   // 쾅! 하고 멈춰요
+                        val pop = if (lt < .22f) 1.55f - .55f * (lt / .22f) else 1f
                         val hit = st == 2 && this.hit[i]
                         sm.alpha = if (st == 2 && mul > 2.0 && !hit) 110 else 255
                         if (hit || lt < .3f) Sprites["d/glow_" + rc[i]]?.let { g -> add.alpha = ((if (hit) .6f + .25f * sin(t * 6 + i) else 1 - lt / .3f) * 255).toInt(); val gz = DS * .95f; dR.set(x - gz, dy - gz, x + gz, dy + gz); c.drawBitmap(g, null, dR, add) }
                         die(c, rc[i] + "_" + re[i], x, dy, DS * pop); sm.alpha = 255 }
                 }
             }
-            if (st == 1 && t >= 2.1f) { st = 2; t0 = SystemClock.uptimeMillis()
-                if (mul > 2.0) for (i in 0 until (mul * 10).toInt()) sparks.add(floatArrayOf(195f, dy, (Random.nextFloat() - .5f) * 560, -Random.nextFloat() * 520 - 100, Random.nextFloat()))
+            if (st == 1 && t >= END) { st = 2; t0 = SystemClock.uptimeMillis()
+                bang(195f, dy + 74, (1.2f + (mul - 2).toFloat()).toFloat()); flashT = .22f; Game.vib(if (mul >= 3.0) 120L else 50L)   // 빠방! 배수 도장
+                for (i in 0 until (mul * 14).toInt()) sparks.add(floatArrayOf(195f, dy, (Random.nextFloat() - .5f) * 560, -Random.nextFloat() * 520 - 100, Random.nextFloat()))
                 if (mul >= 3.0) { cannon((mul * 26).toInt()); confT = .5f } }
             if (st == 2) {
                 for (sp in sparks) { val sx = sp[0] + sp[2] * t; val sy = sp[1] + sp[3] * t + 700 * t * t
                     if (t < 1.4f) { fill.color = (((1 - t / 1.4f) * 255).toInt() shl 24) or (if (sp[4] > .5f) 0xFFE066 else 0xFFFFFF); c.drawRect(sx - 3, sy - 3, sx + 3, sy + 3, fill) } }
                 // 배수 도장: 크게 찍혔다가 제자리, 뒤에서 빛살이 천천히 돌아요
-                val pop = if (t < .22f) 2.4f - 1.4f * (t / .22f) else if (t < .34f) 1 - .08f * sin((t - .22f) / .12f * PI.toFloat()) else 1f
+                val pop = if (t < .22f) 3.4f - 2.4f * (t / .22f) else if (t < .34f) 1 - .08f * sin((t - .22f) / .12f * PI.toFloat()) else 1f
                 if (mul > 2.0) { val rp = Path(); fill.color = (mcol(mul) and 0xFFFFFF) or 0x30000000
                     for (k in 0 until 10) { val a0 = t * .5f + k * .628f; rp.rewind(); rp.moveTo(195f, dy + 74); rp.lineTo(195f + cos(a0) * 150, dy + 74 + sin(a0) * 60); rp.lineTo(195f + cos(a0 + .22f) * 150, dy + 74 + sin(a0 + .22f) * 60); rp.close(); c.drawPath(rp, fill) } }
                 text(c, combo + " " + ms(mul), 195f, dy + 86, 30f * pop, mcol(mul), Sprites.title)
             }
+            run { val ri = rings.iterator(); while (ri.hasNext()) { val r = ri.next(); r[2] += dt; val k = r[2] / .45f; if (k >= 1) { ri.remove(); continue }
+                ring.strokeWidth = 7 * (1 - k) * r[3]; ring.color = (((1 - k) * 230).toInt() shl 24) or 0xFFF3C0; c.drawCircle(r[0], r[1], 30 + k * 110 * r[3], ring) }
+              val si = sparks2.iterator(); while (si.hasNext()) { val p = si.next(); p[4] += dt; if (p[4] > .5f) { si.remove(); continue }; p[0] += p[2] * dt; p[1] += p[3] * dt; p[3] += 900 * dt
+                fill.color = (((1 - p[4] / .5f) * 255).toInt() shl 24) or 0xFFE9A0; c.drawRect(p[0] - 2.5f, p[1] - 2.5f, p[0] + 2.5f, p[1] + 2.5f, fill) } }
             // 족보표
             val ly = dy + 116
             val rows = listOf(Triple("그 밖 (기본)", 2.0, mcol(2.0)), Triple("같은 색 2개", 2.5, mcol(2.5)), Triple("같은 색 3개", 3.0, mcol(3.0)), Triple("같은 숫자 3개", 3.5, mcol(3.5)), Triple("숫자 1이 3개", 4.0, mcol(4.0)))
@@ -178,6 +201,7 @@ object OfflineDice {
             while (ci.hasNext()) { val p = ci.next(); p[7] += dt; p[3] += 520 * dt; p[2] *= 1 - 1.2f * dt; if (p[3] > 150) p[3] = 150f + (p[3] - 150) * (1 - 4 * dt); p[0] += (p[2] + sin(p[7] * 5 + p[5]) * 30) * dt; p[1] += p[3] * dt; p[5] += 7 * dt
                 if (p[1] > H + 20 || p[7] > 7) { ci.remove(); continue }
                 fill.color = CONF[p[4].toInt()]; c.save(); c.rotate(p[5] * 57.3f, p[0], p[1]); c.drawRect(p[0] - p[6], p[1] - p[6] * .45f * abs(cos(p[5] * 1.3f)) - 1, p[0] + p[6], p[1] + p[6] * .45f * abs(cos(p[5] * 1.3f)) + 1, fill); c.restore() }
+            if (flashT > 0) { flashT -= dt; if (Game.optFlash) { fill.color = ((flashT / .22f).coerceIn(0f, 1f) * 150).toInt() shl 24 or 0xFFFFFF; c.drawRect(-20f, -20f, 410f, H + 20, fill) } }
             c.restore()
             postInvalidateOnAnimation()
         }

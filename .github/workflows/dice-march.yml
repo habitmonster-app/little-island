@@ -260,8 +260,17 @@ jobs:
             adb exec-out screencap -p > shots/ad_4b.png
             adb shell am force-stop com.dicemarch.game
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 3 --es offline 180 --es offroll 1 --es offmul 3
-            sleep 9
+            sleep 4
+            for i in 0 1 2 3 4 5 6 7; do adb exec-out screencap -p > shots/roll_$i.png; done
+            sleep 2
             adb exec-out screencap -p > shots/ad_3.png
+            adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 1 --es profile 1
+            sleep 4
+            adb exec-out screencap -p > shots/profile_0.png
+            adb shell input tap 300 1150
+            sleep 1
+            adb exec-out screencap -p > shots/profile_1.png
             adb shell am force-stop com.dicemarch.game
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es party bolt,rumi,serin --es wx clear --es zone 0 --es promo 3
             sleep 3
