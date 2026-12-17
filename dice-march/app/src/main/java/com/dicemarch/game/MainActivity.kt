@@ -431,6 +431,7 @@ class MainActivity : Activity() {
         private val fill = android.graphics.Paint().apply { isAntiAlias = true }
         private val tp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textAlign = android.graphics.Paint.Align.CENTER }
         private val src = android.graphics.Rect(); private val dst = android.graphics.RectF(); private val btnR = android.graphics.RectF()
+        private var sky: android.graphics.Shader? = null; private var skyH = 0f
         init { isClickable = true }
         private fun hero(c: Canvas, id: String, cx: Float, bottom: Float, sz: Float, t: Float, al: Int) {
             (Sprites["h/" + id + "_walk"] ?: Sprites["h/bolt_walk"])?.let { b -> val cell = b.height / 4; val n = maxOf(1, b.width / cell); val f = (t / 90f).toInt() % n
@@ -450,18 +451,29 @@ class MainActivity : Activity() {
             val out = if (closeAt > 0) 1 - (now - closeAt) / 350f else 1f          // 닫힐 때 스르륵
             val ti = ((t - SPLASH_MS) / 400f).coerceIn(0f, 1f)                      // 불러오기 → 제목으로 넘어가는 정도
             // 바탕: 불러오는 동안은 새까맣게, 제목에선 뒤의 전투가 비쳐요
-            fill.color = (((1 - ti * .42f) * out * 255).toInt() shl 24) or 0x0B0B12; c.drawRect(0f, 0f, w, h, fill)
+            fill.color = ((out * 255).toInt() shl 24) or 0x0B0B12; c.drawRect(0f, 0f, w, h, fill)
             val party = Game.party.ifEmpty { listOf("bolt") }
             if (ti < 1f) {   // ① 불러오는 화면
                 val al = ((1 - ti) * 255).toInt(); val cy = h * .42f
                 hero(c, party[0], w / 2, cy, dp(132f), t, al)
-                text(c, "다이스 원정대", w / 2, cy + dp(44f), dp(30f), 0xFFD76A, al, Sprites.title)
-                text(c, if (k < 1f) "원정 준비 중" + ".".repeat(1 + (t / 350f).toInt() % 3) else "준비 끝!", w / 2, cy + dp(74f), dp(13.5f), 0xD8D2EC, al, Sprites.font)
-                val bw = dp(184f); val bx = w / 2 - bw / 2; val by = cy + dp(90f); val cw = bw / 12   // 금빛 칸 12개가 차례로 켜져요
-                for (i in 0 until 12) { fill.color = (al shl 24) or (if (i < (k * 12 + .001f).toInt()) 0xFFCF4A else 0x2A2438); c.drawRect(bx + i * cw + dp(1.5f), by, bx + (i + 1) * cw - dp(1.5f), by + dp(10f), fill) }
+                text(c, "다이스 원정대", w / 2, cy + dp(48f), dp(36f), 0xFFD76A, al, Sprites.title)
+                text(c, if (k < 1f) "원정 준비 중" + ".".repeat(1 + (t / 350f).toInt() % 3) else "준비 끝!", w / 2, cy + dp(80f), dp(15.5f), 0xD8D2EC, al, Sprites.font)
+                val bw = dp(216f); val bx = w / 2 - bw / 2; val by = cy + dp(98f); val cw = bw / 12   // 금빛 칸 12개가 차례로 켜져요
+                for (i in 0 until 12) { fill.color = (al shl 24) or (if (i < (k * 12 + .001f).toInt()) 0xFFCF4A else 0x2A2438); c.drawRect(bx + i * cw + dp(1.5f), by, bx + (i + 1) * cw - dp(1.5f), by + dp(13f), fill) }
             }
             if (ti > 0f) {   // ② 제목 화면
                 val al = (ti * out * 255).toInt(); val drop = (1 - ti) * dp(-30f)
+                // 제목 화면만의 밤하늘: 게임 화면이 비치면 글씨가 겹쳐 지저분해서 완전히 가려요
+                if (sky == null || skyH != h) { skyH = h; sky = android.graphics.LinearGradient(0f, 0f, 0f, h * .66f, intArrayOf(0xFF0B0B18.toInt(), 0xFF1B1436.toInt(), 0xFF4A2338.toInt(), 0xFF8A3A2A.toInt()), floatArrayOf(0f, .45f, .85f, 1f), android.graphics.Shader.TileMode.CLAMP) }
+                fill.shader = sky; fill.alpha = al; c.drawRect(0f, 0f, w, h * .66f, fill); fill.shader = null
+                val u = dp(2f)
+                for (i in 0 until 46) { val sx = ((i * 7919 + 13) % 1000) / 1000f * w; val sy = ((i * 104729 + 71) % 1000) / 1000f * h * .5f; val tw = .45f + .55f * kotlin.math.abs(kotlin.math.sin(t / 700f + i * 1.7f)); val z = if (i % 5 == 0) u * 1.5f else u
+                    fill.color = ((al * tw).toInt() shl 24) or (if (i % 7 == 0) 0xFFD76A else 0xE8E2FF); c.drawRect(sx, sy, sx + z, sy + z, fill) }
+                val gy = h * .66f - dp(7f)   // 땅: 영웅들이 딛고 걷는 자리
+                fill.color = (al shl 24) or 0x120E1A; c.drawRect(0f, gy, w, h, fill)
+                fill.color = (al shl 24) or 0x3A2A3E; c.drawRect(0f, gy, w, gy + dp(4f), fill)
+                fill.color = (al shl 24) or 0x241A2C; c.drawRect(0f, gy + dp(4f), w, gy + dp(8f), fill)
+                for (i in 0 until 14) { val gx = (((i * 151) % 1000) / 1000f * w + w - (t / 22f) % w) % w; fill.color = (al shl 24) or 0x4A3850; c.drawRect(gx, gy + dp(12f) + (i % 4) * dp(9f), gx + dp(10f), gy + dp(14f) + (i % 4) * dp(9f), fill) }
                 text(c, "다이스", w / 2, h * .17f + drop, dp(58f), 0xFFC94A, al, Sprites.title, 0xB03A1E)
                 text(c, "원정대", w / 2, h * .17f + dp(62f) + drop, dp(58f), 0xFF8A3C, al, Sprites.title, 0x6A1E10)
                 text(c, "주사위를 굴려 끝없이 진화하는 원정대", w / 2, h * .17f + dp(92f), dp(14f), 0xE8E2FF, al, Sprites.font)
