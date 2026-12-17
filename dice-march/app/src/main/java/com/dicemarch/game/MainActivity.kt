@@ -224,6 +224,8 @@ class MainActivity : Activity() {
         frame.addView(root, FrameLayout.LayoutParams(-1, -1))
         burst = Burst(this); frame.addView(burst, FrameLayout.LayoutParams(-1, -1))
         guideView = GuideView(this); frame.addView(guideView, FrameLayout.LayoutParams(-1, -1))
+        // 켤 때 2.4초 시작 화면: 그동안 뒤에서 게임이 그림을 불러와요 (시험용 화면에선 splash=1 일 때만)
+        if (intent?.extras?.isEmpty != false || intent?.getStringExtra("splash") != null) { splashUntil = SystemClock.uptimeMillis() + SPLASH_MS + 300; frame.addView(Splash(this), FrameLayout.LayoutParams(-1, -1)) }
         setContentView(frame)
         Ads.init(this)
         intent?.getStringExtra("tab")?.let { tab = it.toIntOrNull() ?: 0 }
@@ -290,7 +292,7 @@ class MainActivity : Activity() {
             paintTabs(); buildList(); Game.save()
         }
         var target: View? = null; var txt = ""; var hint = ""; var mode = 0
-        val busy = guideDlg?.isShowing == true
+        val busy = guideDlg?.isShowing == true || SystemClock.uptimeMillis() < splashUntil
         if (!Game.tabAll && !busy) {
             /** n번째 메뉴 단계: 열렸으면 손가락으로 가리키고, 들어가면 설명 창 + 다음 단계 */
             fun tabStep(st: Int, t: Int, next: Int, say: String, wait: String, helpKey: String) {
@@ -419,6 +421,36 @@ class MainActivity : Activity() {
     private fun framed(d: android.graphics.drawable.Drawable?, fi: Int): View = FrameView(this, d?.constantState?.newDrawable(resources)?.mutate() ?: d, fi)
     /** 도트 판 창: 돌 테두리 + 나무 판 + 금색 제목 + 도트 버튼 (시스템 창 대신) */
     private var bannerV: View? = null
+    private var splashUntil = 0L
+    private val SPLASH_MS = 2400L
+    /** 시작 화면: 어두운 바탕에 대표 영웅 + 이름 + 금빛 막대. 다 차면 스르륵 사라져요. 떠 있는 동안 손길은 막아요 */
+    inner class Splash(c: Context) : View(c) {
+        private val t0 = SystemClock.uptimeMillis()
+        private val px = android.graphics.Paint().apply { isFilterBitmap = false }
+        private val fill = android.graphics.Paint()
+        private val tp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textAlign = android.graphics.Paint.Align.CENTER }
+        private val src = android.graphics.Rect(); private val dst = android.graphics.RectF()
+        init { isClickable = true }
+        override fun onDraw(c: Canvas) {
+            val t = (SystemClock.uptimeMillis() - t0).toFloat(); val k = (t / SPLASH_MS).coerceIn(0f, 1f)
+            val a = if (t > SPLASH_MS) (1 - (t - SPLASH_MS) / 300f).coerceIn(0f, 1f) else 1f
+            if (a <= 0f) { (parent as? android.view.ViewGroup)?.let { p -> post { p.removeView(this) } }; return }
+            val al = (a * 255).toInt(); val w = width.toFloat(); val cy = height * .42f
+            fill.color = (al shl 24) or 0x0B0B12; c.drawRect(0f, 0f, w, height.toFloat(), fill)
+            // 대표 영웅이 제자리에서 걸어요
+            val id = Game.party.firstOrNull() ?: "bolt"
+            (Sprites["h/" + id + "_walk"] ?: Sprites["h/bolt_walk"])?.let { b -> val cell = b.height / 4; val n = maxOf(1, b.width / cell); val f = (t / 90f).toInt() % n
+                val sz = dp(132f); src.set(f * cell, 2 * cell, f * cell + cell, 3 * cell); dst.set(w / 2 - sz / 2, cy - sz, w / 2 + sz / 2, cy); px.alpha = al; c.drawBitmap(b, src, dst, px) }
+            tp.typeface = Sprites.title; tp.textSize = dp(30f); tp.color = (al shl 24) or 0xFFD76A; tp.setShadowLayer(1f, dp(2f), dp(2f), (al shl 24) or 0x140B05)
+            c.drawText("다이스 원정대", w / 2, cy + dp(44f), tp)
+            tp.typeface = Sprites.font; tp.textSize = dp(13.5f); tp.color = (al shl 24) or 0xD8D2EC; tp.clearShadowLayer()
+            c.drawText(if (k < 1f) "원정 준비 중" + ".".repeat(1 + (t / 350f).toInt() % 3) else "출발!", w / 2, cy + dp(74f), tp)
+            // 금빛 막대 (도트 느낌: 네모 칸 12개가 차례로 켜져요)
+            val bw = dp(184f); val bx = w / 2 - bw / 2; val by = cy + dp(90f); val cellW = bw / 12
+            for (i in 0 until 12) { fill.color = (al shl 24) or (if (i < (k * 12 + .001f).toInt()) 0xFFCF4A else 0x2A2438); c.drawRect(bx + i * cellW + dp(1.5f), by, bx + (i + 1) * cellW - dp(1.5f), by + dp(10f), fill) }
+            postInvalidateOnAnimation()
+        }
+    }
     /** 일반 광고(아래 배너 + 전면 광고) 하루 끄기. 끄는 조건을 바꾸려면 여기만 고치면 돼요: 지금은 보상 광고 1편 = 24시간 */
     private fun adsOffDay(after: () -> Unit = {}) = watchAd { Game.noInterUntil = maxOf(Game.noInterUntil, System.currentTimeMillis()) + Game.ADS_OFF_MS; Game.save(); toast("24시간 동안 일반 광고가 안 나와요"); after() }
     private fun adsLeft(): String { val left = Game.noInterUntil - System.currentTimeMillis(); return "" + (left / 3_600_000L) + "시간 " + (left / 60_000L % 60) + "분" }
@@ -1417,15 +1449,21 @@ class MainActivity : Activity() {
         i.getStringExtra("tab")?.toIntOrNull()?.let { tab = it; paintTabs(); buildList(); scroll.scrollTo(0, 0) }
     }
 
-    override fun onResume() {
-        super.onResume()
-        if (!::list.isInitialized) return
+    /** 돌아왔을 때 뜨는 창들 (출석, 쉬는 동안 골드). 시작 화면이 끝난 뒤에 떠요 */
+    private fun welcomeBack() {
         if (Attend.canClaim() && BuildConfig.DEBUG.not() || (Attend.canClaim() && intent?.getStringExtra("demo") == null && intent?.getStringExtra("tab") == null && intent?.getStringExtra("guide") == null && intent?.getStringExtra("wp") == null)) { if (Game.guide >= 3) Attend.show(this) }
         val (g, away) = Game.offlineGold()
         if (g > 0) {
             Game.last = System.currentTimeMillis()
             OfflineDice.show(this, g, away / 60)
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!::list.isInitialized) return
+        val wait = splashUntil - SystemClock.uptimeMillis()
+        if (wait > 0) ui.postDelayed({ if (!isFinishing) welcomeBack() }, wait) else welcomeBack()
         ui.post(tick)
         Bgm.start(this)
     }
