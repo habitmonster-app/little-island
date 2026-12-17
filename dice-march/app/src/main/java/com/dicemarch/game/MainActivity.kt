@@ -1398,6 +1398,8 @@ class MainActivity : Activity() {
                 }
                 val r = Game.enhance(it)
                 if (r >= 0) { World.goldShown = Game.gold; World.enhFx(r, it) }
+                else if (Game.stones < Game.stoneNeed(it)) toast("강화석이 모자라요 (가진 것 " + Game.fmt(Game.stones) + "개 · 필요 " + Game.stoneNeed(it) + "개)\n보스·정예를 잡거나, 가방 장비를 분해하거나, 상점에서 골드로 사요")
+                else toast("골드가 모자라요")
             }) { t1, t2, a, b ->
                 val it = Game.equip[si]
                 if (it == null) { t1.text = s.second + " · 비어 있음"; t1.setTextColor(0xFFF4EFE2.toInt()); t2.text = "몬스터가 떨어뜨리거나 상점에서 사요"; a?.visibility = View.INVISIBLE; setBtn(b, "-", false); return@row }
@@ -1405,7 +1407,10 @@ class MainActivity : Activity() {
                 t1.text = "[" + g.g + "] " + it.def.nm + (if (it.enh > 0) " +" + it.enh else ""); t1.setTextColor(g.color); t2.text = it.line()
                 a?.let { av -> av.visibility = if (it.def.ro > 0) View.VISIBLE else View.INVISIBLE; setBtn(av, "옵션\n결정 " + Game.rerollCost(it).toInt(), Game.crystals >= Game.rerollCost(it), col = 0xFF6B4AA8.toInt()) }
                 if (it.enh >= 10) { if (it.def.g >= 6) setBtn(b, "최고", false, true) else { val c = it.enhCost() * 3; setBtn(b, "등급 올리기\n" + Game.fmt(c), Game.gold >= c, col = 0xFF8A6B1E.toInt()) } }
-                else { val c = it.enhCost(); val sn = Game.stoneNeed(it); setBtn(b, "강화 " + (Game.enhRate(it) * 100).toInt() + "%\n" + Game.fmt(c) + " · 석" + sn, Game.gold >= c && Game.stones >= sn) }
+                else { val c = it.enhCost(); val sn = Game.stoneNeed(it)
+                    if (Game.stones < sn) { setBtn(b, "강화석 부족\n" + Game.fmt(Game.stones) + " / " + sn + "개", false); b.isEnabled = true; b.setTextColor(0xFFFF9A8A.toInt()) }   // 왜 안 되는지 보여 주고, 누르면 얻는 법을 알려 줘요
+                    else setBtn(b, "강화\n성공 " + (Game.enhRate(it) * 100).toInt() + "%", Game.gold >= c)
+                    t2.text = it.line() + "\n강화 값: 골드 " + Game.fmt(c) + " · 강화석 " + sn + "개 (가진 강화석 " + Game.fmt(Game.stones) + "개)" }
             }
         }
         header("가방 " + Game.bag.size + "/20 · 모든 영웅이 같이 쓰는 가방이에요 (분해하면 강화석)", if (Game.bag.isEmpty()) null else "모두 분해") {

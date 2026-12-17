@@ -225,7 +225,7 @@ object World {
         if (Random.nextDouble() < dropP) { dropX = m.wx; later(.4f) { drop() } }
         if (m.kind != 'n') {
             val boss = m.kind == 'b'
-            if (boss || Random.nextFloat() < .35f) { val n = floor((if (boss) 3.0 else 1.0) + Game.zone / (if (boss) 3.0 else 8.0)); Game.stones += n; toast("i/stone", "강화석 +" + n.toInt(), 0xFF8FC4FF.toInt()) }
+            if (boss || Random.nextFloat() < .6f) { val n = floor((if (boss) 6.0 else 2.0) + Game.zone / (if (boss) 2.0 else 5.0))   // 강화석이 모자라 강화를 못 한다는 의견 → 두 배쯤; Game.stones += n; toast("i/stone", "강화석 +" + n.toInt(), 0xFF8FC4FF.toInt()) }
             if (Random.nextFloat() < (if (boss) .3f else .04f)) { Game.bless++; toast("i/bless", "축복 주문서 +1", 0xFFFFD76A.toInt()) }
             if (Random.nextFloat() < (if (boss) .2f else .025f)) { Game.protect++; toast("i/protect", "보호 주문서 +1", 0xFF8FC4FF.toInt()) }
             Game.invVer++
