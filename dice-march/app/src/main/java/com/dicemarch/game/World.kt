@@ -152,6 +152,19 @@ object World {
     private fun boom(row: Int, x: Float, y: Float, sc: Float) = addFx("explosion", 128, 8, 21f, row, x, y, sc, true)
     private fun say(i: Int, s: String, col: Int) = num(slotX(i) + 10, slotY(i) - 104, s, col, false)
 
+    /** 지금 파티·지역에서 곧 쓸 그림 이름들 (앱을 켤 때 미리 읽기용) */
+    fun warmList(): List<String> {
+        val l = ArrayList<String>(); val z = zone()
+        for (id in Game.party) { val sn = Game.skinOn[id] ?: 0
+            for (k in listOf("h/$id", "h/${id}2")) for (a in listOf("idle", "walk", "attack", "hit", "death", "down")) { l.add(k + "_" + a); if (sn > 0) l.add(k + "_s" + sn + "_" + a) }
+            for (a in listOf("atk", "proj", "hit", "sk")) l.add("sk/" + id + "_" + a) }
+        for (m in z.n + listOf(z.e, z.b)) for (a in listOf("walk", "hit", "death")) l.add("m/" + m.first + "_" + a)
+        for (n in listOf("sky", "far", "trees", "ground", "blades", "deep")) l.add("bg/" + z.z + "_" + n)
+        for (i in 0..2) l.add("bg/cloud_$i")
+        l.addAll(listOf("e/coin_spin", "e/explosion", "e/hit_spark", "e/glow_spark", "e/xp_gem", "e/coin_burst", "u/steps", "u/coin", "u/gem", "d/gold", "d/xp", "d/hold"))
+        for (c in listOf("red", "yellow", "blue", "purple", "green")) { for (i in 1..6) l.add("d/" + c + "_" + i); l.add("d/glow_$c") }
+        return l
+    }
     private fun spawn() {
         val z = zone(); val st = Game.step; val ml = Game.zone * 10 + st
         val kind = if (st == 9) 'b' else if (st == 4) 'e' else 'n'

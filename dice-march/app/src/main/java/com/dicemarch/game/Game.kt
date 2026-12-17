@@ -470,23 +470,25 @@ object Sprites {
     }
 
     operator fun get(name: String): Bitmap? {
-        if (cache.containsKey(name)) return cache[name]
+        synchronized(cache) { if (cache.containsKey(name)) return cache[name] }
         val b = try {
             ctx!!.assets.open("a/$name.png").use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inScaled = false }) }
         } catch (e: Exception) { null }
-        cache[name] = b
+        synchronized(cache) { if (cache.containsKey(name)) return cache[name]; cache[name] = b }
         return b
     }
+    /** 불러오는 화면이 떠 있는 동안 뒤에서 미리 읽어 둬요: 전투 중에 그림을 처음 읽느라 뚝 끊기는 걸 줄여요 */
+    fun warm(names: List<String>) { Thread { for (n in names) try { get(n) } catch (e: Throwable) { } }.apply { priority = Thread.MIN_PRIORITY; isDaemon = true }.start() }
 
     fun text(name: String): String? = try { ctx!!.assets.open(name).bufferedReader().use { it.readText() } } catch (e: Exception) { null }
 
     /** 지금 지역 몬스터와 파티 영웅 그림만 남기고 놓아 준다 (메모리 절약). */
     fun keepOnly(mons: Set<String>, heroes: Set<String>) {
-        val drop = cache.keys.filter {
+        val drop = synchronized(cache) { cache.keys.toList() }.filter {
             (it.startsWith("m/") && mons.none { p -> it.startsWith("m/" + p + "_") }) ||
             (it.startsWith("sk/") && heroes.none { p -> it.startsWith("sk/" + p + "_") }) ||
             (it.startsWith("h/") && !it.startsWith("h/pengpet") && heroes.none { p -> it.startsWith("h/" + p + "_") || it.startsWith("h/" + p + "2_") })
         }
-        drop.forEach { cache.remove(it) }
+        synchronized(cache) { drop.forEach { cache.remove(it) } }
     }
 }

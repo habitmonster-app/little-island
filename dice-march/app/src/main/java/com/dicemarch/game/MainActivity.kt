@@ -225,6 +225,7 @@ class MainActivity : Activity() {
         burst = Burst(this); frame.addView(burst, FrameLayout.LayoutParams(-1, -1))
         guideView = GuideView(this); frame.addView(guideView, FrameLayout.LayoutParams(-1, -1))
         // 켤 때 2.4초 시작 화면: 그동안 뒤에서 게임이 그림을 불러와요 (시험용 화면에선 splash=1 일 때만)
+        try { Sprites.warm(World.warmList()) } catch (e: Throwable) { }
         if (intent?.extras?.isEmpty != false || intent?.getStringExtra("splash") != null) { splashOn = true; frame.addView(Splash(this, false, !Game.introSeen || intent?.getStringExtra("intro") != null), FrameLayout.LayoutParams(-1, -1)) }
         setContentView(frame)
         Ads.init(this)
