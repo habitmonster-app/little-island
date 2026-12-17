@@ -274,12 +274,12 @@ object Game {
     /** 몬스터 체력·공격·골드 (ml = 구역*10 + 전투). 구역이 올라갈수록 훈련보다 빨리 세져서 벽이 생겨요.
      *  계산으로 맞춘 임시 값: 혼자서 1구역 4분, 5구역 20분쯤, 8구역부터는 몇 시간. 예전 값은 1.16 / 1.14 / 1.15 (12구역까지 7분) */
     var easy = false   // 시험용 화면(demo)은 예전 값 그대로
-    fun mHp(ml: Int) = 22 * (if (easy) 1.16 else 1.8).pow(ml * K)
-    fun mAtk(ml: Int) = 5 * (if (easy) 1.14 else 1.6).pow(ml * K)
+    fun mHp(ml: Int) = 22 * (if (easy) 1.16 else 1.38).pow(ml * K)   // 실제 폰 의견(2026-12-18): 초반인데 피해 숫자가 너무 큼 → 몬스터·영웅 성장 폭을 같이 낮춤
+    fun mAtk(ml: Int) = 5 * (if (easy) 1.14 else 1.33).pow(ml * K)
     fun mGold(ml: Int) = (if (easy) 3.0 else 1.5) * (if (easy) 1.15 else 1.3).pow(ml * K)   // 실제 폰 의견(2026-12-17): 초반 골드가 너무 많음 → 절반 + 느리게
-    fun dmg() = skinMul() * relicMul(1) * (8 + lv[0] * 4) * 1.07.pow(lv[0] * K) * (1 + (hl - 1) * .05) * (if (atkBuff > System.currentTimeMillis()) 2.0 else 1.0) * (1 + Tree.f("r1")) * Dice.buffDmg()
+    fun dmg() = skinMul() * relicMul(1) * (8 + lv[0] * 4) * (if (easy) 1.07 else 1.02).pow(lv[0] * K) * (1 + (hl - 1) * .05) * (if (atkBuff > System.currentTimeMillis()) 2.0 else 1.0) * (1 + Tree.f("r1")) * Dice.buffDmg()
     fun teamHpMul() = party.map { Data.heroById[it]!!.hp / 100 + min(pr(it), 4) * .05 }.average().let { if (it.isNaN()) 1.0 else it }
-    fun maxHp() = relicMul(2) * (120 + lv[1] * 25) * 1.07.pow(lv[1] * K) * (1 + (hl - 1) * .05) * teamHpMul() * (1 + gear("hp") / 100) * Dice.hpMul() * (1 + Tree.f("b1")) * Dice.buffHp()
+    fun maxHp() = relicMul(2) * (120 + lv[1] * 25) * (if (easy) 1.07 else 1.02).pow(lv[1] * K) * (1 + (hl - 1) * .05) * teamHpMul() * (1 + gear("hp") / 100) * Dice.hpMul() * (1 + Tree.f("b1")) * Dice.buffHp()
     fun baseIntv() = .9 / (1 + lv[2] * .07)
     fun gmul() = skinMul() * relicMul(0) * (1 + lv[3] * .15) * 1.04.pow(lv[3] * K) * (1 + (party.sumOf { Data.heroById[it]!!.mg } + gear("mag")) / 200) * (if (goldBuff > System.currentTimeMillis()) goldBuffMul else 1.0) * Dice.goldMul() * (1 + Tree.f("g2")) * Dice.buffGold()
     fun xpMul() = relicMul(3) * (1 + (party.sumOf { Data.heroById[it]!!.xp } + gear("xp")) / 100) * Dice.goldMul()
