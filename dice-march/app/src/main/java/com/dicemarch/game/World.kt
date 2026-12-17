@@ -159,9 +159,9 @@ object World {
         for (i in 0 until n) {
             val m = when (kind) { 'b' -> z.b; 'e' -> z.e; else -> z.n[Random.nextInt(z.n.size)] }
             val mul = when (kind) { 'b' -> doubleArrayOf(9.0, 1.7, 25.0); 'e' -> doubleArrayOf(4.0, 1.4, 6.0); else -> doubleArrayOf(1.0 / (1 + (n - 1) * .35), 1.0 / (1 + (n - 1) * .3), 1.0 / n * 1.3) }
-            val hp = 22 * 1.16.pow(ml * Game.K) * mul[0] * (if (kind == 'b') 1 - Tree.f("b4") else 1.0)
+            val hp = Game.mHp(ml) * mul[0] * (if (kind == 'b') 1 - Tree.f("b4") else 1.0)
             val sc = when (kind) { 'n' -> 2f; 'e' -> 1.8f; else -> 1.7f }
-            mons.add(Mon(m.first, m.second, kind, hp, hp, 5 * 1.14.pow(ml * Game.K) * mul[1], 3 * 1.15.pow(ml * Game.K) * mul[2], if (kind == 'b') 25.0 else if (kind == 'e') 8.0 else 2.0, cam + ww * 1.02f + i * 48, sc).apply { if (kind == 'b') skT = (Data.bosses[k]?.every ?: 6.0).toFloat() + 2 })
+            mons.add(Mon(m.first, m.second, kind, hp, hp, Game.mAtk(ml) * mul[1], Game.mGold(ml) * mul[2], if (kind == 'b') 25.0 else if (kind == 'e') 8.0 else 2.0, cam + ww * 1.02f + i * 48, sc).apply { if (kind == 'b') skT = (Data.bosses[k]?.every ?: 6.0).toFloat() + 2 })
         }
         groupLeft = n
         if (kind == 'b') { banner("보스 등장 · " + z.b.second, 0xFFFF7A6E.toInt()); shake = .5f; bump("bossmeet", 1.0) }
@@ -528,7 +528,7 @@ object World {
         }
         val tg = target()
         if (tg != null && tg.wx - cam < ww && !dead) hit(tg, Game.dmg() * .3, 4, false)
-        else coins.add(Coin(x, y, (Random.nextFloat() - .5f) * 120, -200f, 0f, max(1.0, 3 * 1.15.pow((Game.zone * 10 + Game.step) * Game.K) * Game.gmul() * .25), 0))
+        else coins.add(Coin(x, y, (Random.nextFloat() - .5f) * 120, -200f, 0f, max(1.0, Game.mGold(Game.zone * 10 + Game.step) * Game.gmul() * .25), 0))
         addFx("hit_spark", 48, 5, 25f, 4, x / Z, y / Z, 1f, true)
     }
 
@@ -545,8 +545,8 @@ object World {
         if (dead || bountyT > 0) return false
         val z = ZONES[Random.nextInt(ZONES.size)]; val ml = Game.zone * 10 + 9
         mons.clear()
-        val hp = 22 * 1.16.pow(ml * Game.K) * 9.0 * 2.2
-        mons.add(Mon(z.b.first, "현상금 " + z.b.second, 'b', hp, hp, 5 * 1.14.pow(ml * Game.K) * 1.9, 3 * 1.15.pow(ml * Game.K) * 60.0, 60.0, cam + ww * 1.02f, 1.9f).apply { bounty = true; skT = (Data.bosses[k]?.every ?: 6.0).toFloat() + 2 })
+        val hp = Game.mHp(ml) * 9.0 * 2.2
+        mons.add(Mon(z.b.first, "현상금 " + z.b.second, 'b', hp, hp, Game.mAtk(ml) * 1.9, Game.mGold(ml) * 60.0, 60.0, cam + ww * 1.02f, 1.9f).apply { bounty = true; skT = (Data.bosses[k]?.every ?: 6.0).toFloat() + 2 })
         bountyT = Daily.B_SEC; spawnT = 0f
         banner("오늘의 현상금 · " + z.b.second + " · 60초!", 0xFFFFD76A.toInt()); shake = .5f
         return true

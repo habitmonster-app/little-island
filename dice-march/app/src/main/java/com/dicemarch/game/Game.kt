@@ -268,6 +268,12 @@ object Game {
     fun relicCost(i: Int, l: Int = relic[i]) = floor((800.0 + i * 150) * 1.13.pow(l * K) * (1 + l * .5))
 
     // ---------- 공식 ----------
+    /** 몬스터 체력·공격·골드 (ml = 구역*10 + 전투). 구역이 올라갈수록 훈련보다 빨리 세져서 벽이 생겨요.
+     *  계산으로 맞춘 임시 값: 혼자서 1구역 4분, 5구역 20분쯤, 8구역부터는 몇 시간. 예전 값은 1.16 / 1.14 / 1.15 (12구역까지 7분) */
+    var easy = false   // 시험용 화면(demo)은 예전 값 그대로
+    fun mHp(ml: Int) = 22 * (if (easy) 1.16 else 1.8).pow(ml * K)
+    fun mAtk(ml: Int) = 5 * (if (easy) 1.14 else 1.6).pow(ml * K)
+    fun mGold(ml: Int) = 3 * (if (easy) 1.15 else 1.35).pow(ml * K)
     fun dmg() = skinMul() * relicMul(1) * (8 + lv[0] * 4) * 1.07.pow(lv[0] * K) * (1 + (hl - 1) * .05) * (if (atkBuff > System.currentTimeMillis()) 2.0 else 1.0) * (1 + Tree.f("r1")) * Dice.buffDmg()
     fun teamHpMul() = party.map { Data.heroById[it]!!.hp / 100 + min(pr(it), 4) * .05 }.average().let { if (it.isNaN()) 1.0 else it }
     fun maxHp() = relicMul(2) * (120 + lv[1] * 25) * 1.07.pow(lv[1] * K) * (1 + (hl - 1) * .05) * teamHpMul() * (1 + gear("hp") / 100) * Dice.hpMul() * (1 + Tree.f("b1")) * Dice.buffHp()
@@ -339,7 +345,7 @@ object Game {
 
     /** 화면 확인용 미리 만든 진행 상태 (adb 로 앱을 열 때 demo=1/2) */
     fun demo(n: Int) {
-        owned.clear(); party.clear(); promo.clear(); stars.clear(); tf.clear(); cnt.clear(); bag.clear()
+        easy = true; owned.clear(); party.clear(); promo.clear(); stars.clear(); tf.clear(); cnt.clear(); bag.clear()
         equipOf.clear(); gearHero = ""
         fun gearUp(g: Int, e: Int) { for ((pi, id) in party.withIndex()) for ((si, sl) in Data.slots.withIndex()) { if (pi == 2 && si % 2 == 1) continue; val d = Data.items.filter { it.slot == sl.first && it.g == min(6, max(0, g - pi) + si % 2) }.random(); eq(id)[si] = Item.roll(d, zone + 1).also { it.enh = max(0, e - pi * 2) } } }
         if (n == 1) {
