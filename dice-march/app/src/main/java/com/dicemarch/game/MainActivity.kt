@@ -133,8 +133,11 @@ class MainActivity : Activity() {
         Game.init(this)
         window.statusBarColor = Color.BLACK
         if (!BuildConfig.DEBUG) intent?.replaceExtras(null as Bundle?)  // 출시 빌드: 시험용 장치(demo, tab, roll…) 끔
-        if (intent?.getStringExtra("demo") != null) Game.tabAll = true
-        intent?.getStringExtra("guide")?.toIntOrNull()?.let { n -> Game.tabAll = false; Game.tabFree = false; Game.guide = n; Game.zone = n; Game.step = 3; Game.tabsSeen = n; if (n == 0) { for (i in 0..3) Game.lv[i] = 0; Game.gold = 120.0; World.goldShown = 120.0 } }
+        // 시험용으로 연 화면(demo, tab, dlg…)에선 안내가 끼어들지 않게 전부 열어 둬요
+        if (intent?.extras?.isEmpty == false && intent?.getStringExtra("guide") == null) Game.tabAll = true
+        // guide=<단계>: 0 환영, 1 훈련, 2 화면 누르기, 3 주사위, 4 배경화면, 5 영웅, 6 상점, 7 장비, 8 패시브
+        intent?.getStringExtra("guide")?.toIntOrNull()?.let { n -> val z = intArrayOf(0, 0, 0, 1, 1, 2, 3, 4, 5).getOrElse(n) { 5 }
+            Game.tabAll = false; Game.tabFree = false; Game.guide = n; Game.guideRw = 0; Game.zone = z; Game.step = 3; Game.tabsSeen = z; if (n <= 1) { for (i in 0..3) Game.lv[i] = 0; Game.gold = 120.0; World.goldShown = 120.0; Game.crystals = 0.0 } }
         intent?.getStringExtra("demo")?.toIntOrNull()?.let { Game.demo(it); World.heroHp = Game.maxHp(); World.goldShown = Game.gold; World.keepArt() }
         intent?.getStringExtra("die")?.toLongOrNull()?.let { ui.postDelayed({ World.debugDie() }, it * 1000) }
         intent?.getStringExtra("promo")?.toLongOrNull()?.let { ui.postDelayed({ World.debugPromo() }, it * 1000) }
@@ -239,32 +242,87 @@ class MainActivity : Activity() {
     private var guideTarget: View? = null
     private var guideText = ""
     private fun tabView(i: Int): View? = tabBtns.firstOrNull { it.first.tag == i }?.first
+    private var guideMode = 0   // 0 메뉴(위에서 손가락 + 말풍선), 1 목록 단추(옆에서 손가락), 2 전투 화면 한 곳
+    private var guideDlg: android.app.Dialog? = null
+    private var tapBase = -1
+    private val GOLD = 0xFFFFD76A.toInt()
+    /** 안내 한 단계 끝: 다음 단계로 + 보상(한 번만) */
+    private fun guideDone(bit: Int, next: Int) {
+        Game.guide = next
+        if (Game.guideRw and (1 shl bit) == 0) {
+            Game.guideRw = Game.guideRw or (1 shl bit)
+            val r = if (next == 99) Game.GUIDE_END else Game.GUIDE_STEP
+            Game.crystals += r
+            World.banner(if (next == 99) "안내 끝! 보상 결정 " + r.toInt() else "잘했어요! 보상 결정 " + r.toInt(), GOLD)
+        } else if (next == 99) World.banner("이제 혼자서도 잘할 수 있어요!", GOLD)
+        Game.save()
+    }
+    private fun welcome() {
+        var skip = false
+        guideDlg = pixDialog("다이스 원정대", "시작하기") { b, d ->
+            val parts = listOf(
+                die("red", 1) to "영웅은 알아서 걷고 싸워요.\n앱을 꺼 놔도 골드가 쌓여요.",
+                die("yellow", 2) to "모인 골드로 훈련하면 강해져요.\n보스를 잡으면 다음 구역으로 가요.",
+                die("gold", 0) to "보스를 잡을 때마다 주사위가 굴러요.\n나온 면만큼 영웅이 진화해요.",
+                die("blue", 4) to "홈 화면 배경으로 깔아 두면\n폰을 볼 때마다 원정이 이어져요.")
+            parts.forEachIndexed { i, (ic, t) ->
+                val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                ic?.let { r.addView(ImageView(this).apply { setImageDrawable(it) }, LinearLayout.LayoutParams(dpi(34f), dpi(34f)).apply { rightMargin = dpi(10f) }) }
+                r.addView(dText(t, 14.5f), LinearLayout.LayoutParams(0, -2, 1f))
+                b.gap(dCard(r), if (i == 0) 0f else 5f)
+            }
+            b.gap(dText("손가락이 가리키는 곳만 따라 누르면 돼요.\n한 단계마다 결정 " + Game.GUIDE_STEP.toInt() + ", 끝까지 하면 결정 " + Game.GUIDE_END.toInt() + "을 드려요.", 13f, 0xFFFFE9A0.toInt()).apply { gravity = Gravity.CENTER }, 8f)
+            b.gap(dOpt("안내 없이 할게요", 0xFF5A5560.toInt()) { skip = true; d.dismiss() }, 8f)
+        }.apply { setOnDismissListener { Game.guide = if (skip) 99 else 1; Game.save() } }
+    }
+    private fun wallGuide() {
+        guideDlg = pixDialog("홈 화면에서도 싸워요", "나중에 할게요") { b, d ->
+            b.gap(dCard(dText("이 게임은 폰 배경화면이 될 수 있어요.\n배경으로 깔아 두면 홈 화면에서 영웅들이 계속 걸어가며 싸워요.", 14.5f)), 0f)
+            b.gap(dCard(dText("홈 화면에 떨어진 주사위를 누르면 보상을 주워요.\n번쩍임이나 기술 그림이 불편하면 설정(톱니)에서 끌 수 있어요.", 14.5f)), 5f)
+            b.gap(dOpt("배경화면으로 설정", 0xFF6B4AA8.toInt()) { d.dismiss(); setWallpaper() }, 8f)
+            b.gap(dText("나중에는 강화 메뉴 맨 아래나 설정에서 할 수 있어요", 12f, 0xFFD6BE98.toInt()).apply { gravity = Gravity.CENTER }, 6f)
+        }.apply { setOnDismissListener { guideDone(4, 5) } }
+    }
     private fun guideTick() {
         // 구역을 깨면 메뉴가 하나 열려요
         val open = min(5, Game.zone)
         if (open > Game.tabsSeen) {
             Game.tabsSeen = open
-            if (!Game.tabFree && !Game.tabAll) World.banner("새 메뉴가 열렸어요 · " + Game.TAB_NAME[Game.TAB_ORDER[open]], 0xFFFFD76A.toInt())
-            paintTabs(); Game.save()
+            if (!Game.tabFree && !Game.tabAll) World.banner("새 메뉴가 열렸어요 · " + Game.TAB_NAME[Game.TAB_ORDER[open]], GOLD)
+            paintTabs(); buildList(); Game.save()
         }
-        // 안내 단계 넘기기
-        when (Game.guide) {
-            0 -> if (Game.lv.sum() > 0) { Game.guide = 1; Game.save() }
-            1 -> if (Game.tabOpen(4) && tab == 4) { Game.guide = 2; Game.save() }
-            2 -> if (Game.tabOpen(1) && tab == 1) { Game.guide = 99; Game.save(); World.banner("이제 혼자서도 잘할 수 있어요!", 0xFFFFD76A.toInt()) }
+        var target: View? = null; var txt = ""; var hint = ""; var mode = 0
+        val busy = guideDlg?.isShowing == true
+        if (!Game.tabAll && !busy) {
+            /** n번째 메뉴 단계: 열렸으면 손가락으로 가리키고, 들어가면 설명 창 + 다음 단계 */
+            fun tabStep(st: Int, t: Int, next: Int, say: String, wait: String, helpKey: String) {
+                if (!Game.tabOpen(t)) { hint = "안내 " + st + "/8 · " + wait; return }
+                if (tab == t) { guideDone(st, next); guideDlg = help(helpKey); return }
+                target = tabView(t); txt = say
+            }
+            when (Game.guide) {
+                0 -> welcome()
+                1 -> if (Game.lv.sum() > 0) { guideDone(1, 2); tapBase = World.tapN }
+                    else if (Game.gold < Game.cost(0, Game.lv[0])) hint = "안내 1/8 · 영웅이 몬스터를 잡아 골드를 모으는 중이에요"
+                    else if (tab == 0) { target = trainBtn; mode = 1; hint = "안내 1/8 · 반짝이는 초록 단추를 눌러 공격력을 올려요" }
+                    else { target = tabView(0); txt = "강화 메뉴로 가요" }
+                2 -> { if (tapBase < 0) tapBase = World.tapN
+                    if (World.tapN - tapBase >= 3) { guideDone(2, 3); if (Attend.canClaim() && !Game.tabFree) Attend.show(this) }
+                    else { target = gameView; mode = 2; txt = "화면을 누르면 직접 때려요!\n" + (World.tapN - tapBase) + " / 3" } }
+                3 -> tabStep(3, 4, 4, "주사위가 열렸어요!\n눌러 보세요", "칸 10개를 채워 보스를 잡으면 [주사위] 메뉴가 열려요", "dice")
+                4 -> wallGuide()
+                5 -> tabStep(5, 1, 6, "동료를 영입할 수\n있어요! 눌러 보세요", "2구역 보스를 잡으면 [영웅] 메뉴가 열려요", "hero")
+                6 -> tabStep(6, 3, 7, "상점이 열렸어요!\n눌러 보세요", "3구역 보스를 잡으면 [상점] 메뉴가 열려요", "shop")
+                7 -> tabStep(7, 2, 8, "장비를 입힐 수\n있어요! 눌러 보세요", "4구역 보스를 잡으면 [장비] 메뉴가 열려요", "gear")
+                8 -> tabStep(8, 5, 99, "마지막 메뉴예요!\n눌러 보세요", "5구역 보스를 잡으면 [패시브] 메뉴가 열려요", "tree")
+                else -> if (!Game.tabFree && Game.tabsSeen < 5) { val n = Game.tabsSeen + 1; hint = n.toString() + "구역 보스를 잡으면 [" + Game.TAB_NAME[Game.TAB_ORDER[n]] + "] 메뉴가 열려요" }
+            }
         }
-        var target: View? = null; var txt = ""; var hint = ""
-        when (Game.guide) {
-            0 -> { if (tab == 0) { target = trainBtn; txt = "여기를 눌러\n공격력을 올려요" } else { target = tabView(0); txt = "강화 메뉴로 가요" }; hint = "① 골드가 모이면 훈련을 눌러 강해져요" }
-            1 -> if (Game.tabOpen(4)) { target = tabView(4); txt = "주사위가 열렸어요!\n눌러 보세요"; hint = "② 보스를 잡을 때마다 주사위가 굴러요" } else hint = "② 칸 10개를 채워 보스를 잡으면 [주사위] 메뉴가 열려요"
-            2 -> if (Game.tabOpen(1)) { target = tabView(1); txt = "동료를 영입할 수\n있어요! 눌러 보세요"; hint = "③ 영웅 3명까지 같이 싸워요" } else hint = "③ 2구역 보스를 잡으면 [영웅] 메뉴가 열려요"
-            else -> if (!Game.tabFree && !Game.tabAll && Game.tabsSeen < 5) { val n = Game.tabsSeen + 1; hint = n.toString() + "구역 보스를 잡으면 [" + Game.TAB_NAME[Game.TAB_ORDER[n]] + "] 메뉴가 열려요" }
-        }
-        guideTarget = target; guideText = txt
+        guideTarget = target; guideText = txt; guideMode = mode
         hintLine?.let { h -> if (hint.isEmpty()) h.visibility = View.GONE else { h.visibility = View.VISIBLE; if (h.text.toString() != hint) h.text = hint } }
         guideView?.invalidate()
     }
-    /** 안내 층: 누를 곳 위에서 통통 튀는 손가락 + 말풍선. 손길은 그대로 아래로 지나가요 */
+    /** 안내 층: 누를 곳을 가리키는 통통 튀는 손가락 + 말풍선. 손길은 그대로 아래로 지나가요 */
     inner class GuideView(c: Context) : View(c) {
         private val bp = android.graphics.Paint().apply { isFilterBitmap = false }
         private val fill = android.graphics.Paint().apply { isAntiAlias = true }
@@ -274,24 +332,35 @@ class MainActivity : Activity() {
             val t = guideTarget ?: return
             if (!t.isShown || t.width == 0) return
             t.getLocationInWindow(loc); getLocationInWindow(me)
-            val cx = loc[0] - me[0] + t.width / 2f; val top = (loc[1] - me[1]).toFloat()
+            val l = (loc[0] - me[0]).toFloat(); val top0 = (loc[1] - me[1]).toFloat()
             val bounce = kotlin.math.abs(kotlin.math.sin(android.os.SystemClock.uptimeMillis() / 220.0)).toFloat() * dp(8f)
-            // 누를 곳에 금빛 테두리
-            fill.style = android.graphics.Paint.Style.STROKE; fill.strokeWidth = dp(3f); fill.color = 0xFFFFD76A.toInt()
-            r.set(cx - t.width / 2f - dp(3f), top - dp(3f), cx + t.width / 2f + dp(3f), top + t.height + dp(3f)); c.drawRoundRect(r, dp(8f), dp(8f), fill)
-            fill.style = android.graphics.Paint.Style.FILL
-            val fw = dp(36f); val fh = fw * 22f / 18f; val fy = top - fh - bounce
-            Sprites["u/finger"]?.let { b -> r.set(cx - fw / 2, fy, cx + fw / 2, fy + fh); c.drawBitmap(b, null, r, bp) }
+            val fw = dp(36f); val fh = fw * 22f / 18f
+            val fb = Sprites["u/finger"]
+            if (guideMode != 2) {   // 누를 곳에 금빛 테두리 (숨 쉬듯 깜빡)
+                fill.style = android.graphics.Paint.Style.STROKE; fill.strokeWidth = dp(3f); fill.color = 0xFFFFD76A.toInt()
+                fill.alpha = 150 + (105 * kotlin.math.abs(kotlin.math.sin(android.os.SystemClock.uptimeMillis() / 300.0))).toInt()
+                r.set(l - dp(3f), top0 - dp(3f), l + t.width + dp(3f), top0 + t.height + dp(3f)); c.drawRoundRect(r, dp(8f), dp(8f), fill)
+                fill.alpha = 255; fill.style = android.graphics.Paint.Style.FILL
+            }
+            if (guideMode == 1) {   // 목록 단추: 왼쪽 옆에서 가리켜요 (위쪽 단추·글씨를 안 가려요)
+                val py = top0 + t.height / 2f; val tipX = l - dp(5f) - bounce
+                if (fb != null) { c.save(); c.rotate(-90f, tipX, py); r.set(tipX - fw / 2, py - fh, tipX + fw / 2, py); c.drawBitmap(fb, null, r, bp); c.restore() }
+                postInvalidateOnAnimation(); return
+            }
+            val cx = if (guideMode == 2) l + t.width * .64f else l + t.width / 2f
+            val top = if (guideMode == 2) top0 + t.height * .66f else top0
+            val fy = top - fh - bounce
+            if (fb != null) { r.set(cx - fw / 2, fy, cx + fw / 2, fy + fh); c.drawBitmap(fb, null, r, bp) }
             // 말풍선
             val lines = guideText.split("\n"); tp.textSize = dp(14.5f)
-            var w = 0f; for (l in lines) w = max(w, tp.measureText(l))
+            var w = 0f; for (ln in lines) w = max(w, tp.measureText(ln))
             val bw = w + dp(22f); val bh = lines.size * dp(19f) + dp(12f)
-            val bx = (cx - bw / 2).coerceIn(dp(6f), width - bw - dp(6f)); val by = fy - bh - dp(4f)
+            val bx = (cx - bw / 2).coerceIn(dp(6f), width - bw - dp(6f)); val by = top - fh - dp(8f) - bh - dp(4f)
             r.set(bx, by, bx + bw, by + bh)
             fill.color = 0xFF140B05.toInt(); c.drawRoundRect(r, dp(9f), dp(9f), fill)
             r.inset(dp(2f), dp(2f)); fill.color = 0xFFE9B04A.toInt(); c.drawRoundRect(r, dp(8f), dp(8f), fill)
             r.inset(dp(2f), dp(2f)); fill.color = 0xFF3A2414.toInt(); c.drawRoundRect(r, dp(6f), dp(6f), fill)
-            lines.forEachIndexed { i, l -> c.drawText(l, bx + bw / 2, by + dp(22f) + i * dp(19f), tp) }
+            lines.forEachIndexed { i, ln -> c.drawText(ln, bx + bw / 2, by + dp(22f) + i * dp(19f), tp) }
             postInvalidateOnAnimation()
         }
     }
@@ -464,7 +533,7 @@ class MainActivity : Activity() {
         list.addView(seg); paintMul()
     }
     /** 쉬운 안내 창 */
-    private fun help(k: String) {
+    private fun help(k: String): android.app.Dialog {
         val (title, parts) = when (k) {
             "dice" -> "주사위 안내" to listOf(
                 "영웅마다 자기 주사위가 1개씩 있어요.\n보스를 잡으면 출전한 영웅 3명이 주사위를 함께 굴려요.",
@@ -481,13 +550,25 @@ class MainActivity : Activity() {
                 "피버 = 몬스터를 잡으면 차오르는 힘이에요.\n100%가 되면 30초 동안 골드와 속도가 2배가 돼요.",
                 "골드x4 8:56 같은 글씨 = 지금 골드가 4배로 들어오고 있고, 8분 56초 남았다는 뜻이에요. (광고 주사위나 물약으로 켜요)",
                 "아래 메뉴는 구역을 깰 때마다 하나씩 열려요.\n강화 → 주사위 → 영웅 → 상점 → 장비 → 패시브")
+            "hero" -> "영웅 안내" to listOf(
+                "골드로 동료를 영입해요.\n3명까지 같이 나가 싸워요.",
+                "맨 위 출전 칸을 누르면 싸울 영웅을 바꿀 수 있어요.\n영웅마다 기술과 특성이 달라요.",
+                "결정(보라색 보석)으로 승급하면 더 강해져요.\n승급 5단계 뒤에 조건을 채우면 변신해요.")
+            "shop" -> "상점 안내" to listOf(
+                "주사위 보물: 골드로 올려요.\n한 번 올릴 때마다 골드·공격력 같은 능력이 1%씩 계속 늘어요.",
+                "장비 상자: 결정(보라색 보석)으로 뽑아요.",
+                "광고 주사위: 광고를 보면 주사위 3개가 굴러서 골드가 2배에서 4배까지 늘어요.")
+            "gear" -> "장비 안내" to listOf(
+                "장비는 영웅마다 6칸씩 따로 입어요.\n위에서 영웅을 고르면 그 영웅의 장비가 보여요. 가방은 모두 같이 써요.",
+                "강화석으로 강화해요.\n필요 없는 장비를 분해하면 강화석이 나와요.",
+                "축복 주문서 = 강화 성공 확률을 올려요.\n보호 주문서 = 실패해도 단계가 안 내려가요.")
             else -> "재화 안내" to listOf(
                 "골드: 몬스터를 잡으면 나와요. 훈련과 주사위 보물을 올려요.",
                 "결정 (보라색): 보스, 출석, 목표 보상으로 받아요. 장비 뽑기, 스킨, 주문서, 영웅 승급에 써요.",
                 "정수: 패시브 탭에서만 쓰는 재료예요. 주사위 색대로 6가지가 따로 모여요.",
                 "강화석: 장비 탭에서 장비를 강화할 때 써요. 필요 없는 장비를 분해하면 나와요.")
         }
-        pixDialog(title) { b, _ -> parts.forEachIndexed { i, s -> b.gap(dCard(dText(s, 14.5f)), if (i == 0) 0f else 5f) } }
+        return pixDialog(title) { b, _ -> parts.forEachIndexed { i, s -> b.gap(dCard(dText(s, 14.5f)), if (i == 0) 0f else 5f) } }
     }
 
     /** 오늘 할 일 창: 임무 3개, 무료 뽑기, 무료 황금 주사위, 현상금 보스. 매일 자정에 새로 시작 */
@@ -521,7 +602,7 @@ class MainActivity : Activity() {
 
     private fun buildUp() {
         // 오늘 할 일 (매일 접속 보상)
-        row(iconView(die("gold", 6)), false, null, null, { daily() }) { t1, t2, _, b ->
+        if (!Game.newbie()) row(iconView(die("gold", 6)), false, null, null, { daily() }) { t1, t2, _, b ->
             val n = Daily.waiting()
             t1.text = "오늘 할 일" + (if (n > 0) " · 받을 것 " + n + "개" else "")
             t2.text = "매일 받는 보상 · 임무 · 현상금 보스"
@@ -980,6 +1061,7 @@ class MainActivity : Activity() {
                 b.gap(FrameLayout(this).apply { background = nine(R.drawable.pix_card_gold); setPadding(dpi(10f), dpi(7f), dpi(9f), dpi(8f)); addView(r, FrameLayout.LayoutParams(-1, -2)) }, 8f)
             }
             b.gap(dOpt("배경화면으로 설정", 0xFF6B4AA8.toInt()) { d.dismiss(); setWallpaper() }, 8f)
+            b.gap(dOpt("처음 안내 다시 보기", 0xFF2B6BA8.toInt()) { d.dismiss(); Game.guide = 0; tapBase = -1; tab = 0; paintTabs(); buildList(); Game.save() }, 6f)
             b.gap(dText("버전 " + BuildConfig.VERSION_NAME, 12f, 0xFFB9A88C.toInt()).apply { gravity = Gravity.CENTER }, 6f)
         }
     }
@@ -1299,7 +1381,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (!::list.isInitialized) return
-        if (Attend.canClaim() && BuildConfig.DEBUG.not() || (Attend.canClaim() && intent?.getStringExtra("demo") == null && intent?.getStringExtra("tab") == null && intent?.getStringExtra("guide") == null && intent?.getStringExtra("wp") == null)) Attend.show(this)
+        if (Attend.canClaim() && BuildConfig.DEBUG.not() || (Attend.canClaim() && intent?.getStringExtra("demo") == null && intent?.getStringExtra("tab") == null && intent?.getStringExtra("guide") == null && intent?.getStringExtra("wp") == null)) { if (Game.guide >= 3) Attend.show(this) }
         val (g, away) = Game.offlineGold()
         if (g > 0) {
             Game.last = System.currentTimeMillis()

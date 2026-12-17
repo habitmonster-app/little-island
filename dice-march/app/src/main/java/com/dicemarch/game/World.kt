@@ -519,8 +519,10 @@ object World {
         }
     }
 
+    var tapN = 0
     fun tap(x: Float, y: Float) {
         if (y > fieldH) return
+        tapN++
         picks.filter { it.got < 0 && it.t > .3f }.minByOrNull { hypot(it.gx - x, it.gy - y) }?.let { p ->
             if (hypot(p.gx - x, p.gy - y) < 44) { p.got = 0f; bump("taps", 1.0); return }
         }
@@ -1223,11 +1225,13 @@ object World {
         if (Game.atkBuff > now) bf.add("힘x2 " + mmss(Game.atkBuff - now))
         if (Dice.buffMul > 1) bf.add(Dice.buffName())
         // 피버 게이지
-        val fon = Dice.feverOn()
+        val fon = Dice.feverOn(); val nb = Game.newbie() && !fon   // 막 시작한 사람에겐 피버·결정을 아직 안 보여 줘요
+        if (!nb) {
         fill.color = 0x88000000.toInt(); c.drawRect(14f, t0 + 33, 112f, t0 + 39, fill)
         fill.color = if (fon) Color.HSVToColor(floatArrayOf(40 + 15 * sin(tod * 8), .8f, 1f)) else 0xFFFF9A3C.toInt()
         c.drawRect(14f, t0 + 33, 14f + 98 * (if (fon) (Dice.feverUntil - now) / 30000f else (Dice.fever / 100).toFloat()), t0 + 39, fill)
         outlined(c, if (fon) "피버! " + mmss(Dice.feverUntil - now) else "피버 " + Dice.fever.toInt() + "%", 14f, t0 + 52, 11f, if (fon) 0xFFFFC94A.toInt() else 0xFFFFB36B.toInt(), Paint.Align.LEFT, 3f)
+        }
         if (bf.isNotEmpty()) outlined(c, bf.joinToString("  "), vw - 14, t0 + 52, 12f, 0xFFFFB36B.toInt(), Paint.Align.RIGHT, 3f)
         val g = Game.fmt(goldShown)
         txt.typeface = Sprites.font; txt.textSize = 40f
@@ -1240,10 +1244,13 @@ object World {
         // 초당 골드 | 결정 (그림이 글씨를 가리지 않게 따로 놓아요)
         val s1 = "초당 " + Game.fmt(gpsNow) + " 골드"; val s2 = Game.fmt(Game.crystals)
         txt.typeface = Sprites.font; txt.textSize = 13f
-        val w1 = txt.measureText(s1); val w2 = txt.measureText(s2); val lx = vw / 2 - (w1 + 18 + 15 + w2) / 2
+        val showCry = Game.crystals > 0 || !Game.newbie()
+        val w1 = txt.measureText(s1); val w2 = txt.measureText(s2); val lx = vw / 2 - (if (showCry) w1 + 18 + 15 + w2 else w1) / 2
         outlined(c, s1, lx, t0 + 104, 13f, 0xFFD8D2EC.toInt(), Paint.Align.LEFT, 3f)
-        Sprites["u/gem"]?.let { b -> dR.set(lx + w1 + 18, t0 + 91, lx + w1 + 18 + 12.7f, t0 + 106); c.drawBitmap(b, null, dR, pix) }
-        outlined(c, s2, lx + w1 + 18 + 15, t0 + 104, 13f, 0xFFD9B8FF.toInt(), Paint.Align.LEFT, 3f)
+        if (showCry) {
+            Sprites["u/gem"]?.let { b -> dR.set(lx + w1 + 18, t0 + 91, lx + w1 + 18 + 12.7f, t0 + 106); c.drawBitmap(b, null, dR, pix) }
+            outlined(c, s2, lx + w1 + 18 + 15, t0 + 104, 13f, 0xFFD9B8FF.toInt(), Paint.Align.LEFT, 3f)
+        }
         steps(c, vw / 2 - 131.4f, t0 + 137, 1.8f)
         // 장비 획득 알림
         var ty = (if (wallpaper) fieldH * .8f else fieldH - 44f) - (toasts.size - 1) * 34f
