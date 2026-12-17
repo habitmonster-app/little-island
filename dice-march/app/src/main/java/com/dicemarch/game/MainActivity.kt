@@ -752,7 +752,11 @@ class MainActivity : Activity() {
             }, {
                 if (!Game.owned.contains(id)) {
                     val c = Game.recruitCost(h)
-                    if (Game.gold >= c) { Game.gold -= c; World.goldShown = Game.gold; Game.owned.add(id); if (Game.party.size < 3) Game.party.add(id); World.banner(h.nm + " 합류!", 0xFFFFD76A.toInt()); World.keepArt(); Game.heroVer++; Game.save() }
+                    if (Game.gold >= c) pixDialog("새 영웅 영입", "취소") { b, d ->
+                        b.gap(dCard(dText("골드 " + Game.fmt(c) + "을 내고\n새 영웅을 영입할까요?", 16.5f).apply { gravity = Gravity.CENTER }), 0f)
+                        b.gap(dOpt("영입하기 · 골드 " + Game.fmt(c), 0xFF3D8C4A.toInt()) { d.dismiss()
+                            if (Game.gold >= c && !Game.owned.contains(id)) { Game.gold -= c; World.goldShown = Game.gold; Game.owned.add(id); if (Game.party.size < 3) Game.party.add(id); World.banner(h.nm + " 합류!", 0xFFFFD76A.toInt()); World.keepArt(); Game.heroVer++; Game.save() } }, 8f)
+                    } else toast("골드가 모자라요 (" + Game.fmt(c) + ")")
                 } else if (Game.pr(id) < 5) {
                     val c = Game.promoCost(h)
                     if (Game.crystals >= c) { Game.crystals -= c; Game.promo[id] = Game.pr(id) + 1; if (Game.inParty(id)) World.promoFx(id, false); World.banner(h.nm + " 승급 " + Game.pr(id) + "단계", 0xFFC9A2FF.toInt()); Game.heroVer++; Game.save() }
@@ -803,7 +807,7 @@ class MainActivity : Activity() {
     private fun flatIcon(c: String) = Sprites["d/flat_" + c]?.let { BitmapDrawable(resources, it) }
     private fun buildTree() {
         header("패시브 · 파티 전체에 항상 적용 (영웅 기술과는 달라요)", "도움말") { help("tree") }
-        list.addView(tv(12.5f, 0xFFFFE7A8.toInt()).apply { text = "내 정수 · 주사위 색깔마다 가진 개수예요 (눌러서 갈래 고르기)"; maxLines = 2; ellipsize = null; setPadding(dpi(2f), 0, 0, dpi(3f)) })
+        list.addView(tv(12.5f, 0xFFFFE7A8.toInt()).apply { text = "정수 = 패시브를 올리는 재료예요. 주사위에서 나온 색대로 모여요\n아래는 색깔마다 가진 개수 (눌러서 고르기)"; maxLines = 3; maxLines = 2; ellipsize = null; setPadding(dpi(2f), 0, 0, dpi(3f)) })
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         for ((i, b) in Tree.BR.withIndex()) {
             val on = i == treeBr
@@ -818,7 +822,7 @@ class MainActivity : Activity() {
         list.addView(bar, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(2f); bottomMargin = dpi(4f) })
         val br = Tree.BR[treeBr]
         val sub = tv(12f, 0xFFD6BE98.toInt()); sub.maxLines = 3; sub.ellipsize = null
-        sub.text = br.nm + " 갈래 (" + br.sub + ") · 정수 " + Game.fmt(Tree.has(br.c)) + "개\n앞 칸이 Lv3이 되면 다음 칸이 열려요"
+        sub.text = br.nm + " 갈래 (" + br.sub + ") · " + br.nm + " 정수 " + Game.fmt(Tree.has(br.c)) + "개 있어요\n앞 칸이 Lv3이 되면 다음 칸이 열려요"
         list.addView(sub)
         for (n in Tree.NODES.filter { it.c == br.c }) {
             if (n.tier > 0) list.addView(View(this).apply { background = round(if (Tree.open(n)) br.col else 0xFF3A3856.toInt(), 2f) }, LinearLayout.LayoutParams(dpi(4f), dpi(10f)).apply { leftMargin = dpi(28f); topMargin = dpi(0f); bottomMargin = dpi(-5f) })
@@ -830,7 +834,7 @@ class MainActivity : Activity() {
                 when {
                     !open -> setBtn(b, "잠김", false)
                     l >= n.max -> setBtn(b, "최고", false, true)
-                    else -> { val c = Tree.cost(n); setBtn(b, "정수 " + Game.fmt(c) + "\n" + (if (l == 0) "배우기" else "+1"), Tree.has(n.c) >= c, col = Color.rgb(Color.red(br.col) * 5 / 10, Color.green(br.col) * 5 / 10, Color.blue(br.col) * 5 / 10)) }
+                    else -> { val c = Tree.cost(n); setBtn(b, br.nm + " 정수 " + Game.fmt(c) + "개\n" + (if (Tree.has(n.c) < c) "모자라요" else if (l == 0) "배우기" else "+1 올리기"), Tree.has(n.c) >= c, col = Color.rgb(Color.red(br.col) * 5 / 10, Color.green(br.col) * 5 / 10, Color.blue(br.col) * 5 / 10)) }
                 }
             }
         }
@@ -896,7 +900,9 @@ class MainActivity : Activity() {
                 }, 4f) }
         }
     }
-    private fun toast(s: String) = android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_SHORT).show()
+    /** 알림은 늘 하나만: 앞의 것을 지우고 바로 띄워요 (빨리 여러 번 누르면 줄 서서 늦게 뜨던 문제) */
+    private var lastToast: android.widget.Toast? = null
+    private fun toast(s: String) { lastToast?.cancel(); lastToast = android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_SHORT).also { it.show() } }
 
     private fun gearIcon(it: Item?) = if (it == null) null else crop("g/" + it.def.ic, 0, 0, 0)
 
@@ -923,7 +929,7 @@ class MainActivity : Activity() {
                 cell.addView(iv, FrameLayout.LayoutParams(-1, -1))
                 cell.setOnClickListener {
                     if (have) { Game.pfHero = h.id; again() }
-                    else Toast.makeText(this, "영웅 메뉴에서 영입하면 초상화로 쓸 수 있어요", Toast.LENGTH_SHORT).show()
+                    else toast("영웅 메뉴에서 영입하면 초상화로 쓸 수 있어요")
                 }
                 line!!.addView(cell, LinearLayout.LayoutParams(0, dpi(56f), 1f).apply { setMargins(dpi(2f), dpi(2f), dpi(2f), dpi(2f)) })
             }
@@ -940,7 +946,7 @@ class MainActivity : Activity() {
                 cell.setOnClickListener {
                     if (ok) { Game.pfFrame = i; again() }
                     else if (f.cost > 0 && Game.crystals >= f.cost) { Game.crystals -= f.cost; Game.frameOwned.add(i); Game.pfFrame = i; World.banner(f.nm + " 테두리!", 0xFFC9A2FF.toInt()); again() }
-                    else Toast.makeText(this, f.nm + " 테두리: " + f.how + (if (f.cost > 0) " (결정이 모자라요)" else ""), Toast.LENGTH_SHORT).show() }
+                    else toast(f.nm + " 테두리: " + f.how + (if (f.cost > 0) " (결정이 모자라요)" else "")) }
                 line!!.addView(cell, LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(dpi(2f), dpi(2f), dpi(2f), dpi(2f)) })
             }
             (line as? LinearLayout)?.let { l -> while (l.childCount < 3) l.addView(View(this), LinearLayout.LayoutParams(0, dpi(10f), 1f).apply { setMargins(dpi(2f), dpi(2f), dpi(2f), dpi(2f)) }) }
@@ -1375,14 +1381,14 @@ class MainActivity : Activity() {
 
     /** 보상 광고 보기: 끝까지 보면 f. 아직 준비 안 됐으면 안내만 */
     private fun watchAd(f: () -> Unit) {
-        if (!Ads.showReward(this, f)) Toast.makeText(this, "광고를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요", Toast.LENGTH_SHORT).show()
+        if (!Ads.showReward(this, f)) toast("광고를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요")
     }
 
     private fun setWallpaper() {
         try {
             startActivity(Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, ComponentName(this, MarchWallpaperService::class.java)))
         } catch (e: Exception) {
-            try { startActivity(Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER)) } catch (e2: Exception) { Toast.makeText(this, "배경화면 설정을 열 수 없어요", Toast.LENGTH_SHORT).show() }
+            try { startActivity(Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER)) } catch (e2: Exception) { toast("배경화면 설정을 열 수 없어요") }
         }
     }
 

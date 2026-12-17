@@ -925,7 +925,9 @@ object World {
             val by = if (wallpaper) lane() * Z - 96 else top + 154f
             if (!wallpaper) { fill.color = ((a * 200).toInt() shl 24); c.drawRect(0f, by - 26, vw, by + 16, fill) }
             c.save(); c.scale(s, s, vw / 2, by - 5)
-            outlined(c, bannerTxt, vw / 2, by + 4, if (wallpaper) 15f else 24f, (bannerCol and 0x00FFFFFF) or ((a * 255).toInt() shl 24))
+            txt.typeface = Sprites.font; txt.textSize = if (wallpaper) 15f else 24f
+            val bsz = txt.textSize * min(1f, (vw - 20) / max(1f, txt.measureText(bannerTxt)))   // 긴 글은 줄여서 화면 안에
+            outlined(c, bannerTxt, vw / 2, by + 4, bsz, (bannerCol and 0x00FFFFFF) or ((a * 255).toInt() shl 24))
             c.restore()
         }
         if (fade > 0) { fill.color = (min(1f, fade) * 255).toInt() shl 24; c.drawRect(-20f, -20f, vw + 20, vh + 20, fill) }
@@ -1256,10 +1258,18 @@ object World {
         var ty = (if (wallpaper) fieldH * .8f else fieldH - 44f) - (toasts.size - 1) * 34f
         for (t in toasts) {
             val a = if (t.t > 2.7f) (3.2f - t.t) / .5f else 1f
-            fill.color = ((a * 170).toInt() shl 24); dR.set(10f, ty, vw - 10, ty + 30); c.drawRoundRect(dR, 10f, 10f, fill)
+            // 긴 글은 " · " 에서 줄을 바꿔요 (화면 밖으로 안 넘치게)
+            txt.typeface = Sprites.font; txt.textSize = 13f; val room = vw - 62
+            val ls = ArrayList<String>()
+            if (txt.measureText(t.txt) <= room) ls.add(t.txt) else { var cur = ""
+                for (w in t.txt.split(" ")) { val nx = if (cur.isEmpty()) w else cur + " " + w
+                    if (txt.measureText(nx) > room && cur.isNotEmpty()) { ls.add(cur); cur = w } else cur = nx }
+                if (cur.isNotEmpty()) ls.add(cur) }
+            val bh = 30f + (ls.size - 1) * 17f
+            fill.color = ((a * 170).toInt() shl 24); dR.set(10f, ty, vw - 10, ty + bh); c.drawRoundRect(dR, 10f, 10f, fill)
             t.icon?.let { ic -> smooth.alpha = (a * 255).toInt(); Sprites[ic]?.let { b -> dR.set(14f, ty + 2, 40f, ty + 28); c.drawBitmap(b, null, dR, smooth) }; smooth.alpha = 255 }
-            outlined(c, t.txt, 48f, ty + 21, 13f, (t.col and 0x00FFFFFF) or ((a * 255).toInt() shl 24), Paint.Align.LEFT, 3f)
-            ty += 34
+            for ((i, l) in ls.withIndex()) outlined(c, l, 48f, ty + 21 + i * 17f, 13f, (t.col and 0x00FFFFFF) or ((a * 255).toInt() shl 24), Paint.Align.LEFT, 3f)
+            ty += bh + 4
         }
     }
 }
