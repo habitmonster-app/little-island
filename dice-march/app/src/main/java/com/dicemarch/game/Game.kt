@@ -273,7 +273,7 @@ object Game {
     var easy = false   // 시험용 화면(demo)은 예전 값 그대로
     fun mHp(ml: Int) = 22 * (if (easy) 1.16 else 1.8).pow(ml * K)
     fun mAtk(ml: Int) = 5 * (if (easy) 1.14 else 1.6).pow(ml * K)
-    fun mGold(ml: Int) = 3 * (if (easy) 1.15 else 1.35).pow(ml * K)
+    fun mGold(ml: Int) = (if (easy) 3.0 else 1.5) * (if (easy) 1.15 else 1.3).pow(ml * K)   // 실제 폰 의견(2026-12-17): 초반 골드가 너무 많음 → 절반 + 느리게
     fun dmg() = skinMul() * relicMul(1) * (8 + lv[0] * 4) * 1.07.pow(lv[0] * K) * (1 + (hl - 1) * .05) * (if (atkBuff > System.currentTimeMillis()) 2.0 else 1.0) * (1 + Tree.f("r1")) * Dice.buffDmg()
     fun teamHpMul() = party.map { Data.heroById[it]!!.hp / 100 + min(pr(it), 4) * .05 }.average().let { if (it.isNaN()) 1.0 else it }
     fun maxHp() = relicMul(2) * (120 + lv[1] * 25) * 1.07.pow(lv[1] * K) * (1 + (hl - 1) * .05) * teamHpMul() * (1 + gear("hp") / 100) * Dice.hpMul() * (1 + Tree.f("b1")) * Dice.buffHp()
@@ -419,14 +419,16 @@ object Game {
 
     // ---------- 상점 ----------
     fun boxCost() = 300 * 1.16.pow(zone * 1.0) * (1 + zone * .2)
-    /** 장비 상자: 지역보다 조금 좋은 등급이 잘 나와요. premium 이면 B 이상 */
+    /** 장비 등급 확률(%) D C B A S SS SSS. 구역과 상관없이 고정이고, 구역이 오르면 장비 레벨만 올라요.
+     *  (예전엔 구역마다 좋은 등급이 훨씬 잘 나와서 1구역 고급 뽑기에서 S 이상이 35%였어요) */
+    val ODDS = doubleArrayOf(45.0, 30.0, 16.0, 7.0, 1.6, .35, .05)
+    val ODDS_PLUS = doubleArrayOf(0.0, 0.0, 70.0, 24.0, 5.0, .9, .1)
+    /** 장비 상자. premium 이면 B 이상. 10번 뽑기는 B 이상 1개 보장 */
     fun openBox(n: Int, premium: Boolean): List<Item> {
         val out = ArrayList<Item>()
         for (i in 0 until n) {
-            var it = rollDrop(2)
-            if (premium) while (it.def.g < 2) it = rollDrop(4)
-            if (n >= 10 && i == n - 1 && out.none { x -> x.def.g >= 2 }) while (it.def.g < 2) it = rollDrop(3)
-            out.add(it)
+            val plus = premium || (n >= 10 && i == n - 1 && out.none { x -> x.def.g >= 2 })
+            out.add(rollDrop(if (plus) ODDS_PLUS else ODDS))
         }
         return out
     }
@@ -438,10 +440,9 @@ object Game {
         shopVer++; save()
     }
     fun ensureDeals() { if (deals.isEmpty() || deals.any { it.kind == "gear" } || System.currentTimeMillis() > dealsUntil) refreshDeals() }
-    fun rollDrop(boost: Int = 0): Item {
-        val wts = Data.grades.mapIndexed { i, g -> g.w * (1 + (zone + boost) * .12).pow(i) }
-        var r = Random.nextDouble() * wts.sum(); var gi = 0
-        for (i in wts.indices) { r -= wts[i]; if (r <= 0) { gi = i; break } }
+    fun rollDrop(wts: DoubleArray = ODDS): Item {
+        var r = Random.nextDouble() * wts.sum(); var gi = wts.indexOfFirst { it > 0 }
+        for (i in wts.indices) { r -= wts[i]; if (wts[i] > 0 && r <= 0) { gi = i; break } }
         val defs = Data.items.filter { it.g == gi }
         return Item.roll(defs[Random.nextInt(defs.size)], zone + 1)
     }

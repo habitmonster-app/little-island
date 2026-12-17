@@ -261,26 +261,24 @@ class MainActivity : Activity() {
         var skip = false
         guideDlg = pixDialog("다이스 원정대", "시작하기") { b, d ->
             val parts = listOf(
-                die("red", 1) to "영웅은 알아서 걷고 싸워요.\n앱을 꺼 놔도 골드가 쌓여요.",
-                die("yellow", 2) to "모인 골드로 훈련하면 강해져요.\n보스를 잡으면 다음 구역으로 가요.",
-                die("gold", 0) to "보스를 잡을 때마다 주사위가 굴러요.\n나온 면만큼 영웅이 진화해요.",
-                die("blue", 4) to "홈 화면 배경으로 깔아 두면\n폰을 볼 때마다 원정이 이어져요.")
+                die("red", 1) to "영웅이 알아서 싸워요",
+                die("yellow", 2) to "골드로 훈련해 강해져요",
+                die("gold", 0) to "보스를 잡으면 주사위가 굴러요")
             parts.forEachIndexed { i, (ic, t) ->
                 val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
                 ic?.let { r.addView(ImageView(this).apply { setImageDrawable(it) }, LinearLayout.LayoutParams(dpi(34f), dpi(34f)).apply { rightMargin = dpi(10f) }) }
-                r.addView(dText(t, 14.5f), LinearLayout.LayoutParams(0, -2, 1f))
+                r.addView(dText(t, 16.5f), LinearLayout.LayoutParams(0, -2, 1f))
                 b.gap(dCard(r), if (i == 0) 0f else 5f)
             }
-            b.gap(dText("손가락이 가리키는 곳만 따라 누르면 돼요.\n한 단계마다 결정 " + Game.GUIDE_STEP.toInt() + ", 끝까지 하면 결정 " + Game.GUIDE_END.toInt() + "을 드려요.", 13f, 0xFFFFE9A0.toInt()).apply { gravity = Gravity.CENTER }, 8f)
+            b.gap(dText("손가락만 따라 누르면 보상을 드려요", 13.5f, 0xFFFFE9A0.toInt()).apply { gravity = Gravity.CENTER }, 8f)
             b.gap(dOpt("안내 없이 할게요", 0xFF5A5560.toInt()) { skip = true; d.dismiss() }, 8f)
         }.apply { setOnDismissListener { Game.guide = if (skip) 99 else 1; Game.save() } }
     }
     private fun wallGuide() {
         guideDlg = pixDialog("홈 화면에서도 싸워요", "나중에 할게요") { b, d ->
-            b.gap(dCard(dText("이 게임은 폰 배경화면이 될 수 있어요.\n배경으로 깔아 두면 홈 화면에서 영웅들이 계속 걸어가며 싸워요.", 14.5f)), 0f)
-            b.gap(dCard(dText("홈 화면에 떨어진 주사위를 누르면 보상을 주워요.\n번쩍임이나 기술 그림이 불편하면 설정(톱니)에서 끌 수 있어요.", 14.5f)), 5f)
+            b.gap(dCard(dText("배경화면으로 깔면\n홈 화면에서도 영웅들이 싸워요", 16.5f).apply { gravity = Gravity.CENTER }), 0f)
             b.gap(dOpt("배경화면으로 설정", 0xFF6B4AA8.toInt()) { d.dismiss(); setWallpaper() }, 8f)
-            b.gap(dText("나중에는 강화 메뉴 맨 아래나 설정에서 할 수 있어요", 12f, 0xFFD6BE98.toInt()).apply { gravity = Gravity.CENTER }, 6f)
+            b.gap(dText("설정(톱니)에서 언제든 할 수 있어요", 12f, 0xFFD6BE98.toInt()).apply { gravity = Gravity.CENTER }, 6f)
         }.apply { setOnDismissListener { guideDone(4, 5) } }
     }
     private fun guideTick() {
@@ -297,7 +295,7 @@ class MainActivity : Activity() {
             /** n번째 메뉴 단계: 열렸으면 손가락으로 가리키고, 들어가면 설명 창 + 다음 단계 */
             fun tabStep(st: Int, t: Int, next: Int, say: String, wait: String, helpKey: String) {
                 if (!Game.tabOpen(t)) { hint = "안내 " + st + "/8 · " + wait; return }
-                if (tab == t) { guideDone(st, next); guideDlg = help(helpKey); return }
+                if (tab == t) { guideDone(st, next); guideDlg = brief(helpKey); return }
                 target = tabView(t); txt = say
             }
             when (Game.guide) {
@@ -420,6 +418,7 @@ class MainActivity : Activity() {
     }
     private fun framed(d: android.graphics.drawable.Drawable?, fi: Int): View = FrameView(this, d?.constantState?.newDrawable(resources)?.mutate() ?: d, fi)
     /** 도트 판 창: 돌 테두리 + 나무 판 + 금색 제목 + 도트 버튼 (시스템 창 대신) */
+    private var lastRefill: (() -> Unit)? = null
     private var dlgSc: ScrollView? = null; private var restoreY = 0; private var skinBarX = 0
     private fun pixDialog(title: String, okText: String = "닫기", top: View? = null, fill: (LinearLayout, android.app.Dialog) -> Unit): android.app.Dialog {
         val d = android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar)
@@ -443,6 +442,7 @@ class MainActivity : Activity() {
         if (ry > 0) sc.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
             override fun onLayoutChange(v: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, orr: Int, ob: Int) { sc.scrollTo(0, ry); if (sc.scrollY > 0 || body.height > 0) sc.removeOnLayoutChangeListener(this) } })
         fill(body, d)
+        lastRefill = { body.removeAllViews(); fill(body, d) }   // 같은 창 안에서 내용만 다시 그려요 (창을 새로 띄우면 깜박여요)
         pan.addView(btn(okText, 0, 0xFF2A1800.toInt(), 16f).apply { background = pill(0xFFE9B04A.toInt()); setOnClickListener { d.dismiss() } }, LinearLayout.LayoutParams(-1, dpi(44f)).apply { topMargin = dpi(4f) })
         scrim.addView(pan, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER).apply { setMargins(dpi(18f), dpi(24f), dpi(18f), dpi(24f)) })
         d.setContentView(scrim)
@@ -533,6 +533,17 @@ class MainActivity : Activity() {
         list.addView(seg); paintMul()
     }
     /** 쉬운 안내 창 */
+    /** 처음 들어갈 때 뜨는 짧은 설명 (긴 설명은 도움말 단추) */
+    private val BRIEF = mapOf(
+        "dice" to ("주사위" to listOf("보스를 잡으면 주사위가 굴러요", "나온 면만큼 그 영웅이 강해져요")),
+        "hero" to ("영웅" to listOf("골드로 동료를 영입해요", "3명까지 같이 싸워요")),
+        "shop" to ("상점" to listOf("주사위 보물: 골드로 능력 +1%", "장비 뽑기: 결정으로 뽑아요")),
+        "gear" to ("장비" to listOf("영웅마다 장비 6칸을 입어요", "강화석으로 강화해요")),
+        "tree" to ("패시브" to listOf("정수로 파티 전체를 강화해요", "정수는 주사위 색대로 모여요")))
+    private fun brief(k: String): android.app.Dialog {
+        val (title, parts) = BRIEF[k] ?: return help(k)
+        return pixDialog(title, "알겠어요") { b, _ -> parts.forEachIndexed { i, t -> b.gap(dCard(dText(t, 16.5f).apply { gravity = Gravity.CENTER }), if (i == 0) 0f else 5f) } }
+    }
     private fun help(k: String): android.app.Dialog {
         val (title, parts) = when (k) {
             "dice" -> "주사위 안내" to listOf(
@@ -575,7 +586,8 @@ class MainActivity : Activity() {
     private fun daily() {
         Daily.check()
         var dlg: android.app.Dialog? = null
-        fun again() { restoreY = dlgSc?.scrollY ?: 0; val old = dlg; refresh(); daily(); old?.dismiss() }
+        var re: (() -> Unit)? = null
+        fun again() { Daily.check(); refresh(); re?.invoke() }
         fun line(icon: android.graphics.drawable.Drawable?, t: String, sub: String, btnT: String, on: Boolean, gold: Boolean, col: Int, act: () -> Unit): View {
             val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             r.addView(iconView(icon), LinearLayout.LayoutParams(dpi(42f), dpi(42f)))
@@ -598,6 +610,7 @@ class MainActivity : Activity() {
                 if (fighting) "싸우는 중" else if (bs == 1) "잡았어요" else if (bs == 2) "광고 보고\n다시 도전" else "도전", !fighting && bs != 1, bs == 0 && !fighting, if (bs == 2) 0xFF2B6BA8.toInt() else 0xFFB8452B.toInt()) {
                 if (bs == 2) watchAd { if (World.startBounty()) dlg?.dismiss() } else if (World.startBounty()) { Game.save(); dlg?.dismiss() } else toast("지금은 도전할 수 없어요. 잠시 뒤 다시 눌러 주세요") }, 10f)
         }
+        re = lastRefill
     }
 
     private fun buildUp() {
@@ -890,7 +903,8 @@ class MainActivity : Activity() {
     /** 프로필 꾸미기: 초상화(가진 영웅은 무료, 없는 영웅은 결정 50) + 프레임(조건 달성) */
     private fun profile() {
         var dlg: android.app.Dialog? = null
-        fun again() { restoreY = dlgSc?.scrollY ?: 0; val old = dlg; Game.heroVer++; Game.save(); updPf(); profile(); old?.dismiss() }
+        var re: (() -> Unit)? = null
+        fun again() { Game.heroVer++; Game.save(); updPf(); re?.invoke() }
         fun label(t: String) = TextView(this).apply { text = t; typeface = Sprites.title; textSize = 14f; setTextColor(0xFFFFD76A.toInt()); setPadding(dpi(2f), dpi(10f), 0, dpi(4f)); setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) }
         dlg = pixDialog("내 프로필") { box, _ ->
             val cur = Game.FRAMES[Game.pfFrame.coerceIn(0, Game.FRAMES.size - 1)]
@@ -898,25 +912,18 @@ class MainActivity : Activity() {
             topRow.addView(framed(Data.heroById[Game.pfId()]?.let { heroIcon(it) }, Game.pfFrame), LinearLayout.LayoutParams(dpi(120f), dpi(120f)))
             topRow.addView(dText((Data.heroById[Game.pfId()]?.nm ?: "") + "\n" + cur.nm + " 테두리\n결정 " + Game.fmt(Game.crystals)).apply { setPadding(dpi(12f), 0, 0, 0) })
             box.addView(dCard(topRow, true))
-            box.addView(label("초상화 · 없는 영웅은 결정 50"))
+            box.addView(label("초상화 · 영입한 영웅만 쓸 수 있어요"))
             var line: LinearLayout? = null
             Data.heroes.forEachIndexed { i, h ->
                 if (i % 5 == 0) { line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }; box.addView(line) }
                 val have = Game.owned.contains(h.id) || Game.pfOwned.contains(h.id)
                 val cell = FrameLayout(this)
-                val iv = iconView(heroIcon(h), if (Game.pfId() == h.id) 0xFFFFCF4A.toInt() else 0)
-                if (!have) iv.setColorFilter(0xB0101018.toInt(), android.graphics.PorterDuff.Mode.SRC_ATOP)
+                // 아직 영입 못 한 영웅은 검은 그림자 + 물음표: 초상화로 못 써요
+                val iv = iconView(if (have) heroIcon(h) else lockIcon(h), if (Game.pfId() == h.id) 0xFFFFCF4A.toInt() else 0)
                 cell.addView(iv, FrameLayout.LayoutParams(-1, -1))
-                if (!have) {
-                    val tag = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; background = round(0xD0140B05.toInt(), 4f); setPadding(dpi(3f), dpi(1f), dpi(4f), dpi(1f)) }
-                    die("purple", 1)?.let { tag.addView(ImageView(this).apply { setImageDrawable(it) }, LinearLayout.LayoutParams(dpi(12f), dpi(12f)).apply { rightMargin = dpi(2f) }) }
-                    tag.addView(tv(11f, 0xFFD9B8FF.toInt()).apply { text = "50" })
-                    cell.addView(tag, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dpi(3f) })
-                }
                 cell.setOnClickListener {
                     if (have) { Game.pfHero = h.id; again() }
-                    else if (Game.crystals >= 50) { Game.crystals -= 50; Game.pfOwned.add(h.id); Game.pfHero = h.id; again() }
-                    else Toast.makeText(this, "결정이 모자라요 (50)", Toast.LENGTH_SHORT).show()
+                    else Toast.makeText(this, "영웅 메뉴에서 영입하면 초상화로 쓸 수 있어요", Toast.LENGTH_SHORT).show()
                 }
                 line!!.addView(cell, LinearLayout.LayoutParams(0, dpi(56f), 1f).apply { setMargins(dpi(2f), dpi(2f), dpi(2f), dpi(2f)) })
             }
@@ -938,6 +945,7 @@ class MainActivity : Activity() {
             }
             (line as? LinearLayout)?.let { l -> while (l.childCount < 3) l.addView(View(this), LinearLayout.LayoutParams(0, dpi(10f), 1f).apply { setMargins(dpi(2f), dpi(2f), dpi(2f), dpi(2f)) }) }
         }
+        re = lastRefill
     }
     private var skinSel: String? = null
     private var pfBox: FrameLayout? = null
@@ -1279,9 +1287,9 @@ class MainActivity : Activity() {
         data class S(val icon: BitmapDrawable?, val nm: String, val sub: String, val price: () -> Double, val cur: Int, val buy: () -> Unit)
         val shop = listOf(
             S(ico("coins2"), "광고 보고 골드 주사위", "광고 1편 = 주사위 3개를 굴려 10분 동안 골드 ×2 ~ ×4", { 0.0 }, 2) { OfflineDice.buff(this) },
-            S(ico("box"), "장비 뽑기", "지역보다 조금 좋은 장비 1개", { 100.0 }, 1) { openBox(1, false) },
+            S(ico("box"), "장비 뽑기", "S 1.6% · SS 0.35% · SSS 0.05%", { 100.0 }, 1) { openBox(1, false) },
             S(ico("box10"), "장비 뽑기 10번", "B 등급 이상 1개 꼭 들어 있어요", { 900.0 }, 1) { openBox(10, false) },
-            S(ico("box_plus"), "고급 장비 뽑기", "B 등급 이상만 나와요", { 300.0 }, 1) { openBox(1, true) },
+            S(ico("box_plus"), "고급 장비 뽑기", "B 이상만 · S 5% · SS 0.9% · SSS 0.1%", { 300.0 }, 1) { openBox(1, true) },
             S(ico("stones"), "강화석 20개", "장비 강화에 써요", { Game.boxCost() * 1.5 }, 0) { Game.stones += 20; World.toast(null, "강화석 +20", 0xFF8FC4FF.toInt()) },
             S(ico("bless"), "축복 주문서", "강화 성공 확률 +20%", { 30.0 }, 1) { Game.bless++; World.toast(null, "축복 주문서 +1", 0xFFFFD76A.toInt()) },
             S(ico("protect"), "보호 주문서", "강화가 실패해도 단계가 안 떨어져요", { 50.0 }, 1) { Game.protect++; World.toast(null, "보호 주문서 +1", 0xFF8FC4FF.toInt()) },
