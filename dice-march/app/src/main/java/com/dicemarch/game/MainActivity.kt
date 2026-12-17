@@ -49,7 +49,7 @@ class MainActivity : Activity() {
     private var builtInv = -1; private var builtHero = -1; private var builtShop = -1
     private val tick = object : Runnable { override fun run() {
         if ((tab == 2 && builtInv != Game.invVer) || (tab == 1 && builtHero != Game.heroVer) || (tab == 3 && builtShop != Game.shopVer) || (tab == 4 && builtDice != Dice.ver) || (tab == 5 && builtTree != Tree.ver)) buildList()
-        refresh(); updDots(); guideTick(); moreT++; updMore(); ui.postDelayed(this, 250)
+        refresh(); updDots(); guideTick(); bannerV?.let { val v = if (Game.adsOff()) View.GONE else View.VISIBLE; if (it.visibility != v) it.visibility = v }; moreT++; updMore(); ui.postDelayed(this, 250)
     } }
 
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics)
@@ -215,7 +215,7 @@ class MainActivity : Activity() {
         sf.addView(moreHint, FrameLayout.LayoutParams(-1, dpi(34f), Gravity.BOTTOM))
         pan.addView(sf, LinearLayout.LayoutParams(-1, 0, 1f))
         // 광고: 앱 화면 맨 아래 배너 (배경화면엔 없음)
-        Ads.banner(this)?.let { root.addView(it, LinearLayout.LayoutParams(-1, -2).apply { gravity = Gravity.CENTER_HORIZONTAL }) }
+        Ads.banner(this)?.let { bannerV = it; it.visibility = if (Game.adsOff()) View.GONE else View.VISIBLE; root.addView(it, LinearLayout.LayoutParams(-1, -2).apply { gravity = Gravity.CENTER_HORIZONTAL }) }
         // Android 15+는 화면 끝까지 그려요: 상태바·내비게이션 바만큼 안쪽으로
         @Suppress("DEPRECATION")
         root.setOnApplyWindowInsetsListener { v, ins -> v.setPadding(ins.systemWindowInsetLeft, ins.systemWindowInsetTop, ins.systemWindowInsetRight, ins.systemWindowInsetBottom); ins }
@@ -418,6 +418,10 @@ class MainActivity : Activity() {
     }
     private fun framed(d: android.graphics.drawable.Drawable?, fi: Int): View = FrameView(this, d?.constantState?.newDrawable(resources)?.mutate() ?: d, fi)
     /** 도트 판 창: 돌 테두리 + 나무 판 + 금색 제목 + 도트 버튼 (시스템 창 대신) */
+    private var bannerV: View? = null
+    /** 일반 광고(아래 배너 + 전면 광고) 하루 끄기. 끄는 조건을 바꾸려면 여기만 고치면 돼요: 지금은 보상 광고 1편 = 24시간 */
+    private fun adsOffDay(after: () -> Unit = {}) = watchAd { Game.noInterUntil = maxOf(Game.noInterUntil, System.currentTimeMillis()) + Game.ADS_OFF_MS; Game.save(); toast("24시간 동안 일반 광고가 안 나와요"); after() }
+    private fun adsLeft(): String { val left = Game.noInterUntil - System.currentTimeMillis(); return "" + (left / 3_600_000L) + "시간 " + (left / 60_000L % 60) + "분" }
     private var lastRefill: (() -> Unit)? = null
     private var dlgSc: ScrollView? = null; private var restoreY = 0; private var skinBarX = 0
     private fun pixDialog(title: String, okText: String = "닫기", top: View? = null, fill: (LinearLayout, android.app.Dialog) -> Unit): android.app.Dialog {
@@ -1083,11 +1087,10 @@ class MainActivity : Activity() {
             }
             run { // 전면 광고 하루 끄기 (보상 광고는 그대로 볼 수 있어요)
                 val left = Game.noInterUntil - System.currentTimeMillis()
-                val t = if (left > 0) "전면 광고 꺼짐 · " + (left / 3_600_000L) + "시간 " + (left / 60_000L % 60) + "분 남음\n보상 광고(주사위 보너스)는 그대로 볼 수 있어요" else "전면 광고 하루 끄기\n광고 1편을 보면 24시간 동안 전면 광고가 안 나와요. 보상 광고는 그대로예요"
+                val t = if (left > 0) "일반 광고 꺼짐 · " + adsLeft() + " 남음\n보상 광고(주사위 보너스)는 그대로 볼 수 있어요" else "일반 광고 하루 끄기\n광고 1편을 보면 24시간 동안 아래 배너와 전면 광고가 안 나와요"
                 val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
                 r.addView(dText(t, 13.5f), LinearLayout.LayoutParams(0, -2, 1f))
-                r.addView(btn(if (left > 0) "시간\n더하기" else "광고 보고\n끄기", 0, Color.WHITE, 12.5f).apply { background = pill(0xFF2B6BA8.toInt()); setOnClickListener {
-                    watchAd { Game.noInterUntil = maxOf(Game.noInterUntil, System.currentTimeMillis()) + 86_400_000L; Game.save(); toast("24시간 동안 전면 광고가 안 나와요"); d.dismiss(); settings() } } }, LinearLayout.LayoutParams(dpi(78f), dpi(46f)))
+                r.addView(btn(if (left > 0) "시간\n더하기" else "광고 보고\n끄기", 0, Color.WHITE, 12.5f).apply { background = pill(0xFF2B6BA8.toInt()); setOnClickListener { adsOffDay { d.dismiss(); settings() } } }, LinearLayout.LayoutParams(dpi(78f), dpi(46f)))
                 b.gap(FrameLayout(this).apply { background = nine(R.drawable.pix_card_gold); setPadding(dpi(10f), dpi(7f), dpi(9f), dpi(8f)); addView(r, FrameLayout.LayoutParams(-1, -2)) }, 8f)
             }
             b.gap(dOpt("배경화면으로 설정", 0xFF6B4AA8.toInt()) { d.dismiss(); setWallpaper() }, 8f)
@@ -1287,6 +1290,12 @@ class MainActivity : Activity() {
             t1.text = "출석 보상 · " + (Game.attDay % 7 + 1) + "일째"
             t2.text = if (Attend.canClaim()) "오늘 보상을 받을 수 있어요: 결정 " + Attend.REWARD[Game.attDay % 7] else "오늘은 받았어요. 내일 또 와요"
             setBtn(b, if (Attend.canClaim()) "받기" else "보기", true, col = if (Attend.canClaim()) 0xFF6B4AA8.toInt() else 0xFF5A3A3A.toInt())
+        }
+        row(iconView(die("blue", 6)), false, null, null, { adsOffDay() }) { t1, t2, _, b ->
+            val off = Game.adsOff()
+            t1.text = if (off) "일반 광고 꺼짐 · " + adsLeft() + " 남음" else "일반 광고 하루 끄기"
+            t2.text = if (off) "보상 광고(주사위 보너스)는 그대로 볼 수 있어요" else "광고 1편 보면 24시간 동안 배너·전면 광고 없음"
+            setBtn(b, if (off) "시간\n더하기" else "광고 보고\n끄기", true, col = 0xFF2B6BA8.toInt())
         }
         mulBar("주사위 보물 · 영구 +1%")
         for (i in Game.RELICS.indices) {

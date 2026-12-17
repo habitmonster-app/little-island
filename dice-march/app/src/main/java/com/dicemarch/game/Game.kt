@@ -90,6 +90,9 @@ object Game {
     /** 메뉴가 열리는 차례: 강화 → 주사위 → 영웅 → 상점 → 장비 → 패시브. n번째 메뉴는 n구역 보스를 잡으면 열려요 */
     val TAB_ORDER = intArrayOf(0, 4, 1, 3, 2, 5)
     val TAB_NAME = mapOf(0 to "강화", 4 to "주사위", 1 to "영웅", 3 to "상점", 2 to "장비", 5 to "패시브")
+    const val ADS_OFF_MS = 86_400_000L   // 일반 광고 끄기 한 번 = 24시간
+    /** 일반 광고(배너 + 전면)가 꺼져 있나. 보상 광고는 이것과 상관없이 늘 볼 수 있어요 */
+    fun adsOff() = noInterUntil > System.currentTimeMillis()
     var guide = 0          // 0 환영, 1 훈련, 2 화면 누르기, 3 주사위, 4 배경화면, 5 영웅, 6 상점, 7 장비, 8 패시브, 99 끝
     var guideRw = 0        // 안내 보상을 받은 단계 (비트)
     const val GUIDE_STEP = 50.0; const val GUIDE_END = 300.0
