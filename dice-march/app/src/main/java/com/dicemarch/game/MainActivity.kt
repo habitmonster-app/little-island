@@ -311,7 +311,7 @@ class MainActivity : Activity() {
                 // 첫 보스를 잡을 때까지: 골드가 모일 때마다 손가락이 다시 훈련 단추를 가리켜요
                 1 -> { val canBuy = Game.gold >= Game.cost(0, Game.lv[0])
                     if (Game.zone >= 1) { if (zone1At == 0L) zone1At = SystemClock.uptimeMillis()
-                        if (SystemClock.uptimeMillis() - zone1At > 9000) { guideDone(1, 2); tapBase = World.tapN } }   // 주사위 굴림이 끝난 뒤 다음 안내
+                        if (SystemClock.uptimeMillis() - zone1At > 14000) { guideDone(1, 2); tapBase = World.tapN } }   // 주사위 굴림이 끝난 뒤 다음 안내
                     else if (!canBuy) hint = if (Game.lv.sum() == 0) "안내 1/8 · 영웅이 몬스터를 잡아 골드를 모으는 중이에요" else "안내 1/8 · 보스를 잡으면 주사위가 굴러요! 골드가 모이면 또 강화"
                     else if (tab == 0) { target = trainBtn; mode = 1; hint = "안내 1/8 · 반짝이는 초록 단추를 눌러 공격력을 올려요"
                         tip = if (Game.lv.sum() == 0) "영웅이 알아서 싸워요!\n초록 단추로 강하게 만들어요" else "골드가 모였어요!\n한 번 더 눌러 강해져요" }

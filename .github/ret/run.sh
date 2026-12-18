@@ -38,7 +38,7 @@ else
   go --es demo 1 --es notif 2; sleep 5; adb shell cmd statusbar expand-notifications; sleep 2; shot notif_day7; adb shell cmd statusbar collapse
   # 새로 설치: 이야기 끝까지 보기 → 제목 화면 없이 바로 게임
   adb shell pm clear com.dicemarch.game >/dev/null; adb shell am start -n $P >/dev/null
-  sleep 3.5; for i in 1 2 3 4; do adb shell input tap 540 1200; sleep 1.2; done; sleep 2; shot first_open
+  sleep 3.5; shot first_story; adb shell input tap 908 228; sleep 2; shot first_open
   # 두 번째로 켜기: 제목 화면이 나와야 해요
   adb shell am force-stop com.dicemarch.game; adb shell am start -n $P >/dev/null; sleep 4; shot second_open_title
 fi
