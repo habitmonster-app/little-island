@@ -120,10 +120,16 @@ object OfflineDice {
             val now = SystemClock.uptimeMillis(); val dt = if (last == 0L) 0f else min(.05f, (now - last) / 1000f); last = now
             if (shakeT > 0) { shakeT -= dt; val k = shakeK * (shakeT / .28f).coerceAtLeast(0f); if (Game.optShake) c.translate((Random.nextFloat() - .5f) * 14 * k, (Random.nextFloat() - .5f) * 14 * k) }
             text(c, if (buff) "골드 주사위 보너스" else "다녀오셨어요!", 195f, top + 54, 30f, 0xFFFFD76A.toInt(), Sprites.title)
-            text(c, if (buff) "주사위 3개로 골드 배수가 정해져요" else away.toString() + "분 동안 영웅들이 모은 골드", 195f, top + 82, 14f, 0xFFE8E2FF.toInt())
+            val cap = Game.OFF_HOURS * 60L; val full = away >= cap
+            text(c, if (buff) "주사위 3개로 골드 배수가 정해져요" else if (full) Game.OFF_HOURS.toString() + "시간 꽉 찼어요! 영웅들이 모은 골드" else (if (away >= 60) (away / 60).toString() + "시간 " else "") + (away % 60) + "분 동안 영웅들이 모은 골드", 195f, top + 80, 14f, 0xFFE8E2FF.toInt())
+            if (!buff) {   // 자리 비움 막대: 12시간까지 얼마나 찼는지
+                val k = (away.toFloat() / cap).coerceIn(0f, 1f)
+                fill.color = 0xFF3A2A20.toInt(); c.drawRect(95f, top + 89, 295f, top + 96, fill)
+                fill.color = if (full) 0xFFFF9A3C.toInt() else 0xFFFFD23F.toInt(); c.drawRect(95f, top + 89, 95f + 200f * k, top + 96, fill)
+            }
             if (buff) text(c, if (st == 2) "10분 동안 골드 " + ms(mul) else "10분 동안 골드 ×2 ~ ×4", 195f, top + 122, if (st == 2) 28f else 24f, 0xFFFFD23F.toInt(), Sprites.title)
             else { val shown = if (st == 2) { val k = min(1f, (t - .2f).coerceAtLeast(0f) / 1.1f); gold * (1 + (mul - 1) * (1 - (1 - k) * (1 - k) * (1 - k))) } else gold
-                text(c, "+" + Game.fmt(shown) + " 골드", 195f, top + 122, if (st == 2) 30f else 26f, 0xFFFFD23F.toInt(), Sprites.title) }
+                text(c, "+" + Game.fmt(shown) + " 골드", 195f, top + 128, if (st == 2) 30f else 26f, 0xFFFFD23F.toInt(), Sprites.title) }
             // 주사위 3개
             val dy = top + 198; val DS = 84f
             for (i in 0..2) {

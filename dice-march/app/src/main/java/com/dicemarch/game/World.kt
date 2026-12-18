@@ -172,9 +172,10 @@ object World {
         for (i in 0 until n) {
             val m = when (kind) { 'b' -> z.b; 'e' -> z.e; else -> z.n[Random.nextInt(z.n.size)] }
             val mul = when (kind) { 'b' -> doubleArrayOf(9.0, 1.7, if (Game.easy) 25.0 else 12.0); 'e' -> doubleArrayOf(4.0, 1.4, if (Game.easy) 6.0 else 4.0); else -> doubleArrayOf(1.0 / (1 + (n - 1) * .35), 1.0 / (1 + (n - 1) * .3), 1.0 / n * 1.3) }
-            val hp = Game.mHp(ml) * mul[0] * (if (kind == 'b') 1 - Tree.f("b4") else 1.0)
+            val first = kind == 'b' && Game.zone == 0 && !Game.easy   // 1구역 첫 보스: 처음 잡을 때까지만 약하게
+            val hp = Game.mHp(ml) * mul[0] * (if (kind == 'b') 1 - Tree.f("b4") else 1.0) * (if (first) Game.FIRST_BOSS_HP else 1.0)
             val sc = when (kind) { 'n' -> 2f; 'e' -> 1.8f; else -> 1.7f }
-            mons.add(Mon(m.first, m.second, kind, hp, hp, Game.mAtk(ml) * mul[1], Game.mGold(ml) * mul[2], if (kind == 'b') 25.0 else if (kind == 'e') 8.0 else 2.0, cam + ww * 1.02f + i * 48, sc).apply { if (kind == 'b') skT = (Data.bosses[k]?.every ?: 6.0).toFloat() + 2 })
+            mons.add(Mon(m.first, m.second, kind, hp, hp, Game.mAtk(ml) * mul[1] * (if (first) Game.FIRST_BOSS_ATK else 1.0), Game.mGold(ml) * mul[2], if (kind == 'b') 25.0 else if (kind == 'e') 8.0 else 2.0, cam + ww * 1.02f + i * 48, sc).apply { if (kind == 'b') skT = (Data.bosses[k]?.every ?: 6.0).toFloat() + 2 })
         }
         groupLeft = n
         if (kind == 'b') { banner("보스 등장 · " + z.b.second, 0xFFFF7A6E.toInt()); shake = .5f; bump("bossmeet", 1.0) }

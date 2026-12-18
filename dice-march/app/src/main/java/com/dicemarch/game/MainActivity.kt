@@ -131,6 +131,8 @@ class MainActivity : Activity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         Game.init(this)
+        Notif.opened(this); Journal.begin()
+        if (android.os.Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT) { onBack() }
         window.statusBarColor = Color.BLACK
         if (!BuildConfig.DEBUG) intent?.replaceExtras(null as Bundle?)  // 출시 빌드: 시험용 장치(demo, tab, roll…) 끔
         // 시험용으로 연 화면(demo, tab, dlg…)에선 안내가 끼어들지 않게 전부 열어 둬요
@@ -143,9 +145,10 @@ class MainActivity : Activity() {
         intent?.getStringExtra("promo")?.toLongOrNull()?.let { ui.postDelayed({ World.debugPromo() }, it * 1000) }
         intent?.getStringExtra("burst")?.let { for (k in 0 until 6) ui.postDelayed({ (list.getChildAt(2) as? LinearLayout)?.let { r -> burst.pop(r.getChildAt(r.childCount - 1), k == 5) } }, 2500L + k * 350) }
         intent?.getStringExtra("attend")?.let { ui.postDelayed({ Attend.show(this) }, 1500) }
+        intent?.getStringExtra("notif")?.toIntOrNull()?.let { k -> ui.postDelayed({ Notif.test(this, k) }, 1500) }   // 시험: 알림 모양 보기
         intent?.getStringExtra("profile")?.let { ui.postDelayed({ profile() }, 1500) }
         intent?.getStringExtra("settings")?.let { ui.postDelayed({ settings() }, 1500) }
-        intent?.getStringExtra("dlg")?.let { k -> ui.postDelayed({ when (k) { "stat" -> statDetail(); "box" -> openBox(10, false); "face" -> faceMenu(Game.party[0], 0); "skin" -> skins(); "help" -> help("dice"); "party" -> pickParty(1); "hud" -> help("hud"); "daily" -> daily(); "bounty" -> World.startBounty(); else -> Data.heroById[Game.party[0]]?.let { detail(it) } } }, 1500) }
+        intent?.getStringExtra("dlg")?.let { k -> ui.postDelayed({ when (k) { "tmr" -> tomorrowCard(false); "tmrx" -> tomorrowCard(true); "journal" -> journal(); "stat" -> statDetail(); "box" -> openBox(10, false); "face" -> faceMenu(Game.party[0], 0); "skin" -> skins(); "help" -> help("dice"); "party" -> pickParty(1); "hud" -> help("hud"); "daily" -> daily(); "bounty" -> World.startBounty(); else -> Data.heroById[Game.party[0]]?.let { detail(it) } } }, 1500) }
         intent?.getStringExtra("pick")?.let { pv -> ui.postDelayed({ World.debugPick(pv == "2") }, 1500) }
         intent?.getStringExtra("offmul")?.toDoubleOrNull()?.let { OfflineDice.force = it }
         if (intent?.getStringExtra("adbuff") == "1") ui.postDelayed({ OfflineDice.buff(this) }, 1500)
@@ -248,6 +251,8 @@ class MainActivity : Activity() {
     private var guideMode = 0   // 0 메뉴(위에서 손가락 + 말풍선), 1 목록 단추(옆에서 손가락), 2 전투 화면 한 곳
     private var guideDlg: android.app.Dialog? = null
     private var tapBase = -1
+    private var zone1At = 0L
+    private var fieldTip = ""   // 전투 화면 위 말풍선 (처음 안내)
     private val GOLD = 0xFFFFD76A.toInt()
     /** 안내 한 단계 끝: 다음 단계로 + 보상(한 번만) */
     private fun guideDone(bit: Int, next: Int) {
@@ -292,7 +297,7 @@ class MainActivity : Activity() {
             if (!Game.tabFree && !Game.tabAll) World.banner("새 메뉴가 열렸어요 · " + Game.TAB_NAME[Game.TAB_ORDER[open]], GOLD)
             paintTabs(); buildList(); Game.save()
         }
-        var target: View? = null; var txt = ""; var hint = ""; var mode = 0
+        var target: View? = null; var txt = ""; var hint = ""; var mode = 0; var tip = ""
         val busy = guideDlg?.isShowing == true || splashOn
         if (!Game.tabAll && !busy) {
             /** n번째 메뉴 단계: 열렸으면 손가락으로 가리키고, 들어가면 설명 창 + 다음 단계 */
@@ -302,11 +307,16 @@ class MainActivity : Activity() {
                 target = tabView(t); txt = say
             }
             when (Game.guide) {
-                0 -> welcome()
-                1 -> if (Game.lv.sum() > 0) { guideDone(1, 2); tapBase = World.tapN }
-                    else if (Game.gold < Game.cost(0, Game.lv[0])) hint = "안내 1/8 · 영웅이 몬스터를 잡아 골드를 모으는 중이에요"
-                    else if (tab == 0) { target = trainBtn; mode = 1; hint = "안내 1/8 · 반짝이는 초록 단추를 눌러 공격력을 올려요" }
+                0 -> { Game.guide = 1; Game.save() }   // 환영 창 대신 전투 화면 위 말풍선 (누를 것 하나 줄이기)
+                // 첫 보스를 잡을 때까지: 골드가 모일 때마다 손가락이 다시 훈련 단추를 가리켜요
+                1 -> { val canBuy = Game.gold >= Game.cost(0, Game.lv[0])
+                    if (Game.zone >= 1) { if (zone1At == 0L) zone1At = SystemClock.uptimeMillis()
+                        if (SystemClock.uptimeMillis() - zone1At > 9000) { guideDone(1, 2); tapBase = World.tapN } }   // 주사위 굴림이 끝난 뒤 다음 안내
+                    else if (!canBuy) hint = if (Game.lv.sum() == 0) "안내 1/8 · 영웅이 몬스터를 잡아 골드를 모으는 중이에요" else "안내 1/8 · 보스를 잡으면 주사위가 굴러요! 골드가 모이면 또 강화"
+                    else if (tab == 0) { target = trainBtn; mode = 1; hint = "안내 1/8 · 반짝이는 초록 단추를 눌러 공격력을 올려요"
+                        tip = if (Game.lv.sum() == 0) "영웅이 알아서 싸워요!\n초록 단추로 강하게 만들어요" else "골드가 모였어요!\n한 번 더 눌러 강해져요" }
                     else { target = tabView(0); txt = "강화 메뉴로 가요" }
+                    if (Game.lv.sum() == 0 && Game.zone == 0 && tip.isEmpty()) tip = "영웅이 알아서 싸워요!\n초록 단추로 강하게 만들어요" }
                 2 -> { if (tapBase < 0) tapBase = World.tapN
                     if (World.tapN - tapBase >= 3) { guideDone(2, 3); if (Attend.canClaim() && !Game.tabFree) Attend.show(this) }
                     else { target = gameView; mode = 2; txt = "화면을 누르면 직접 때려요!\n" + (World.tapN - tapBase) + " / 3" } }
@@ -319,7 +329,7 @@ class MainActivity : Activity() {
                 else -> if (!Game.tabFree && Game.tabsSeen < 5) { val n = Game.tabsSeen + 1; hint = n.toString() + "구역 보스를 잡으면 [" + Game.TAB_NAME[Game.TAB_ORDER[n]] + "] 메뉴가 열려요" }
             }
         }
-        guideTarget = target; guideText = txt; guideMode = mode
+        guideTarget = target; guideText = txt; guideMode = mode; fieldTip = tip
         hintLine?.let { h -> if (hint.isEmpty()) h.visibility = View.GONE else { h.visibility = View.VISIBLE; if (h.text.toString() != hint) h.text = hint } }
         guideView?.invalidate()
     }
@@ -330,6 +340,19 @@ class MainActivity : Activity() {
         private val tp = android.graphics.Paint().apply { isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER; typeface = Sprites.font; color = 0xFFFFF3DC.toInt() }
         private val loc = IntArray(2); private val me = IntArray(2); private val r = android.graphics.RectF()
         override fun onDraw(c: android.graphics.Canvas) {
+            val gv = gameView
+            if (fieldTip.isNotEmpty() && gv != null && gv.isShown) {   // 전투 화면 위쪽 가운데 말풍선
+                gv.getLocationInWindow(loc); getLocationInWindow(me)
+                val lines = fieldTip.split("\n"); tp.textSize = dp(16.5f)
+                var w = 0f; for (ln in lines) w = max(w, tp.measureText(ln))
+                val bw = w + dp(30f); val bh = lines.size * dp(22f) + dp(16f)
+                val bx = (loc[0] - me[0]) + (gv.width - bw) / 2f; val by = (loc[1] - me[1]) + gv.height * .36f
+                r.set(bx, by, bx + bw, by + bh)
+                fill.color = 0xFF140B05.toInt(); c.drawRoundRect(r, dp(10f), dp(10f), fill)
+                r.inset(dp(2.5f), dp(2.5f)); fill.color = 0xFFE9B04A.toInt(); c.drawRoundRect(r, dp(9f), dp(9f), fill)
+                r.inset(dp(2.5f), dp(2.5f)); fill.color = 0xFF3A2414.toInt(); c.drawRoundRect(r, dp(7f), dp(7f), fill)
+                lines.forEachIndexed { i, ln -> c.drawText(ln, bx + bw / 2, by + dp(25f) + i * dp(22f), tp) }
+            }
             val t = guideTarget ?: return
             if (!t.isShown || t.width == 0) return
             t.getLocationInWindow(loc); getLocationInWindow(me)
@@ -451,7 +474,7 @@ class MainActivity : Activity() {
         private fun text(c: Canvas, s: String, x: Float, y: Float, size: Float, col: Int, al: Int, tf: android.graphics.Typeface, sh: Int = 0x140B05) {
             tp.typeface = tf; tp.textSize = size; tp.color = (al shl 24) or (col and 0xFFFFFF); tp.setShadowLayer(1f, size * .07f, size * .07f, (al shl 24) or sh); c.drawText(s, x, y, tp)
         }
-        private fun toTitle() { val now = SystemClock.uptimeMillis(); if (story && !Game.introSeen) { Game.introSeen = true; Game.save() }; if (storyOnly) closeAt = now else { phase = 2; pT = now } }
+        private fun toTitle() { val now = SystemClock.uptimeMillis(); if (story && !Game.introSeen) { Game.introSeen = true; Game.save() }; if (storyOnly || story) closeAt = now else { phase = 2; pT = now } }   // 처음 켤 때는 이야기 다음 바로 게임으로 (제목 화면은 두 번째부터)
         override fun onTouchEvent(e: MotionEvent): Boolean {
             if (e.actionMasked != MotionEvent.ACTION_UP || closeAt != 0L) return true
             val now = SystemClock.uptimeMillis()
@@ -734,6 +757,75 @@ class MainActivity : Activity() {
     }
 
     /** 오늘 할 일 창: 임무 3개, 무료 뽑기, 무료 황금 주사위, 현상금 보스. 매일 자정에 새로 시작 */
+    // ---------- 유지율: 게임 속 진짜 그림으로 만든 한 줄 (아이콘 칸 + 두 줄 글 + 오른쪽 보상 칸 또는 단추) ----------
+    private fun gemIcon() = Sprites["u/gem"]?.let { BitmapDrawable(resources, it).apply { paint.isFilterBitmap = false } }
+    /** 지금 구역 보스의 앞모습 (현상금 보스 줄에 써요) */
+    private fun bossIcon(): android.graphics.drawable.Drawable? {
+        val name = "m/" + World.zone().b.first + "_walk"; val bm = Sprites[name] ?: return ico("pot_atk")
+        return crop(name, bm.height / 4, 0, 0)
+    }
+    private fun chipLine(icon: android.graphics.drawable.Drawable?, t: String, sub: String, chip: String, gem: Boolean = false, gold: Boolean = false,
+                         act: String? = null, actCol: Int = 0xFF3D8C4A.toInt(), on: Boolean = true, dim: Boolean = false, onAct: (() -> Unit)? = null): View {
+        val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        r.addView(iconView(icon), LinearLayout.LayoutParams(dpi(46f), dpi(46f)))
+        val tx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(10f), 0, dpi(6f), 0) }
+        tx.addView(dText(t, 15.5f, if (dim) 0xFF9C8E7C.toInt() else if (gold) 0xFFFFE9A0.toInt() else 0xFFFFF3DC.toInt()))
+        tx.addView(dText(sub, 12.5f, if (gold) 0xFFFFD76A.toInt() else 0xFFD6BE98.toInt()))
+        r.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
+        if (act != null) {
+            r.addView(btn(act, 0, if (on) Color.WHITE else 0xFFB8A890.toInt(), 13.5f).apply { background = pill(if (on) actCol else 0xFF4A3A30.toInt()); setOnClickListener { if (on) onAct?.invoke() } }, LinearLayout.LayoutParams(dpi(84f), dpi(42f)))
+        } else {
+            val ch = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; background = nine(R.drawable.pix_slot); setPadding(dpi(6f), 0, dpi(6f), 0) }
+            if (gem) gemIcon()?.let { ch.addView(ImageView(this).apply { setImageDrawable(it) }, LinearLayout.LayoutParams(dpi(15f), dpi(18f)).apply { rightMargin = dpi(5f) }) }
+            ch.addView(TextView(this).apply { text = chip; typeface = Sprites.title; textSize = 17f; setTextColor(0xFFFFD76A.toInt()); setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) })
+            r.addView(ch, LinearLayout.LayoutParams(dpi(84f), dpi(42f)))
+        }
+        return dCard(r, gold)
+    }
+
+    /** "내일 또 와요" 카드: 오늘 할 일을 다 끝냈을 때, 또는 뒤로 가기로 나갈 때 하루 한 번 */
+    private fun tomorrowCard(exit: Boolean) {
+        Game.tmrDay = Daily.today(); Game.save()
+        val nd = (if (Attend.canClaim()) Game.attDay + 1 else Game.attDay) % 7   // 내일 받을 출석 칸
+        pixDialog("내일 또 와요!", if (exit) "조금 더 할게요" else "확인") { b, d ->
+            b.addView(dText("내일 들어오면 이걸 받아요", 14.5f).apply { gravity = Gravity.CENTER })
+            b.gap(chipLine(die("purple", nd % 6 + 1), "출석 " + (nd + 1) + "일째", if (nd == 6) "결정 + ★황금 주사위 굴림" else "매일 조금씩 커져요", Attend.REWARD[nd].toString(), gem = true), 8f)
+            b.gap(chipLine(die("gold", 6), "무료 황금 주사위", "★황금 면 고정 굴림", "공짜", gold = true))
+            b.gap(chipLine(ico("box_plus"), "무료 장비 뽑기", "B 등급 이상 1개", "B+"))
+            b.gap(chipLine(bossIcon(), "새 현상금 보스", "60초 안에 잡으면", Daily.B_CRY.toString(), gem = true))
+            if (!Journal.finished() && Journal.dayNow() < 6) b.gap(chipLine(die("green", 6), "7일 원정 일지", (Journal.dayNow() + 2).toString() + "일째 과제가 열려요", "NEW"))
+            if (!Notif.isOn(this)) {
+                b.gap(dOpt("내일 낮에 알려 주세요", 0xFF6B4AA8.toInt()) { Notif.enable(this, true); toast("알림을 켰어요. 밤에는 보내지 않아요"); d.dismiss(); if (exit) moveTaskToBack(true) }, 10f)
+                b.addView(dText("(폰 알림을 켠 경우에만, 밤 10시~아침 9시엔 안 보내요)", 12f, 0xFFD6BE98.toInt()).apply { gravity = Gravity.CENTER; setPadding(0, dpi(4f), 0, 0) })
+            }
+            if (exit) b.gap(dOpt("나가기", 0xFF7A4E2B.toInt()) { d.dismiss(); moveTaskToBack(true) }, 8f)
+        }
+    }
+    /** 뒤로 가기: 하루 한 번 "내일 또 와요" 카드, 아니면 홈으로 */
+    private fun onBack() {
+        if (splashOn) return
+        if (!Game.newbie() && Game.tmrDay != Daily.today()) tomorrowCard(true) else moveTaskToBack(true)
+    }
+    @Deprecated("Android 13 아래에서만 불려요")
+    override fun onBackPressed() { onBack() }
+
+    /** 7일 원정 일지 창 */
+    private fun journal() {
+        var re: (() -> Unit)? = null
+        pixDialog("7일 원정 일지") { b, _ ->
+            b.addView(dText("날마다 과제가 하나씩 열려요 · 오늘은 " + (Journal.dayNow() + 1).coerceAtMost(7) + "일째", 13f, 0xFFD6BE98.toInt()))
+            for (i in 0..6) {
+                val tk = Journal.TASKS[i]; val open = Journal.open(i); val got = Journal.got(i); val can = Journal.can(i); val big = i == 6
+                val icon = if (tk.icon.startsWith("i/")) ico(tk.icon.substring(2)) else if (tk.icon == "d/gold") die("gold", 6) else tk.icon.substring(2).split("_").let { die(it[0], it[1].toInt()) }
+                val sub = "보상: " + tk.reward + if (!open) " · " + (i - Journal.dayNow()) + "일 뒤 열려요" else ""
+                b.gap(chipLine(icon, (i + 1).toString() + "일째 · " + (if (open) tk.nm else "???"), sub, "", gold = big, dim = !open,
+                    act = if (got) "받았어요" else if (can) "받기" else if (!open) "잠김" else "하는 중", actCol = if (big) 0xFFD9962B.toInt() else 0xFF6B4AA8.toInt(), on = can) {
+                    val box = Journal.claim(i); refresh(); re?.invoke(); if (box > 0) openBox(box, true) }, if (i == 0) 6f else 5f)
+            }
+        }
+        re = lastRefill
+    }
+
     private fun daily() {
         Daily.check()
         var dlg: android.app.Dialog? = null
@@ -753,9 +845,9 @@ class MainActivity : Activity() {
             for (i in 0..2) { val m = Daily.MISSIONS[i]; val dn = Daily.done(i); val gt = Daily.got[i]
                 box.gap(line(die("gold", i + 1), m.nm, "진행 " + Daily.prog[i] + "/" + m.need + " · 보상 결정 " + m.cry, if (gt) "받았어요" else if (dn) "받기" else "하는 중", dn && !gt, dn && !gt, 0xFF6B4AA8.toInt()) { Daily.claim(i); again() }) }
             val all = Daily.canAll()
-            box.gap(line(die("gold", 0), "임무 3개 모두 끝내면", "결정 " + Daily.ALL_CRY + " · 축복 주문서 " + Daily.ALL_BLESS + " · 보호 주문서 " + Daily.ALL_PROTECT + " · 강화석 " + Daily.ALL_STONE, if (Daily.allGot) "받았어요" else if (all) "받기" else "아직", all, all, 0xFFD9962B.toInt()) { Daily.claimAll(); again() })
+            box.gap(line(die("gold", 0), "임무 3개 모두 끝내면", "결정 " + Daily.ALL_CRY + " · 축복 주문서 " + Daily.ALL_BLESS + " · 보호 주문서 " + Daily.ALL_PROTECT + " · 강화석 " + Daily.ALL_STONE, if (Daily.allGot) "받았어요" else if (all) "받기" else "아직", all, all, 0xFFD9962B.toInt()) { Daily.claimAll(); again(); if (Game.tmrDay != Daily.today()) ui.postDelayed({ tomorrowCard(false) }, 900) })
             box.gap(line(ico("box_plus"), "오늘의 무료 장비 뽑기", "B 등급 이상 장비 1개 · 하루 한 번 공짜", if (Daily.freeBox) "받았어요" else "공짜 뽑기", !Daily.freeBox, !Daily.freeBox, 0xFF3D8C4A.toInt()) { Daily.freeBox = true; Game.save(); again(); openBox(1, true) }, 10f)
-            box.gap(line(die("gold", 6), "오늘의 무료 황금 주사위", "★황금 면을 고정하고 한 번 굴려요 · 하루 한 번 공짜", if (Daily.freeRoll) "굴렸어요" else "공짜 굴림", !Daily.freeRoll, !Daily.freeRoll, 0xFF3D8C4A.toInt()) { Daily.freeRoll = true; Game.save(); World.rollNow(true); dlg?.dismiss(); refresh() })
+            box.gap(line(die("gold", 6), "오늘의 무료 황금 주사위", "★황금 면을 고정하고 한 번 굴려요 · 하루 한 번 공짜", if (Daily.freeRoll) "굴렸어요" else "공짜 굴림", !Daily.freeRoll, !Daily.freeRoll, 0xFF3D8C4A.toInt()) { Daily.freeRoll = true; Journal.mark(2); Game.save(); World.rollNow(true); dlg?.dismiss(); refresh() })
             val bs = Daily.bounty; val fighting = World.bountyT > 0
             box.gap(line(ico("pot_atk"), "오늘의 현상금 보스", (if (bs == 1) "오늘은 잡았어요. 내일 새 현상금이 와요" else if (bs == 2) "놓쳤어요. 광고를 보면 다시 도전할 수 있어요" else "센 보스를 60초 안에 잡으면 큰 보상 · 하루 한 번") + "\n보상: 결정 " + Daily.B_CRY + " · 축복 " + Daily.B_BLESS + " · 보호 " + Daily.B_PROTECT + " · 강화석 " + Daily.B_STONE,
                 if (fighting) "싸우는 중" else if (bs == 1) "잡았어요" else if (bs == 2) "광고 보고\n다시 도전" else "도전", !fighting && bs != 1, bs == 0 && !fighting, if (bs == 2) 0xFF2B6BA8.toInt() else 0xFFB8452B.toInt()) {
@@ -770,6 +862,14 @@ class MainActivity : Activity() {
             val n = Daily.waiting()
             t1.text = "오늘 할 일" + (if (n > 0) " · 받을 것 " + n + "개" else "")
             t2.text = "매일 받는 보상 · 임무 · 현상금 보스"
+            t1.setTextColor(if (n > 0) 0xFFFFD76A.toInt() else 0xFFF4EFE2.toInt())
+            setBtn(b, if (n > 0) "열기!" else "보기", true, col = if (n > 0) 0xFFD9962B.toInt() else 0xFF7A4E2B.toInt())
+        }
+        // 7일 원정 일지 (다 받으면 사라져요)
+        if (!Game.newbie() && !Journal.finished()) row(iconView(die("green", 6)), false, null, null, { journal() }) { t1, t2, _, b ->
+            val n = Journal.waiting()
+            t1.text = "7일 원정 일지 · " + (Journal.dayNow() + 1).coerceAtMost(7) + "일째" + (if (n > 0) " · 받을 것 " + n + "개" else "")
+            t2.text = "날마다 과제가 열려요 · 7일째 큰 상"
             t1.setTextColor(if (n > 0) 0xFFFFD76A.toInt() else 0xFFF4EFE2.toInt())
             setBtn(b, if (n > 0) "열기!" else "보기", true, col = if (n > 0) 0xFFD9962B.toInt() else 0xFF7A4E2B.toInt())
         }
@@ -1232,6 +1332,19 @@ class MainActivity : Activity() {
                 r.addView(tg, LinearLayout.LayoutParams(dpi(66f), dpi(38f)))
                 b.gap(FrameLayout(this).apply { background = nine(R.drawable.pix_card); setPadding(dpi(10f), dpi(7f), dpi(9f), dpi(8f)); addView(r, FrameLayout.LayoutParams(-1, -2)) }, 5f)
             }
+            run { // 폰 알림 (켠 사람에게만)
+                val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                die("purple", 6)?.let { r.addView(ImageView(this).apply { setImageDrawable(it) }, LinearLayout.LayoutParams(dpi(30f), dpi(30f)).apply { rightMargin = dpi(9f) }) }
+                val sub = "다음 날·3일째·7일째, 자리 비움 골드가 가득 찰 때 한 번씩\n밤 10시~아침 9시엔 안 보내요"
+                r.addView(dText("", 15f).apply { text = android.text.SpannableString("폰 알림\n" + sub).apply {
+                    setSpan(android.text.style.ForegroundColorSpan(0xFFD6BE98.toInt()), 4, length, 0); setSpan(android.text.style.RelativeSizeSpan(.82f), 4, length, 0) } }, LinearLayout.LayoutParams(0, -2, 1f))
+                val tg = btn("", 0, Color.WHITE, 14f)
+                fun paint() { val on = Notif.isOn(this); tg.text = if (on) "켜짐" else "꺼짐"; tg.background = pill(if (on) 0xFF3E9A4A.toInt() else 0xFF5A5560.toInt()); tg.setTextColor(if (on) Color.WHITE else 0xFFCFCBE0.toInt()) }
+                paint()
+                tg.setOnClickListener { Notif.enable(this, !Notif.isOn(this)); paint() }
+                r.addView(tg, LinearLayout.LayoutParams(dpi(66f), dpi(38f)))
+                b.gap(FrameLayout(this).apply { background = nine(R.drawable.pix_card); setPadding(dpi(10f), dpi(7f), dpi(9f), dpi(8f)); addView(r, FrameLayout.LayoutParams(-1, -2)) }, 5f)
+            }
             run { // 전면 광고 하루 끄기 (보상 광고는 그대로 볼 수 있어요)
                 val left = Game.noInterUntil - System.currentTimeMillis()
                 val t = if (left > 0) "일반 광고 꺼짐 · " + adsLeft() + " 남음\n보상 광고(주사위 보너스)는 그대로 볼 수 있어요" else "일반 광고 하루 끄기\n광고 1편을 보면 24시간 동안 아래 배너와 전면 광고가 안 나와요"
@@ -1582,11 +1695,16 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        Notif.opened(this)
         if (!::list.isInitialized) return
         if (splashOn) backPending = true else welcomeBack()
         ui.post(tick)
         Bgm.start(this)
     }
 
-    override fun onPause() { super.onPause(); ui.removeCallbacks(tick); Bgm.stop(); Game.save() }
+    override fun onPause() { super.onPause(); ui.removeCallbacks(tick); Bgm.stop(); Game.save(); Notif.paused(this, Game.gps) }
+    override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
+        super.onRequestPermissionsResult(code, perms, res)
+        if (code == 71 && res.isNotEmpty() && res[0] != android.content.pm.PackageManager.PERMISSION_GRANTED) toast("폰 설정에서 알림을 허용해야 받을 수 있어요")
+    }
 }

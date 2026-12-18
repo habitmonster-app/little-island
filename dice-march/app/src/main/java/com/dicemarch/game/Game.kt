@@ -163,7 +163,7 @@ object Game {
             zone = o.optInt("zone"); step = o.optInt("step")
             xp = o.optDouble("xp", 0.0); hl = o.optInt("hl", 1); last = o.optLong("last", System.currentTimeMillis())
             gps = o.optDouble("gps", 0.0); if (eco3 && gps > 1) gps = gps.pow(.6)
-            Dice.fromJson(o.optJSONObject("dice")); Daily.fromJson(o.optJSONObject("day")); if (o.has("gd")) { guide = o.optInt("gd"); tabFree = o.optBoolean("tbf"); tabsSeen = o.optInt("tbs"); guideRw = o.optInt("grw"); if (!o.has("gv") && guide < 99) guide = when (guide) { 0 -> 0; 1 -> 3; else -> 5 } } else { guide = 99; tabFree = true; tabsSeen = 5 }; Tree.fromJson(o.optJSONObject("tree"))
+            Dice.fromJson(o.optJSONObject("dice")); Daily.fromJson(o.optJSONObject("day")); Journal.fromJson(o.optJSONObject("jr")); tmrDay = o.optLong("tmr"); if (o.has("gd")) { guide = o.optInt("gd"); tabFree = o.optBoolean("tbf"); tabsSeen = o.optInt("tbs"); guideRw = o.optInt("grw"); if (!o.has("gv") && guide < 99) guide = when (guide) { 0 -> 0; 1 -> 3; else -> 5 } } else { guide = 99; tabFree = true; tabsSeen = 5 }; Tree.fromJson(o.optJSONObject("tree"))
             for (it in allEquipped() + bag) if (it.def.g > maxG) maxG = it.def.g
         } catch (e: Exception) { last = System.currentTimeMillis() }
     }
@@ -178,7 +178,7 @@ object Game {
         o.put("eqh", JSONObject().also { eh -> for ((id, arr) in equipOf) eh.put(id, JSONArray(arr.map { it?.toJson() ?: JSONObject.NULL })) }); o.put("bag", JSONArray(bag.map { it.toJson() }))
         o.put("stn", stones); o.put("bls", bless); o.put("prt", protect); o.put("ub", useBless); o.put("up", useProtect)
         o.put("gb", goldBuff); o.put("gbm", goldBuffMul); o.put("niu", noInterUntil); o.put("ab", atkBuff); o.put("du", dealsUntil); o.put("fr", freeRefresh); o.put("deals", JSONArray(deals.map { it.toJson() }))
-        o.put("zone", zone); o.put("step", step); o.put("xp", xp); o.put("hl", hl); o.put("last", last); o.put("gps", gps); o.put("dice", Dice.toJson()); o.put("day", Daily.toJson()); o.put("gd", guide); o.put("gv", 2); o.put("grw", guideRw); o.put("tbf", tabFree); o.put("tbs", tabsSeen); o.put("tree", Tree.toJson())
+        o.put("zone", zone); o.put("step", step); o.put("xp", xp); o.put("hl", hl); o.put("last", last); o.put("gps", gps); o.put("dice", Dice.toJson()); o.put("day", Daily.toJson()); o.put("jr", Journal.toJson()); o.put("tmr", tmrDay); o.put("gd", guide); o.put("gv", 2); o.put("grw", guideRw); o.put("tbf", tabFree); o.put("tbs", tabsSeen); o.put("tree", Tree.toJson())
         prefs?.edit()?.putString("s", o.toString())?.apply()
     }
 
@@ -240,6 +240,8 @@ object Game {
     fun skinReward(): Double { var got = 0.0; while (skinRw < SKIN_TIERS.size && skinOwned.size >= SKIN_TIERS[skinRw].first) { got += SKIN_TIERS[skinRw].second; skinRw++ }; crystals += got; return got }
     fun skinMul() = 1 + skinPct() * .01
     var optNum = true; var optFlash = true; var optRed = true; var optSkill = true; var optBgm = true; var introSeen = false
+    var tmrDay = 0L   // "내일 또 와요" 카드를 마지막으로 보여 준 날
+    const val FIRST_BOSS_HP = .4; const val FIRST_BOSS_ATK = .6   // 1구역 첫 보스: 처음 잡을 때까지만 약하게 (첫 주사위를 꼭 보게)
     private var app: Context? = null
     fun vib(ms: Long) {
         if (!optVib) return
