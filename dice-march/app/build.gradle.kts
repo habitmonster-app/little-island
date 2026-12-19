@@ -13,7 +13,7 @@ val testInter = "ca-app-pub-3940256099942544/1033173712"
 val realApp = env("ADMOB_APP_ID", "ca-app-pub-6540694097552852~6911613305")
 val realBanner = env("ADMOB_BANNER_ID", "ca-app-pub-6540694097552852/4893146593")
 val realReward = env("ADMOB_REWARDED_ID", "ca-app-pub-6540694097552852/3999701472")
-val realInter = env("ADMOB_INTERSTITIAL_ID", "")   // 아직 없음: 비어 있으면 출시 빌드에선 전면 광고를 안 띄워요
+val realInter = env("ADMOB_INTERSTITIAL_ID", "ca-app-pub-6540694097552852/1763741755")
 // 버전 번호: Codemagic 출시 빌드는 VERSION_CODE를 넘겨줘요 (플레이 스토어에 올라간 것보다 1 크게)
 val vcode = env("VERSION_CODE", env("BUILD_NUMBER", env("GITHUB_RUN_NUMBER", "1"))).toInt()
 
