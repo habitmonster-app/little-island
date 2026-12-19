@@ -43,9 +43,8 @@ workflows:
         script: |
           ok=1
           [ -z "$CM_KEYSTORE_PATH" ] && echo "서명 키(dice_march_upload)가 없어요" && ok=0
-          for v in ADMOB_APP_ID ADMOB_BANNER_ID ADMOB_REWARDED_ID ADMOB_INTERSTITIAL_ID; do
-            [ -z "${!v}" ] && echo "$v 가 비어 있어요 (dice_march 그룹)" && ok=0
-          done
+          # 광고 ID는 build.gradle.kts 출시 설정에 들어 있어요 (환경 변수를 주면 그걸 먼저 씀)
+          [ -z "$ADMOB_INTERSTITIAL_ID" ] && echo "참고: 전면 광고 ID가 없어서 전면 광고는 꺼진 채로 나가요"
           [ $ok = 1 ] || exit 1
       - name: 버전 번호 정하기 (플레이에 올라간 것보다 크게)
         script: |

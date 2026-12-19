@@ -3,12 +3,17 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// 광고 ID: 출시 빌드(Codemagic)에서는 환경 변수로 진짜 ID를 넣고, 없으면 구글 테스트 ID를 써요.
+// 광고 ID: 시험(debug) 빌드는 구글 테스트 ID, 출시(release) 빌드는 대열천재님 AdMob ID.
+// 환경 변수(ADMOB_*)를 주면 그게 먼저예요.
 fun env(k: String, def: String) = System.getenv(k)?.takeIf { it.isNotBlank() } ?: def
-val admobApp = env("ADMOB_APP_ID", "ca-app-pub-3940256099942544~3347511713")
-val admobBanner = env("ADMOB_BANNER_ID", "ca-app-pub-3940256099942544/9214589741")
-val admobReward = env("ADMOB_REWARDED_ID", "ca-app-pub-3940256099942544/5224354917")
-val admobInter = env("ADMOB_INTERSTITIAL_ID", "ca-app-pub-3940256099942544/1033173712")
+val testApp = "ca-app-pub-3940256099942544~3347511713"
+val testBanner = "ca-app-pub-3940256099942544/9214589741"
+val testReward = "ca-app-pub-3940256099942544/5224354917"
+val testInter = "ca-app-pub-3940256099942544/1033173712"
+val realApp = env("ADMOB_APP_ID", "ca-app-pub-6540694097552852~6911613305")
+val realBanner = env("ADMOB_BANNER_ID", "ca-app-pub-6540694097552852/4893146593")
+val realReward = env("ADMOB_REWARDED_ID", "ca-app-pub-6540694097552852/3999701472")
+val realInter = env("ADMOB_INTERSTITIAL_ID", "")   // 아직 없음: 비어 있으면 출시 빌드에선 전면 광고를 안 띄워요
 // 버전 번호: Codemagic 출시 빌드는 VERSION_CODE를 넘겨줘요 (플레이 스토어에 올라간 것보다 1 크게)
 val vcode = env("VERSION_CODE", env("BUILD_NUMBER", env("GITHUB_RUN_NUMBER", "1"))).toInt()
 
@@ -22,10 +27,6 @@ android {
         targetSdk = 36   // 플레이 스토어: 2026-08-31부터 새 앱은 Android 16(API 36) 이상
         versionCode = vcode
         versionName = "1.0." + vcode
-        manifestPlaceholders["admobAppId"] = admobApp
-        buildConfigField("String", "AD_BANNER", "\"" + admobBanner + "\"")
-        buildConfigField("String", "AD_REWARD", "\"" + admobReward + "\"")
-        buildConfigField("String", "AD_INTER", "\"" + admobInter + "\"")
     }
     buildFeatures { buildConfig = true }
 
@@ -48,9 +49,19 @@ android {
         }
     }
     buildTypes {
-        getByName("debug") { signingConfig = signingConfigs.getByName("debug") }
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("debug")
+            manifestPlaceholders["admobAppId"] = testApp
+            buildConfigField("String", "AD_BANNER", "\"" + testBanner + "\"")
+            buildConfigField("String", "AD_REWARD", "\"" + testReward + "\"")
+            buildConfigField("String", "AD_INTER", "\"" + testInter + "\"")
+        }
         getByName("release") {
             isMinifyEnabled = false
+            manifestPlaceholders["admobAppId"] = realApp
+            buildConfigField("String", "AD_BANNER", "\"" + realBanner + "\"")
+            buildConfigField("String", "AD_REWARD", "\"" + realReward + "\"")
+            buildConfigField("String", "AD_INTER", "\"" + realInter + "\"")
             if (System.getenv("CM_KEYSTORE_PATH") != null) signingConfig = signingConfigs.getByName("release")
         }
     }

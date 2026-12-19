@@ -50,7 +50,7 @@ object Ads {
     const val FIRST_MS = 180_000L   // 앱을 켜고 3분 동안은 안 나와요
     const val GAP_MS = 300_000L     // 한 번 나오면 5분은 쉬어요
     private fun loadInter(a: Activity) {
-        if (interLoading || inter != null) return
+        if (interLoading || inter != null || BuildConfig.AD_INTER.isBlank()) return
         interLoading = true
         try {
             InterstitialAd.load(a, BuildConfig.AD_INTER, AdRequest.Builder().build(), object : InterstitialAdLoadCallback() {
