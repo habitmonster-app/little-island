@@ -1,0 +1,54 @@
+name: 다이스 원정대 출시 AAB (서명)
+
+# 필요한 비밀값 2개 (레포 Settings > Secrets and variables > Actions):
+#   DICE_KEYSTORE_B64      : dice_march_upload.jks 를 base64 글자로 바꾼 것
+#   DICE_KEYSTORE_PASSWORD : 키 비밀번호 (키_비밀번호.txt)
+on:
+  push:
+    branches: [claude/project-thread-x682zd, claude/project-thread-utjmlf]
+    paths: ["dice-march/release.txt"]   # 이 파일을 고치면 새 AAB를 만들어요
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dice-march
+    steps:
+      - uses: actions/checkout@v4
+      - name: 비밀값 확인
+        env:
+          B64: ${{ secrets.DICE_KEYSTORE_B64 }}
+          PW: ${{ secrets.DICE_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$B64" ] || [ -z "$PW" ]; then echo "::error::DICE_KEYSTORE_B64 / DICE_KEYSTORE_PASSWORD 비밀값이 없어요"; exit 1; fi
+          echo "$B64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/upload.jks"
+          echo "CM_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> $GITHUB_ENV
+          echo "CM_KEYSTORE_PASSWORD=$PW" >> $GITHUB_ENV
+          echo "CM_KEY_PASSWORD=$PW" >> $GITHUB_ENV
+          echo "CM_KEY_ALIAS=dicemarch" >> $GITHUB_ENV
+          echo "VERSION_CODE=$((100 + ${{ github.run_number }}))" >> $GITHUB_ENV
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: 서명된 AAB 만들기
+        run: chmod +x gradlew && ./gradlew :app:bundleRelease --no-daemon
+      - name: 서명 확인
+        run: |
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          jarsigner -verify -verbose:summary "$AAB" | tail -3
+          keytool -printcert -jarfile "$AAB" | grep -i "SHA256" | head -1
+          cp "$AAB" "dice-march-v$VERSION_CODE.aab"
+          rm -f "$CM_KEYSTORE_PATH"
+      - name: 받을 수 있게 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "dice-aab-$VERSION_CODE" "dice-march-v$VERSION_CODE.aab" --target "${{ github.sha }}" \
+            --title "다이스 원정대 출시 AAB (버전 $VERSION_CODE)" --notes "플레이 콘솔 비공개 테스트에 올리는 파일" --latest=false
