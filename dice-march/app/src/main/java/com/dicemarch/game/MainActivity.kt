@@ -992,36 +992,61 @@ class MainActivity : Activity() {
     private fun flatIcon(c: String) = Sprites["d/flat_" + c]?.let { BitmapDrawable(resources, it) }
     private fun buildTree() {
         header("패시브 · 파티 전체에 항상 적용 (영웅 기술과는 달라요)", "도움말") { help("tree") }
-        list.addView(tv(12.5f, 0xFFFFE7A8.toInt()).apply { text = "정수 = 패시브를 올리는 재료예요. 주사위에서 나온 색대로 모여요\n아래는 색깔마다 가진 개수 (눌러서 고르기)"; maxLines = 3; maxLines = 2; ellipsize = null; setPadding(dpi(2f), 0, 0, dpi(3f)) })
-        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        for ((i, b) in Tree.BR.withIndex()) {
-            val on = i == treeBr
-            val c = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(0, dpi(4f), 0, dpi(3f)); background = if (on) pill(0xFFE9B04A.toInt()) else slotBg(0) }
-            c.addView(ImageView(this).apply { setImageDrawable(dieIcon(b.c, 1)) }, LinearLayout.LayoutParams(dpi(30f), dpi(30f)))
-            val t = tv(11f, if (on) 0xFF5A3A00.toInt() else b.col); t.gravity = Gravity.CENTER; t.text = b.nm
-            c.addView(t, LinearLayout.LayoutParams(-1, -2))
-            c.addView(tv(15f, if (on) 0xFF2A1800.toInt() else Color.WHITE).apply { gravity = Gravity.CENTER; text = Game.fmt(Tree.has(b.c)) + "개"; if (!on) setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) }, LinearLayout.LayoutParams(-1, -2))
-            c.setOnClickListener { treeBr = i; buildList() }
-            bar.addView(c, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i < 5) rightMargin = dpi(3f) })
-        }
-        list.addView(bar, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(2f); bottomMargin = dpi(4f) })
-        val br = Tree.BR[treeBr]
-        val sub = tv(12f, 0xFFD6BE98.toInt()); sub.maxLines = 3; sub.ellipsize = null
-        sub.text = br.nm + " 갈래 (" + br.sub + ") · " + br.nm + " 정수 " + Game.fmt(Tree.has(br.c)) + "개 있어요\n앞 칸이 Lv3이 되면 다음 칸이 열려요"
-        list.addView(sub)
-        for (n in Tree.NODES.filter { it.c == br.c }) {
-            if (n.tier > 0) list.addView(View(this).apply { background = round(if (Tree.open(n)) br.col else 0xFF3A3856.toInt(), 2f) }, LinearLayout.LayoutParams(dpi(4f), dpi(10f)).apply { leftMargin = dpi(28f); topMargin = dpi(0f); bottomMargin = dpi(-5f) })
-            row(iconView(dieIcon(br.c, n.tier + 1), if (Tree.L(n.k) > 0) br.col else 0), false, null, null, { if (Tree.buy(n)) World.banner(n.nm + " Lv " + Tree.L(n.k) + "!", br.col) }) { t1, t2, _, b ->
-                val l = Tree.L(n.k); val open = Tree.open(n)
-                t1.text = (n.tier + 1).toString() + "단계 · " + n.nm + "  Lv " + l + "/" + n.max
-                t1.setTextColor(if (!open) 0xFF77748A.toInt() else if (l > 0) br.col else 0xFFF4EFE2.toInt())
-                t2.text = if (!open) "잠김 · 앞 칸 Lv3 필요" else if (l == 0) Tree.desc(n, 1) else if (l >= n.max) Tree.desc(n) else Tree.desc(n) + " → " + Tree.desc(n, l + 1).replace(Regex("^.*?([+-]?[0-9.]+%).*$"), "$1")
-                when {
-                    !open -> setBtn(b, "잠김", false)
-                    l >= n.max -> setBtn(b, "최고", false, true)
-                    else -> { val c = Tree.cost(n); setBtn(b, br.nm + " 정수 " + Game.fmt(c) + "개\n" + (if (Tree.has(n.c) < c) "모자라요" else if (l == 0) "배우기" else "+1 올리기"), Tree.has(n.c) >= c, col = Color.rgb(Color.red(br.col) * 5 / 10, Color.green(br.col) * 5 / 10, Color.blue(br.col) * 5 / 10)) }
-                }
+        list.addView(tv(12.5f, 0xFFFFE7A8.toInt()).apply { text = "정수 = 패시브를 올리는 재료예요. 주사위에서 나온 색대로 모여요\n위 숫자는 색깔마다 가진 개수예요. 칸을 눌러 보세요"; maxLines = 3; maxLines = 2; ellipsize = null; setPadding(dpi(2f), 0, 0, dpi(3f)) })
+        list.addView(TreeBoard(this), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(2f) })
+        // 고른 칸의 설명과 배우기 단추
+        val ic = iconView(null); var shown = ""
+        row(ic, false, null, null, { val n = Tree.byKey[treeSel] ?: return@row; val br = Tree.BR.first { it.c == n.c }
+            if (Tree.buy(n)) World.banner(n.nm + " Lv " + Tree.L(n.k) + "!", br.col)
+            else if (!Tree.open(n)) toast("잠긴 칸이에요. 바로 위 칸을 Lv3까지 올리면 열려요")
+            else if (Tree.L(n.k) < n.max) toast(br.nm + " 정수가 모자라요. 주사위에서 " + br.nm + " 색이 나오면 모여요") }) { t1, t2, _, b ->
+            val n = Tree.byKey[treeSel] ?: return@row; val br = Tree.BR.first { it.c == n.c }; val l = Tree.L(n.k); val open = Tree.open(n)
+            if (shown != n.k) { shown = n.k; ic.setImageDrawable(dieIcon(br.c, n.tier + 1)) }
+            t1.text = br.nm + " " + (n.tier + 1) + "단계 · " + n.nm + "  Lv " + l + "/" + n.max; t1.setTextColor(br.col)
+            t2.text = if (!open) "잠김 · 바로 위 칸을 Lv3까지 올리면 열려요\n" + Tree.desc(n, 1) else if (l == 0) Tree.desc(n, 1) else if (l >= n.max) Tree.desc(n) else Tree.desc(n) + " → " + Tree.desc(n, l + 1).replace(Regex("^.*?([+-]?[0-9.]+%).*$"), "$1")
+            when {
+                l >= n.max -> setBtn(b, "최고", false, true)
+                else -> { val c = Tree.cost(n); val ok = open && Tree.has(n.c) >= c
+                    setBtn(b, (if (!open) "잠김" else if (!ok) "모자라요" else if (l == 0) "배우기" else "+1 올리기") + "\n정수 " + Game.fmt(c) + "개", true, col = if (ok) Color.rgb(Color.red(br.col) * 5 / 10, Color.green(br.col) * 5 / 10, Color.blue(br.col) * 5 / 10) else 0xFF5A4A3C.toInt()) }
             }
+        }
+    }
+    private var treeSel = "r1"
+    /** 패시브 판: 색 갈래 6줄 x 4단계가 선으로 이어져 있어요. 칸을 누르면 아래에 설명과 배우기 단추 */
+    inner class TreeBoard(c: Context) : View(c) {
+        private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG); private val bp = android.graphics.Paint().apply { isFilterBitmap = true }
+        private val tp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textAlign = android.graphics.Paint.Align.CENTER; typeface = Sprites.font }
+        private val r = android.graphics.RectF()
+        private val headH get() = dp(40f); private val cellH get() = dp(70f)
+        override fun onMeasure(w: Int, h: Int) { setMeasuredDimension(MeasureSpec.getSize(w), (headH + cellH * 4 + dp(6f)).toInt()) }
+        private fun cx(i: Int) = width / 6f * (i + .5f)
+        private fun cy(t: Int) = headH + cellH * t + dp(28f)
+        override fun onTouchEvent(e: MotionEvent): Boolean {
+            if (e.actionMasked == MotionEvent.ACTION_UP) { val i = (e.x / (width / 6f)).toInt().coerceIn(0, 5); val t = ((e.y - headH) / cellH).toInt()
+                if (t in 0..3) { treeSel = Tree.NODES.first { it.c == Tree.BR[i].c && it.tier == t }.k; invalidate(); refresh() } }
+            return true
+        }
+        override fun onDraw(c: Canvas) {
+            val s = dp(23f); val tt = SystemClock.uptimeMillis()
+            for ((i, b) in Tree.BR.withIndex()) {
+                // 맨 위: 그 색 정수를 몇 개 가졌는지
+                tp.textSize = dp(11f); tp.color = b.col; tp.setShadowLayer(1f, 2f, 2f, 0xFF140B05.toInt()); c.drawText(b.nm, cx(i), dp(13f), tp)
+                tp.textSize = dp(14f); tp.color = Color.WHITE; c.drawText(Game.fmt(Tree.has(b.c)) + "개", cx(i), dp(31f), tp)
+                val ns = Tree.NODES.filter { it.c == b.c }.sortedBy { it.tier }
+                for (n in ns) if (n.tier > 0) {   // 이어진 선: 열렸으면 색, 잠겼으면 어둡게
+                    p.style = android.graphics.Paint.Style.FILL; p.color = 0xFF140B05.toInt(); c.drawRect(cx(i) - dp(4f), cy(n.tier - 1) + s, cx(i) + dp(4f), cy(n.tier) - s, p)
+                    p.color = if (Tree.open(n)) b.col else 0xFF4A3A2C.toInt(); c.drawRect(cx(i) - dp(2f), cy(n.tier - 1) + s, cx(i) + dp(2f), cy(n.tier) - s, p) }
+                for (n in ns) { val l = Tree.L(n.k); val open = Tree.open(n); val x = cx(i); val y = cy(n.tier); val can = open && l < n.max && Tree.has(n.c) >= Tree.cost(n)
+                    r.set(x - s, y - s, x + s, y + s)
+                    if (can) { p.style = android.graphics.Paint.Style.FILL; p.color = ((60 + 50 * kotlin.math.abs(kotlin.math.sin(tt / 420.0))).toInt() shl 24) or (b.col and 0xFFFFFF); c.drawRoundRect(x - s - dp(5f), y - s - dp(5f), x + s + dp(5f), y + s + dp(5f), dp(7f), dp(7f), p) }
+                    p.style = android.graphics.Paint.Style.FILL; p.color = 0xFF140B05.toInt(); c.drawRoundRect(x - s - dp(2f), y - s - dp(2f), x + s + dp(2f), y + s + dp(2f), dp(5f), dp(5f), p)
+                    p.color = if (l > 0) Color.rgb(Color.red(b.col) / 4 + 20, Color.green(b.col) / 4 + 16, Color.blue(b.col) / 4 + 14) else 0xFF2A1E14.toInt(); c.drawRoundRect(r, dp(4f), dp(4f), p)
+                    p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = dp(if (n.k == treeSel) 3f else 2f); p.color = if (n.k == treeSel) Color.WHITE else if (l > 0) b.col else if (open) 0xFF8A6B4A.toInt() else 0xFF4A3A2C.toInt(); c.drawRoundRect(r, dp(4f), dp(4f), p)
+                    Sprites[if (b.c == "gold") "d/gold" else "d/" + b.c + "_" + (n.tier + 1)]?.let { bm -> bp.alpha = if (!open) 70 else if (l > 0) 255 else 170; r.inset(dp(5f), dp(5f)); c.drawBitmap(bm, null, r, bp) }
+                    tp.textSize = dp(10.5f); tp.color = if (!open) 0xFF77748A.toInt() else if (l >= n.max) 0xFFFFD76A.toInt() else if (l > 0) Color.WHITE else 0xFFD6BE98.toInt()
+                    c.drawText(if (!open) "잠김" else if (l >= n.max) "최고" else "Lv " + l + "/" + n.max, x, y + s + dp(13f), tp) }
+            }
+            postInvalidateDelayed(120)
         }
     }
 
