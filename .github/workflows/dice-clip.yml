@@ -37,12 +37,7 @@ jobs:
             mkdir -p st
             adb install -r dm.apk
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 0; sleep 6; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 1 --es party m_goblin_shaman,bolt,m_slime; sleep 12; adb exec-out screencap -p > st/mt_0.png; adb shell input swipe 540 1900 540 1300 400; sleep 2; adb exec-out screencap -p > st/mt_1.png; adb shell input tap 890 1840; adb shell input tap 890 1840; adb shell input tap 890 1840; adb shell input swipe 540 1900 540 1200 400; sleep 2; adb exec-out screencap -p > st/mt_2.png; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 2 --es dlg stat; sleep 9; adb exec-out screencap -p > st/stat_0.png; adb shell input swipe 540 1300 540 700 400; sleep 2; adb exec-out screencap -p > st/stat_1.png; adb shell am force-stop com.dicemarch.game
-            adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es tab 0; sleep 14; adb exec-out screencap -p > st/eco_0.png; adb shell input swipe 540 1900 540 1300 400; sleep 2; adb exec-out screencap -p > st/eco_1.png; adb shell input swipe 540 1900 540 1300 400; sleep 2; adb exec-out screencap -p > st/eco_2.png; sleep 20; adb exec-out screencap -p > st/eco_3.png; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es tab 1; sleep 10; adb shell input swipe 540 1900 540 900 300; adb shell input swipe 540 1900 540 900 300; adb shell input swipe 540 1900 540 900 300; sleep 2; adb exec-out screencap -p > st/eco_4.png; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es wp 1; sleep 25; adb exec-out screencap -p > st/eco_5.png
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es tab 0; sleep 14; adb exec-out screencap -p > st/sz_0.png; sleep 1; adb exec-out screencap -p > st/sz_1.png; sleep 1; adb exec-out screencap -p > st/sz_2.png; sleep 2; adb exec-out screencap -p > st/sz_3.png; sleep 3; adb exec-out screencap -p > st/sz_4.png; sleep 5; adb exec-out screencap -p > st/sz_5.png
       - name: 올리기
         if: always()
         env:
