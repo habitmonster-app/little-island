@@ -38,7 +38,7 @@ jobs:
             adb install -r dm.apk
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 0; sleep 6; adb shell am force-stop com.dicemarch.game
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 1; sleep 12; adb exec-out screencap -p > st/fm_0.png; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 1 --es dlg party; sleep 9; adb exec-out screencap -p > st/fm_1.png; adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 1 --es dlg party; sleep 9; adb exec-out screencap -p > st/fm_1.png; adb shell input tap 1906 696; sleep 2; adb exec-out screencap -p > st/fm_3.png; adb shell input tap 1964 1230; sleep 2; adb exec-out screencap -p > st/fm_4.png; adb shell input tap 2006 1008; sleep 2; adb exec-out screencap -p > st/fm_5.png; adb shell am force-stop com.dicemarch.game
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 1 --es dlg newhero; sleep 9; adb exec-out screencap -p > st/fm_2.png
       - name: 올리기
         if: always()
