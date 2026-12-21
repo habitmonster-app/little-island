@@ -1021,11 +1021,11 @@ class MainActivity : Activity() {
         override fun onMeasure(w: Int, h: Int) { setMeasuredDimension(MeasureSpec.getSize(w), (headH + cellH * 4 + dp(6f)).toInt()) }
         private fun cx(i: Int) = width / 6f * (i + .5f)
         private fun cy(t: Int) = headH + cellH * t + dp(28f)
-        override fun onTouchEvent(e: MotionEvent): Boolean {
-            if (e.actionMasked == MotionEvent.ACTION_UP) { val i = (e.x / (width / 6f)).toInt().coerceIn(0, 5); val t = ((e.y - headH) / cellH).toInt()
-                if (t in 0..3) { treeSel = Tree.NODES.first { it.c == Tree.BR[i].c && it.tier == t }.k; invalidate(); refresh() } }
-            return true
-        }
+        private var tx = 0f; private var ty = 0f
+        init { setOnClickListener { val i = (tx / (width / 6f)).toInt().coerceIn(0, 5); val t = ((ty - headH) / cellH).toInt()
+            if (ty >= headH && t in 0..3) { treeSel = Tree.NODES.first { it.c == Tree.BR[i].c && it.tier == t }.k; invalidate(); refresh() } } }
+        // 누른 자리만 기억하고 나머지는 기본 처리에 맡겨요: 판 위에서 밀어도 목록이 잘 내려가게
+        override fun onTouchEvent(e: MotionEvent): Boolean { tx = e.x; ty = e.y; return super.onTouchEvent(e) }
         override fun onDraw(c: Canvas) {
             val s = dp(23f); val tt = SystemClock.uptimeMillis()
             for ((i, b) in Tree.BR.withIndex()) {

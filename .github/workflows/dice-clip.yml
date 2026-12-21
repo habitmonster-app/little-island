@@ -37,7 +37,7 @@ jobs:
             mkdir -p st
             adb install -r dm.apk
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 0; sleep 6; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 5; sleep 7; adb exec-out screencap -p > st/tree_0.png; adb shell input swipe 540 2150 540 1750 600; sleep 2; adb exec-out screencap -p > st/tree_1.png; adb shell input swipe 540 2150 540 1500 600; sleep 2; adb exec-out screencap -p > st/tree_2.png; adb shell input tap 630 1700; sleep 1; adb exec-out screencap -p > st/tree_3.png
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 5; sleep 12; adb exec-out screencap -p > st/tree_0.png; adb shell input tap 630 1700; sleep 1; adb exec-out screencap -p > st/tree_1.png; adb shell input swipe 540 1950 540 1500 700; sleep 2; adb exec-out screencap -p > st/tree_2.png; adb shell input swipe 540 1950 540 1500 700; sleep 2; adb exec-out screencap -p > st/tree_3.png
       - name: 올리기
         if: always()
         env:
