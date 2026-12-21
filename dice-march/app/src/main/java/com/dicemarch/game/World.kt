@@ -225,7 +225,7 @@ object World {
         if (m.kind != 'n' && has("gob")) g *= 1.3
         addFx("coin_burst", 192, 12, 11f, 0, sx, y - 20, .6f, false)
         if (m.kind != 'n') boom(zone().c, sx, y - 40, 1.3f)
-        val n = when (m.kind) { 'b' -> 14; 'e' -> 9; else -> 4 }
+        val n = when (m.kind) { 'b' -> 8; 'e' -> 4; else -> 1 }
         for (i in 0 until n) coins.add(Coin(sx * Z, (y - 30) * Z, (Random.nextFloat() - .5f) * 260, -180 - Random.nextFloat() * 200, -i * .03f, g / n, 0))
         val gn = if (m.kind == 'n') 1 else 4
         for (i in 0 until gn) coins.add(Coin(sx * Z, (y - 20) * Z, (Random.nextFloat() - .5f) * 160, -150 - Random.nextFloat() * 120, 0f, m.xp * Game.xpMul() / gn, 1))
@@ -520,6 +520,7 @@ object World {
     }
     private var hitFlash = 0f
 
+    private var goldPop = 0.0; private var goldPopT = 0f   // 주운 골드를 모아서 머리 위에 작게 "+N"
     fun gainGold(v: Double) { Game.gold += v; earn.addLast(Pair(tod, v)) }
     private fun gainXp(v: Double) {
         Game.xp += v; gemCount++; bump("gems", 1.0)
@@ -578,6 +579,7 @@ object World {
         val maxHp = Game.maxHp()
         var walking = false
         if (dead) deadT += dt
+        goldPopT += dt; if (goldPopT > .7f && goldPop >= 1) { num(hx() + 6, lane() - 58, "+" + Game.fmt(goldPop), 0xFFFFCF4A.toInt(), false); goldPop -= kotlin.math.floor(goldPop); goldPopT = 0f }
         else {
             // 회복: 장비 회복, 붕대, 텃밭
             var reg = maxHp * (if (tg != null) .004 else .03) + maxHp * Game.gear("regen") / 100
@@ -724,7 +726,7 @@ object World {
             if (c.t < .45f) { c.vy += 620 * dt; c.x += c.vx * dt; c.y += c.vy * dt; continue }
             val tx = if (c.kind == 1) hx * Z else goldX; val ty = if (c.kind == 1) (ln - 30) * Z else goldY + (if (c.kind == 2) 34 else 0)
             val dx = tx - c.x; val dy = ty - c.y; val d = hypot(dx, dy); val sp = (300 + (c.t - .45f) * 1800) * dt
-            if (d < sp + 6) { when (c.kind) { 0 -> gainGold(c.v); 1 -> gainXp(c.v); else -> Game.crystals += c.v * Game.relicMul(4) }; ci2.remove(); continue }
+            if (d < sp + 6) { when (c.kind) { 0 -> { gainGold(c.v); goldPop += c.v }; 1 -> gainXp(c.v); else -> Game.crystals += c.v * Game.relicMul(4) }; ci2.remove(); continue }
             c.x += dx / d * sp; c.y += dy / d * sp
         }
         for (m in motes) { m[0] -= (if (walking) .06f else .01f) * dt * m[2]; m[1] -= .015f * dt * m[2]; if (m[0] < 0) m[0] += 1f; if (m[1] < 0) m[1] += 1f }
@@ -913,7 +915,7 @@ object World {
             }
         }
         for (n in nums) {
-            val p = n.t / .9f; val sz = (if (n.big) 26f else 19f) * (if (n.t < .08f) 1.3f else 1f) * (if (wallpaper) .6f else 1f)
+            val p = n.t / .9f; val sz = (if (n.big) 18f else 13f) * (if (n.t < .08f) 1.3f else 1f) * (if (wallpaper) .6f else 1f)
             val a = if (p > .7f) (1 - p) / .3f else 1f
             outlined(c, n.txt, n.x, n.y - p * 34, sz, (n.col and 0x00FFFFFF) or ((a * 255).toInt() shl 24))
         }
@@ -1250,13 +1252,13 @@ object World {
         }
         if (bf.isNotEmpty()) outlined(c, bf.joinToString("  "), vw - 14, t0 + 52, 12f, 0xFFFFB36B.toInt(), Paint.Align.RIGHT, 3f)
         val g = Game.fmt(goldShown)
-        txt.typeface = Sprites.font; txt.textSize = 40f
-        val tw = txt.measureText(g); val cx = vw / 2 + 19
-        outlined(c, g, cx, t0 + 82, 40f, 0xFFFFCF4A.toInt(), Paint.Align.CENTER, 5f)
-        goldX = cx - tw / 2 - 24; goldY = t0 + 67
+        txt.typeface = Sprites.font; txt.textSize = 24f
+        val tw = txt.measureText(g); val cx = vw / 2 + 12
+        outlined(c, g, cx, t0 + 78, 24f, 0xFFFFCF4A.toInt(), Paint.Align.CENTER, 4f)
+        goldX = cx - tw / 2 - 15; goldY = t0 + 69
         // 동전: 3초에 한 번 빙글 돌아요
         val ct = tod % 3f
-        cellAt(c, Sprites["u/coin"], 40, if (ct < .5f) (ct * 16).toInt() % 8 else 0, 0, goldX, goldY, 36f, pix)
+        cellAt(c, Sprites["u/coin"], 40, if (ct < .5f) (ct * 16).toInt() % 8 else 0, 0, goldX, goldY, 22f, pix)
         // 초당 골드 | 결정 (그림이 글씨를 가리지 않게 따로 놓아요)
         val s1 = "초당 " + Game.fmt(gpsNow) + " 골드"; val s2 = Game.fmt(Game.crystals)
         txt.typeface = Sprites.font; txt.textSize = 13f
