@@ -145,7 +145,7 @@ class MainActivity : Activity() {
         intent?.getStringExtra("attend")?.let { ui.postDelayed({ Attend.show(this) }, 1500) }
         intent?.getStringExtra("profile")?.let { ui.postDelayed({ profile() }, 1500) }
         intent?.getStringExtra("settings")?.let { ui.postDelayed({ settings() }, 1500) }
-        intent?.getStringExtra("dlg")?.let { k -> ui.postDelayed({ when (k) { "stat" -> statDetail(); "box" -> openBox(10, false); "face" -> faceMenu(Game.party[0], 0); "skin" -> skins(); "help" -> help("dice"); "party" -> pickParty(1); "hud" -> help("hud"); "daily" -> daily(); "item" -> Game.equip.indexOfFirst { it != null }.let { i -> if (i >= 0) itemInfo(Game.equip[i]!!, i) }; "bagitem" -> Game.bag.maxByOrNull { it.score() }?.let { itemInfo(it, -1) }; "bounty" -> World.startBounty(); else -> Data.heroById[Game.party[0]]?.let { detail(it) } } }, 1500) }
+        intent?.getStringExtra("dlg")?.let { k -> ui.postDelayed({ when (k) { "stat" -> statDetail(); "box" -> openBox(10, false); "face" -> faceMenu(Game.party[0], 0); "skin" -> skins(); "help" -> help("dice"); "party" -> pickParty(1); "hud" -> help("hud"); "daily" -> daily(); "node" -> nodeInfo("r2"); "item" -> Game.equip.indexOfFirst { it != null }.let { i -> if (i >= 0) itemInfo(Game.equip[i]!!, i) }; "bagitem" -> Game.bag.maxByOrNull { it.score() }?.let { itemInfo(it, -1) }; "bounty" -> World.startBounty(); else -> Data.heroById[Game.party[0]]?.let { detail(it) } } }, 1500) }
         intent?.getStringExtra("pick")?.let { pv -> ui.postDelayed({ World.debugPick(pv == "2") }, 1500) }
         intent?.getStringExtra("offmul")?.toDoubleOrNull()?.let { OfflineDice.force = it }
         if (intent?.getStringExtra("adbuff") == "1") ui.postDelayed({ OfflineDice.buff(this) }, 1500)
@@ -1012,6 +1012,29 @@ class MainActivity : Activity() {
         }
     }
     private var treeSel = "r1"
+    /** 패시브 칸 정보 창: 설명, 지금 → 다음 값, 배우기 */
+    private fun nodeInfo(k: String) {
+        val n = Tree.byKey[k] ?: return; val br = Tree.BR.first { it.c == n.c }
+        var re: (() -> Unit)? = null
+        pixDialog(br.nm + " " + (n.tier + 1) + "단계") { b, d ->
+            val l = Tree.L(n.k); val open = Tree.open(n); val c = Tree.cost(n)
+            val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            head.addView(iconView(dieIcon(br.c, n.tier + 1), if (l > 0) br.col else 0), LinearLayout.LayoutParams(dpi(56f), dpi(56f)))
+            val tx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(10f), 0, 0, 0) }
+            tx.addView(dText(n.nm + "  Lv " + l + "/" + n.max, 17f, br.col))
+            tx.addView(dText("파티 전체에 항상 적용돼요", 12.5f, 0xFFD6BE98.toInt()))
+            head.addView(tx, LinearLayout.LayoutParams(0, -2, 1f)); b.addView(head)
+            b.gap(dCard(dText(if (l == 0) "배우면: " + Tree.desc(n, 1) else if (l >= n.max) "지금: " + Tree.desc(n) + "\n끝까지 올렸어요!" else "지금: " + Tree.desc(n) + "\n다음: " + Tree.desc(n, l + 1), 14.5f)), 8f)
+            if (!open) b.gap(dCard(dText("잠긴 칸이에요. 바로 위 칸을 Lv3까지 올리면 열려요", 13.5f, 0xFFFF9A8A.toInt())), 6f)
+            else if (l < n.max) {
+                val ok = Tree.has(n.c) >= c
+                b.gap(dCard(dText("필요: " + br.nm + " 정수 " + Game.fmt(c) + "개 · 가진 것 " + Game.fmt(Tree.has(n.c)) + "개" + (if (ok) "" else "\n모자라요. 주사위에서 " + br.nm + " 색이 나오면 모여요"), 13.5f, if (ok) 0xFFD6BE98.toInt() else 0xFFFF9A8A.toInt())), 6f)
+                b.gap(dOpt(if (l == 0) "배우기" else "+1 올리기", if (ok) Color.rgb(Color.red(br.col) * 5 / 10, Color.green(br.col) * 5 / 10, Color.blue(br.col) * 5 / 10) else 0xFF5A4A3C.toInt()) {
+                    if (Tree.buy(n)) { World.banner(n.nm + " Lv " + Tree.L(n.k) + "!", br.col); re?.invoke() } else toast(br.nm + " 정수가 모자라요") }, 6f)
+            }
+        }
+        re = lastRefill
+    }
     /** 패시브 판: 색 갈래 6줄 x 4단계가 선으로 이어져 있어요. 칸을 누르면 아래에 설명과 배우기 단추 */
     inner class TreeBoard(c: Context) : View(c) {
         private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG); private val bp = android.graphics.Paint().apply { isFilterBitmap = true }
@@ -1023,7 +1046,7 @@ class MainActivity : Activity() {
         private fun cy(t: Int) = headH + cellH * t + dp(28f)
         private var tx = 0f; private var ty = 0f
         init { setOnClickListener { val i = (tx / (width / 6f)).toInt().coerceIn(0, 5); val t = ((ty - headH) / cellH).toInt()
-            if (ty >= headH && t in 0..3) { treeSel = Tree.NODES.first { it.c == Tree.BR[i].c && it.tier == t }.k; invalidate(); refresh() } } }
+            if (ty >= headH && t in 0..3) { treeSel = Tree.NODES.first { it.c == Tree.BR[i].c && it.tier == t }.k; invalidate(); refresh(); nodeInfo(treeSel) } } }
         // 누른 자리만 기억하고 나머지는 기본 처리에 맡겨요: 판 위에서 밀어도 목록이 잘 내려가게
         override fun onTouchEvent(e: MotionEvent): Boolean { tx = e.x; ty = e.y; return super.onTouchEvent(e) }
         override fun onDraw(c: Canvas) {
