@@ -131,7 +131,7 @@ object World {
 
     fun zone() = ZONES[Game.zone % ZONES.size]
     private fun hx() = ww * .3f
-    private fun lane() = wh * (if (wallpaper) .52f else .7f)
+    private fun lane() = wh * (if (wallpaper) .56f else .7f)   // 2026-12-22 사용자: 홈 화면에서 땅이 세로로 너무 길다 → 전투 줄을 조금 내리고 아래는 일찍 어둡게
     private fun has(id: String) = Game.party.contains(id)
     private fun H(id: String) = Data.heroById[id]!!
     private fun slotX(i: Int) = hx() - i * 54f
@@ -1006,7 +1006,8 @@ object World {
             }
             tileX(c, gr, 1f, gTop)
         }
-        fill.shader = LinearGradient(0f, gTop + 140, 0f, gTop + 140 + (wh - gTop) * .8f, 0x00000000, 0xF0000000.toInt(), Shader.TileMode.CLAMP); c.drawRect(0f, gTop + 40, ww, wh + 10, fill); fill.shader = null
+        val fd0 = if (wallpaper) gTop + 70 else gTop + 140; val fd1 = fd0 + (wh - gTop) * (if (wallpaper) .42f else .8f)
+        fill.shader = LinearGradient(0f, fd0, 0f, fd1, 0x00000000, (if (wallpaper) 0xFF000000 else 0xF0000000).toInt(), Shader.TileMode.CLAMP); c.drawRect(0f, gTop + 40, ww, wh + 10, fill); fill.shader = null
     }
 
     // ---------- 날씨: 지역마다 3분씩 바뀌어요 (도트 입자, 상태 없이 시간으로 계산) ----------
