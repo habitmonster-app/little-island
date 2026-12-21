@@ -139,7 +139,7 @@ object Game {
             o.optJSONArray("lv")?.let { l -> for (i in 0 until min(4, l.length())) lv[i] = l.optInt(i) }
             optShake = o.optBoolean("os", true); optVib = o.optBoolean("ov", true); optWx = o.optBoolean("ow", true); optNum = o.optBoolean("on", true); skinOwned.clear(); skinOn.clear(); frameOwned.clear(); o.optJSONArray("pfw")?.let { for (i in 0 until it.length()) frameOwned.add(it.getInt(i)) }; skinRw = o.optInt("skr"); o.optJSONArray("sko")?.let { for (i in 0 until it.length()) { val k = it.getString(i); skinOwned.add(if (k.contains(':')) k else k + ":" + ((OLD_TIER[k] ?: 0) + 1)) } }   // 예전(영웅마다 1벌) 저장은 같은 옷의 새 번호로
             o.optJSONArray("skn")?.let { for (i in 0 until it.length()) { val k = it.getString(i); skinOn[k] = (OLD_TIER[k] ?: 0) + 1 } }
-            o.optJSONObject("skn2")?.let { m -> for (k in m.keys()) skinOn[k] = m.optInt(k, 1) }; optFlash = o.optBoolean("ofl", true); optRed = o.optBoolean("ord", true); optSkill = o.optBoolean("osk", true); optBgm = o.optBoolean("obg", true); heroPts.clear(); o.optJSONObject("hpt")?.let { m -> for (k in m.keys()) { val a = m.optJSONArray(k) ?: continue; heroPts[k] = IntArray(4) { i -> a.optInt(i) } } }; introSeen = o.optBoolean("ist", true)
+            o.optJSONObject("skn2")?.let { m -> for (k in m.keys()) skinOn[k] = m.optInt(k, 1) }; optFlash = o.optBoolean("ofl", true); optRed = o.optBoolean("ord", true); optSkill = o.optBoolean("osk", true); optBgm = o.optBoolean("obg", true); awayK = o.optInt("awk"); awayStone = o.optDouble("aws", 0.0); awayGear.clear(); o.optJSONArray("awg")?.let { x -> for (i in 0 until x.length()) awayGear.add(x.getString(i)) }; book.clear(); o.optJSONObject("bk")?.let { m -> for (k in m.keys()) book[k] = m.optInt(k) }; bookGot.clear(); o.optJSONObject("bkg")?.let { m -> for (k in m.keys()) bookGot[k] = m.optInt(k) }; heroPts.clear(); o.optJSONObject("hpt")?.let { m -> for (k in m.keys()) { val a = m.optJSONArray(k) ?: continue; heroPts[k] = IntArray(4) { i -> a.optInt(i) } } }; introSeen = o.optBoolean("ist", true)
             attDay = o.optInt("atd"); attLast = o.optLong("atl")
             pfHero = o.optString("pfh", ""); pfFrame = o.optInt("pff"); maxG = o.optInt("mxg", -1); att7 = o.optBoolean("at7")
             o.optJSONArray("pfo")?.let { a -> for (i in 0 until a.length()) pfOwned.add(a.getString(i)) }
@@ -171,7 +171,7 @@ object Game {
     fun save() {
         last = System.currentTimeMillis()
         val o = JSONObject()
-        o.put("gold", gold); o.put("eco", 3); o.put("gold0", goldOld); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("os", optShake); o.put("ov", optVib); o.put("ow", optWx); o.put("on", optNum); o.put("skr", skinRw); o.put("pfw", JSONArray(frameOwned.toList())); o.put("sko", JSONArray(skinOwned.toList())); o.put("skn2", JSONObject(skinOn as Map<*, *>)); o.put("ofl", optFlash); o.put("ord", optRed); o.put("osk", optSkill); o.put("obg", optBgm); o.put("hpt", JSONObject().apply { for ((k, v) in heroPts) put(k, JSONArray(v.toList())) }); o.put("ist", introSeen); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
+        o.put("gold", gold); o.put("awk", awayK); o.put("aws", awayStone); o.put("awg", JSONArray(awayGear)); o.put("bk", JSONObject(book as Map<*, *>)); o.put("bkg", JSONObject(bookGot as Map<*, *>)); o.put("eco", 3); o.put("gold0", goldOld); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("os", optShake); o.put("ov", optVib); o.put("ow", optWx); o.put("on", optNum); o.put("skr", skinRw); o.put("pfw", JSONArray(frameOwned.toList())); o.put("sko", JSONArray(skinOwned.toList())); o.put("skn2", JSONObject(skinOn as Map<*, *>)); o.put("ofl", optFlash); o.put("ord", optRed); o.put("osk", optSkill); o.put("obg", optBgm); o.put("hpt", JSONObject().apply { for ((k, v) in heroPts) put(k, JSONArray(v.toList())) }); o.put("ist", introSeen); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
         o.put("own", JSONArray(owned.toList())); o.put("party", JSONArray(party))
         o.put("promo", JSONObject(promo as Map<*, *>)); o.put("stars", JSONObject(stars as Map<*, *>)); o.put("cnt", JSONObject(cnt as Map<*, *>))
         o.put("tf", JSONArray(tf.toList())); o.put("tails", tails); o.put("hk", hoyaKills)
@@ -192,6 +192,22 @@ object Game {
     /** 파티 전체에 걸리는 능력(체력·골드·경험치·이동·회복): 출전 3명 장비의 평균 */
     fun gear(stat: String): Double = party.sumOf { gearH(it, stat) } / 3.0
     fun inParty(id: String) = party.contains(id)
+
+    // 앱을 꺼 둔 동안(배경화면이 대신 싸우는 동안) 얻은 것: 돌아오면 한 번에 보여 줘요
+    var awayK = 0; var awayStone = 0.0; val awayGear = ArrayList<String>()
+    fun awayReset() { awayK = 0; awayStone = 0.0; awayGear.clear() }
+    fun awayAdd(key: String) { if (awayGear.size < 40) awayGear.add(key) }
+    // 몬스터 도감: 잡은 수를 적고, 세 번(일반 30·200·1000 / 정예 3·15·60 / 보스 1·5·20) 결정을 줘요
+    val book = HashMap<String, Int>(); val bookGot = HashMap<String, Int>()
+    val BOOK_NEED = mapOf('n' to intArrayOf(30, 200, 1000), 'e' to intArrayOf(3, 15, 60), 'b' to intArrayOf(1, 5, 20))
+    val BOOK_CRY = mapOf('n' to intArrayOf(10, 30, 80), 'e' to intArrayOf(15, 40, 100), 'b' to intArrayOf(20, 50, 150))
+    fun bookN(k: String) = book[k] ?: 0
+    fun bookKill(k: String) { book[k] = bookN(k) + 1 }
+    fun bookCan(k: String, kind: Char): Boolean { val got = bookGot[k] ?: 0; return got < 3 && bookN(k) >= BOOK_NEED[kind]!![got] }
+    /** 받을 수 있는 단계를 한 번에 다 받고, 받은 결정 수를 돌려줘요 */
+    fun bookClaim(k: String, kind: Char): Int { var n = 0; while (bookCan(k, kind)) { val got = bookGot[k] ?: 0; n += BOOK_CRY[kind]!![got]; bookGot[k] = got + 1 }; crystals += n; return n }
+    fun bookAll(): List<Triple<String, String, Char>> = World.ZONES.flatMap { z -> z.n.map { Triple(it.first, it.second, 'n') } + Triple(z.e.first, z.e.second, 'e') + Triple(z.b.first, z.b.second, 'b') }
+    fun bookWaiting() = bookAll().count { bookCan(it.first, it.third) }
     fun pr(id: String) = promo[id] ?: 0
     fun st(id: String) = stars[id] ?: 0
 

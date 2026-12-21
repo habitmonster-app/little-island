@@ -238,13 +238,13 @@ object World {
         if (Random.nextDouble() < dropP) { dropX = m.wx; later(.4f) { drop() } }
         if (m.kind != 'n') {
             val boss = m.kind == 'b'
-            if (boss || Random.nextFloat() < .6f) { val n = floor((if (boss) 6.0 else 2.0) + Game.zone / (if (boss) 2.0 else 5.0)); Game.stones += n; toast("i/stone", "강화석 +" + n.toInt(), 0xFF8FC4FF.toInt()) }
+            if (boss || Random.nextFloat() < .6f) { val n = floor((if (boss) 6.0 else 2.0) + Game.zone / (if (boss) 2.0 else 5.0)); Game.stones += n; Game.awayStone += n; toast("i/stone", "강화석 +" + n.toInt(), 0xFF8FC4FF.toInt()) }
             if (Random.nextFloat() < (if (boss) .3f else .04f)) { Game.bless++; toast("i/bless", "축복 주문서 +1", 0xFFFFD76A.toInt()) }
             if (Random.nextFloat() < (if (boss) .2f else .025f)) { Game.protect++; toast("i/protect", "보호 주문서 +1", 0xFF8FC4FF.toInt()) }
             Game.invVer++
         }
         // 특성
-        bump("kills", 1.0); Daily.add(2); if (m.kind == 'b' && !m.bounty) Daily.add(0)
+        bump("kills", 1.0); Game.bookKill(m.k); Game.awayK++; Daily.add(2); if (m.kind == 'b' && !m.bounty) Daily.add(0)
         if (m.kind == 'e') bump("elite", 1.0)
         if (m.psnT > 0) {
             bump("psnk", 1.0)
@@ -434,6 +434,7 @@ object World {
         val it = l.item
         val got = Game.pickUp(it)
         bump("gear", 1.0)
+        Game.awayAdd(it.key)
         val g = Data.grades[it.def.g]
         toast("g/" + it.def.ic, "[" + g.g + "] " + it.def.nm + (if (Game.isEquipped(it)) " 장착!" else " 가방에") + (if (got > 0) " · 분해 강화석 +" + got.toInt() else ""), g.color)
         if (it.def.g >= 4) { banner(g.g + " 등급 획득! " + it.def.nm, g.color); shake = .3f; boom(4, hx(), lane() - 40, 1.6f) }

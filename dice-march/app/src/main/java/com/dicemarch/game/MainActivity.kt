@@ -145,7 +145,7 @@ class MainActivity : Activity() {
         intent?.getStringExtra("attend")?.let { ui.postDelayed({ Attend.show(this) }, 1500) }
         intent?.getStringExtra("profile")?.let { ui.postDelayed({ profile() }, 1500) }
         intent?.getStringExtra("settings")?.let { ui.postDelayed({ settings() }, 1500) }
-        intent?.getStringExtra("dlg")?.let { k -> ui.postDelayed({ when (k) { "stat" -> statDetail(); "box" -> openBox(10, false); "face" -> faceMenu(Game.party[0], 0); "skin" -> skins(); "help" -> help("dice"); "party" -> formation(1); "newhero" -> Data.heroById[Game.party[0]]?.let { newHero(it) }; "hud" -> help("hud"); "daily" -> daily(); "node" -> nodeInfo("r2"); "item" -> Game.equip.indexOfFirst { it != null }.let { i -> if (i >= 0) itemInfo(Game.equip[i]!!, i) }; "bagitem" -> Game.bag.maxByOrNull { it.score() }?.let { itemInfo(it, -1) }; "bounty" -> World.startBounty(); else -> Data.heroById[Game.party[0]]?.let { detail(it) } } }, 1500) }
+        intent?.getStringExtra("dlg")?.let { k -> ui.postDelayed({ when (k) { "stat" -> statDetail(); "box" -> openBox(10, false); "face" -> faceMenu(Game.party[0], 0); "skin" -> skins(); "help" -> help("dice"); "party" -> formation(1); "away" -> { Game.awayK = 1382; Game.awayStone = 46.0; Data.items.filter { it.g <= 3 }.shuffled().take(5).forEach { Game.awayAdd(it.key) }; awaySummary(43940.0, 4320) { } }; "book" -> { World.ZONES.forEachIndexed { zi, z -> if (zi <= Game.zone % 6) { z.n.forEachIndexed { i, m -> Game.book[m.first] = if (zi == Game.zone % 6 && i > 3) 0 else 12 + i * 37 * (zi + 1) }; Game.book[z.e.first] = 4 + zi; if (zi < Game.zone % 6) Game.book[z.b.first] = 2 } }; bookDlg() }; "newhero" -> Data.heroById[Game.party[0]]?.let { newHero(it) }; "hud" -> help("hud"); "daily" -> daily(); "node" -> nodeInfo("r2"); "item" -> Game.equip.indexOfFirst { it != null }.let { i -> if (i >= 0) itemInfo(Game.equip[i]!!, i) }; "bagitem" -> Game.bag.maxByOrNull { it.score() }?.let { itemInfo(it, -1) }; "bounty" -> World.startBounty(); else -> Data.heroById[Game.party[0]]?.let { detail(it) } } }, 1500) }
         intent?.getStringExtra("pick")?.let { pv -> ui.postDelayed({ World.debugPick(pv == "2") }, 1500) }
         intent?.getStringExtra("offmul")?.toDoubleOrNull()?.let { OfflineDice.force = it }
         if (intent?.getStringExtra("adbuff") == "1") ui.postDelayed({ OfflineDice.buff(this) }, 1500)
@@ -773,6 +773,14 @@ class MainActivity : Activity() {
             t1.setTextColor(if (n > 0) 0xFFFFD76A.toInt() else 0xFFF4EFE2.toInt())
             setBtn(b, if (n > 0) "열기!" else "보기", true, col = if (n > 0) 0xFFD9962B.toInt() else 0xFF7A4E2B.toInt())
         }
+        // 몬스터 도감
+        if (!Game.newbie()) row(iconView(monIcon(World.ZONES[0].n[0].first, true)), false, null, null, { bookDlg() }) { t1, t2, _, b ->
+            val n = Game.bookWaiting()
+            t1.text = "몬스터 도감" + (if (n > 0) " · 받을 것 " + n + "개" else "")
+            t2.text = "잡은 몬스터 기록 · 많이 잡으면 결정 보상"
+            t1.setTextColor(if (n > 0) 0xFFFFD76A.toInt() else 0xFFF4EFE2.toInt())
+            setBtn(b, if (n > 0) "열기!" else "보기", true, col = if (n > 0) 0xFFD9962B.toInt() else 0xFF7A4E2B.toInt())
+        }
         // 목표 보상
         row(iconView(die("gold", 0)), false, null, null, { if (Tree.claim()) World.banner("목표 달성! 보상 받기", 0xFFFFD76A.toInt()) }) { t1, t2, _, b ->
             val g = Tree.goal(); val done = g.cur >= g.need
@@ -893,6 +901,50 @@ class MainActivity : Activity() {
                 r.addView(chip(if (p.size < 3) "출전" else (fmSel + 1).toString() + "번과 교대", 0xFF3D8C4A.toInt()) { if (p.size < 3) { p.add(h.id); fmSel = p.size - 1 } else p[fmSel] = h.id; done(true) })
                 b.gap(r, 5f)
             }
+        }
+        re = lastRefill
+    }
+
+    /** 몬스터 얼굴 그림: 아직 못 잡은 몬스터는 검은 그림자 */
+    private fun monIcon(k: String, known: Boolean): BitmapDrawable? = heroIconCache.getOrPut("mon_" + k + (if (known) "" else "_x")) {
+        val bm = Sprites["m/" + k + "_walk"] ?: return@getOrPut null
+        val cell = bm.height / 4
+        val px = IntArray(cell * cell); bm.getPixels(px, 0, cell, 0, 0, cell, cell)
+        var x0 = cell; var y0 = cell; var x1 = -1; var y1 = -1
+        for (y in 0 until cell) for (x in 0 until cell) if ((px[y * cell + x] ushr 24) > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
+        if (x1 < 0) return@getOrPut null
+        val w = x1 - x0 + 1; val hh = y1 - y0 + 1; val sz = maxOf(w, hh) + 2
+        val out = Bitmap.createBitmap(sz, sz, Bitmap.Config.ARGB_8888)
+        val p = Paint().apply { isFilterBitmap = false; if (!known) colorFilter = android.graphics.PorterDuffColorFilter(0xFF0B0910.toInt(), android.graphics.PorterDuff.Mode.SRC_IN) }
+        Canvas(out).drawBitmap(bm, android.graphics.Rect(x0, y0, x1 + 1, y1 + 1), android.graphics.Rect((sz - w) / 2, sz - 1 - hh, (sz - w) / 2 + w, sz - 1), p)
+        BitmapDrawable(resources, out).apply { paint.isFilterBitmap = false }
+    }
+
+    /** 몬스터 도감: 가 본 구역의 몬스터와 잡은 수, 보상 받기 (못 잡은 몬스터와 못 가 본 구역은 숨겨요) */
+    private fun bookDlg() {
+        var re: (() -> Unit)? = null
+        fun got(n: Int) { if (n > 0) { toast("결정 +" + n); Game.save(); refresh(); re?.invoke() } }
+        pixDialog("몬스터 도감") { b, _ ->
+            val all = Game.bookAll(); val seen = all.count { Game.bookN(it.first) > 0 }
+            b.addView(dCard(dText("잡은 몬스터가 여기에 적혀요.\n많이 잡을수록 결정을 받아요. (찾은 몬스터 " + seen + " / " + all.size + "종)", 13f, 0xFFFFE7A8.toInt())))
+            if (Game.bookWaiting() > 0) b.gap(dOpt("받을 수 있는 보상 모두 받기", 0xFFD9962B.toInt()) { got(all.sumOf { Game.bookClaim(it.first, it.third) }) }, 6f)
+            var hidden = 0
+            for ((zi, z) in World.ZONES.withIndex()) {
+                val ms = z.n.map { Triple(it.first, it.second, 'n') } + Triple(z.e.first, z.e.second, 'e') + Triple(z.b.first, z.b.second, 'b')
+                if (zi > Game.zone && ms.none { Game.bookN(it.first) > 0 }) { hidden++; continue }
+                b.gap(dText(z.nm, 14f, 0xFFFFD76A.toInt()), 10f)
+                for ((k, nm, kind) in ms) { val n = Game.bookN(k); val g = Game.bookGot[k] ?: 0; val can = Game.bookCan(k, kind)
+                    val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = nine(if (can) R.drawable.pix_card_gold else R.drawable.pix_card); setPadding(dpi(7f), dpi(6f), dpi(7f), dpi(7f)) }
+                    r.addView(iconView(monIcon(k, n > 0), if (kind == 'b') 0xFFFF7A6E.toInt() else if (kind == 'e') 0xFFC9A2FF.toInt() else 0), LinearLayout.LayoutParams(dpi(42f), dpi(42f)))
+                    val tx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(8f), 0, dpi(4f), 0) }
+                    tx.addView(tv(14.5f, if (n > 0) 0xFFFFF3DC.toInt() else 0xFFB9A88C.toInt()).apply { text = (if (n > 0) nm else "???") + (if (kind == 'b') " · 보스" else if (kind == 'e') " · 정예" else "") })
+                    tx.addView(tv(11.5f, 0xFFD9C7A3.toInt()).apply { text = if (g >= 3) "잡은 수 " + n + " · 보상을 모두 받았어요" else "잡은 수 " + n + " / " + Game.BOOK_NEED[kind]!![g] + " · 보상 결정 " + Game.BOOK_CRY[kind]!![g] })
+                    r.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
+                    r.addView(tv(13f, if (can) Color.WHITE else 0xFFB8A890.toInt()).apply { text = if (g >= 3) "완료" else if (can) "받기" else (g + 1).toString() + "단계"; gravity = Gravity.CENTER; background = pill(if (can) 0xFF6B4AA8.toInt() else 0xFF4A3A30.toInt()); setPadding(dpi(11f), dpi(8f), dpi(11f), dpi(9f)); setOnClickListener { if (can) got(Game.bookClaim(k, kind)) } })
+                    b.gap(r, 5f)
+                }
+            }
+            if (hidden > 0) b.gap(dCard(dText("아직 못 가 본 구역이 " + hidden + "곳 더 있어요", 13f, 0xFFB9A88C.toInt())), 10f)
         }
         re = lastRefill
     }
@@ -1742,12 +1794,41 @@ class MainActivity : Activity() {
     }
 
     /** 돌아왔을 때 뜨는 창들 (출석, 쉬는 동안 골드). 시작 화면이 끝난 뒤에 떠요 */
+    /** 자리를 비운 동안: 비운 시간, 잡은 적, 골드, 강화석, 얻은 장비 목록. 닫으면 골드 주사위로 넘어가요 */
+    private fun awaySummary(gold: Double, away: Long, next: () -> Unit) {
+        val k = Game.awayK; val st = Game.awayStone; val gear = Game.awayGear.mapNotNull { Data.itemByKey[it] }
+        Game.awayReset()
+        fun box(big: String, small: String, gold: Boolean = false) = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; background = nine(if (gold) R.drawable.pix_card_gold else R.drawable.pix_card); setPadding(dpi(6f), dpi(9f), dpi(6f), dpi(9f))
+            addView(TextView(this@MainActivity).apply { text = big; typeface = Sprites.title; textSize = 19f; gravity = Gravity.CENTER; maxLines = 1; setTextColor(0xFFFFD76A.toInt()); setShadowLayer(1f, 2f, 2f, 0xFF140B05.toInt()) }, LinearLayout.LayoutParams(-1, -2))
+            addView(tv(12f, 0xFFD9C7A3.toInt()).apply { text = small; gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2)) }
+        val m = away / 60
+        pixDialog("자리를 비운 동안", "계속") { b, _ ->
+            val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            top.addView(box(if (m >= 60) (m / 60).toString() + "시간 " + (m % 60) + "분" else m.toString() + "분", "비운 시간"), LinearLayout.LayoutParams(0, -2, 1f))
+            if (k > 0) top.addView(box(Game.fmt(k.toDouble()), "잡은 적"), LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dpi(5f) })
+            b.addView(top)
+            b.gap(box("골드 +" + Game.fmt(gold), "다음 창에서 주사위를 굴리면 더 받아요", true), 5f)
+            if (st > 0) b.gap(dCard(dText("강화석 +" + st.toInt(), 14f, 0xFF8FC4FF.toInt())), 5f)
+            if (gear.isNotEmpty()) {
+                b.gap(dText("장비 " + gear.size + "개 획득", 14f, 0xFFFFD76A.toInt()), 10f)
+                for (def in gear.sortedByDescending { it.g }.take(8)) { val gr = Data.grades[def.g]
+                    val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = nine(R.drawable.pix_card); setPadding(dpi(7f), dpi(5f), dpi(9f), dpi(6f)) }
+                    r.addView(iconView(crop("g/" + def.ic, 0, 0, 0), gr.color), LinearLayout.LayoutParams(dpi(38f), dpi(38f)))
+                    r.addView(tv(14f, 0xFFFFF3DC.toInt()).apply { text = def.nm; setPadding(dpi(9f), 0, dpi(4f), 0) }, LinearLayout.LayoutParams(0, -2, 1f))
+                    r.addView(tv(14f, gr.color).apply { text = gr.g + " 등급" })
+                    b.gap(r, 4f)
+                }
+                if (gear.size > 8) b.gap(dText("그 밖에 " + (gear.size - 8) + "개 더", 12.5f, 0xFFB9A88C.toInt()), 4f)
+            }
+        }.setOnDismissListener { next() }
+    }
+
     private fun welcomeBack() {
         if (Attend.canClaim() && BuildConfig.DEBUG.not() || (Attend.canClaim() && intent?.getStringExtra("demo") == null && intent?.getStringExtra("tab") == null && intent?.getStringExtra("guide") == null && intent?.getStringExtra("wp") == null)) { if (Game.guide >= 3) Attend.show(this) }
         val (g, away) = Game.offlineGold()
         if (g > 0) {
             Game.last = System.currentTimeMillis()
-            OfflineDice.show(this, g, away / 60)
+            awaySummary(g, away) { OfflineDice.show(this, g, away / 60) }
         }
     }
 
@@ -1759,5 +1840,5 @@ class MainActivity : Activity() {
         Bgm.start(this)
     }
 
-    override fun onPause() { super.onPause(); ui.removeCallbacks(tick); Bgm.stop(); Game.save() }
+    override fun onPause() { super.onPause(); ui.removeCallbacks(tick); Bgm.stop(); Game.awayReset(); Game.save() }
 }
