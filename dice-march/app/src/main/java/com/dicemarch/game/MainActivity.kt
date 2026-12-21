@@ -1430,11 +1430,11 @@ class MainActivity : Activity() {
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = nine(R.drawable.pix_card); setPadding(dpi(8f), dpi(8f), dpi(8f), dpi(4f)) }
         fun col(idx: List<Int>) = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL
             for (si in idx) { if (si >= Data.slots.size) continue
-                addView(gearCell(Game.equip[si], Data.slots[si].second) { val it = Game.equip[si]; if (it != null) itemInfo(it, si) else toast(Data.slots[si].second + " 칸이 비었어요. 아래 가방에서 장비를 눌러 끼워요") }, LinearLayout.LayoutParams(dpi(60f), dpi(60f)).apply { bottomMargin = dpi(5f) }) } }
+                addView(gearCell(Game.equip[si], Data.slots[si].second) { val it = Game.equip[si]; if (it != null) itemInfo(it, si) else toast(Data.slots[si].second + " 칸이 비었어요. 아래 가방에서 장비를 눌러 끼워요") }, LinearLayout.LayoutParams(dpi(52f), dpi(52f)).apply { bottomMargin = dpi(4f) }) } }
         top.addView(col(listOf(0, 2, 4)))
         val mid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
         mid.addView(tv(13f, 0xFFFFD76A.toInt()).apply { text = "LV. " + Game.hl; typeface = Sprites.title; gravity = Gravity.CENTER; setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) })
-        mid.addView(ImageView(this).apply { setImageDrawable(h?.let { heroIcon(it) }); scaleType = ImageView.ScaleType.FIT_CENTER; background = nine(R.drawable.pix_slot) }, LinearLayout.LayoutParams(dpi(112f), dpi(112f)).apply { topMargin = dpi(3f) })
+        mid.addView(ImageView(this).apply { setImageDrawable(h?.let { heroIcon(it) }); scaleType = ImageView.ScaleType.FIT_CENTER; background = nine(R.drawable.pix_slot) }, LinearLayout.LayoutParams(dpi(92f), dpi(92f)).apply { topMargin = dpi(2f) })
         mid.addView(tv(14.5f, 0xFFFFF3DC.toInt()).apply { text = h?.nm ?: ""; gravity = Gravity.CENTER; setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(3f) })
         mid.addView(tv(11.5f, 0xFFD6BE98.toInt()).apply { text = "장비 점수 " + Game.equip.filterNotNull().sumOf { it.score() }.toInt(); gravity = Gravity.CENTER })
         top.addView(mid, LinearLayout.LayoutParams(0, -2, 1f))
@@ -1445,7 +1445,7 @@ class MainActivity : Activity() {
         for (r in 0 until 4) {
             val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             for (k in 0 until 5) { val it = bag.getOrNull(r * 5 + k)
-                line.addView(gearCell(it, "") { if (it != null) itemInfo(it, -1) }, LinearLayout.LayoutParams(0, dpi(60f), 1f).apply { if (k > 0) leftMargin = dpi(4f) }) }
+                line.addView(gearCell(it, "") { if (it != null) itemInfo(it, -1) }, LinearLayout.LayoutParams(0, dpi(54f), 1f).apply { if (k > 0) leftMargin = dpi(4f) }) }
             list.addView(line, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(4f) })
         }
         row(iconView(ico("bless")), true, null, { Game.useBless = !Game.useBless; Game.save() }, { Game.useProtect = !Game.useProtect; Game.save() }) { t1, t2, a, b ->
@@ -1486,7 +1486,7 @@ class MainActivity : Activity() {
                 val si = Data.slots.indexOfFirst { s -> s.first == it.def.slot }
                 val cur = Game.equip.getOrNull(si)
                 val df = (it.score() - (cur?.score() ?: 0.0)).toInt()
-                b.gap(dText(if (cur == null) hname + "의 이 칸은 비어 있어요" else if (df > 0) hname + "가 낀 것보다 점수 +" + df + " ▲" else if (df < 0) hname + "가 낀 것보다 점수 " + df + " ▼" else hname + "가 낀 것과 점수가 같아요", 13f, if (cur == null || df > 0) 0xFF9EF07A.toInt() else if (df < 0) 0xFFFF9A8A.toInt() else 0xFFD6BE98.toInt()), 6f)
+                b.gap(dCard(dText(if (cur == null) hname + "의 이 칸은 비어 있어요" else if (df > 0) hname + "가 낀 것보다 점수 +" + df + " ▲" else if (df < 0) hname + "가 낀 것보다 점수 " + df + " ▼" else hname + "가 낀 것과 점수가 같아요", 13f, if (cur == null || df > 0) 0xFF9EF07A.toInt() else if (df < 0) 0xFFFF9A8A.toInt() else 0xFFD6BE98.toInt())), 6f)
                 b.gap(dOpt(hname + "에게 끼기", 0xFF2B6BA8.toInt()) {
                     if (si >= 0 && Game.bag.remove(it)) { Game.equip[si] = it; if (cur != null) Game.bag.add(cur); Game.invVer++; World.heroHp = minOf(World.heroHp, Game.maxHp()); Game.save() }
                     d.dismiss() }, 8f)
@@ -1502,7 +1502,7 @@ class MainActivity : Activity() {
                         if (Game.gold >= c) { Game.gold -= c; World.goldShown = Game.gold; Game.equip[eq] = Item(nd.key, it.ilvl, it.mr, it.sr, it.opts, 0); Game.invVer++; World.banner("등급 올리기 성공! [" + Data.grades[nd.g].g + "] " + nd.nm, Data.grades[nd.g].color); Game.save(); re?.invoke() } else toast("골드가 모자라요") }, 8f)
                 } else {
                     val c = it.enhCost(); val sn = Game.stoneNeed(it)
-                    b.gap(dText("강화 값: 골드 " + Game.fmt(c) + " · 강화석 " + sn + "개\n가진 것: 골드 " + Game.fmt(Game.gold) + " · 강화석 " + Game.fmt(Game.stones) + "개", 13f, if (Game.stones < sn || Game.gold < c) 0xFFFF9A8A.toInt() else 0xFFD6BE98.toInt()), 8f)
+                    b.gap(dCard(dText("강화 값: 골드 " + Game.fmt(c) + " · 강화석 " + sn + "개\n가진 것: 골드 " + Game.fmt(Game.gold) + " · 강화석 " + Game.fmt(Game.stones) + "개", 13f, if (Game.stones < sn || Game.gold < c) 0xFFFF9A8A.toInt() else 0xFFD6BE98.toInt())), 6f)
                     b.gap(dOpt("강화하기 · 성공 " + (Game.enhRate(it) * 100).toInt() + "%", 0xFF3D8C4A.toInt()) {
                         val r = Game.enhance(it)
                         if (r >= 0) { World.goldShown = Game.gold; World.enhFx(r, it); re?.invoke() }

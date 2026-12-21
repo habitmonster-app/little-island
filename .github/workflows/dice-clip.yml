@@ -40,7 +40,7 @@ jobs:
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 2; sleep 7; adb exec-out screencap -p > st/gear_0.png; adb shell input swipe 540 2150 540 1500 600; sleep 2; adb exec-out screencap -p > st/gear_1.png; adb shell am force-stop com.dicemarch.game
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 2 --es dlg item; sleep 8; adb exec-out screencap -p > st/gear_2.png; adb shell am force-stop com.dicemarch.game
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 2 --es dlg bagitem; sleep 8; adb exec-out screencap -p > st/gear_3.png; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 1; sleep 7; adb exec-out screencap -p > st/hero_0.png; adb shell input swipe 540 2150 540 1700 600; sleep 2; adb exec-out screencap -p > st/hero_1.png
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 1; sleep 7; adb exec-out screencap -p > st/hero_0.png; adb shell input swipe 540 2150 540 1500 600; sleep 1; adb shell input swipe 540 2150 540 1700 600; sleep 2; adb exec-out screencap -p > st/hero_1.png; adb shell input tap 960 2000; adb shell input tap 960 2000; adb shell input tap 960 2000; sleep 1; adb exec-out screencap -p > st/hero_2.png
       - name: 올리기
         if: always()
         env:
