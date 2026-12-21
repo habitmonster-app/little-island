@@ -27,6 +27,9 @@ object Data {
     val slots = ArrayList<Pair<String, String>>()
     var enh = DoubleArray(10) { 1.0 }
     val bosses = HashMap<String, BossSkill>()
+    /** 몬스터 동료: 일반 몬스터 36종이 영웅과 같은 틀(Hero)로 들어와요. id 는 "m_" + 몬스터 이름. 영웅 목록(heroes)에는 안 넣어요 */
+    val mates = ArrayList<Hero>()
+    fun isMate(id: String) = id.startsWith("m_")
     private var loaded = false
 
     fun load(c: Context) {
@@ -60,5 +63,14 @@ object Data {
         val e = o.getJSONArray("enh"); enh = DoubleArray(e.length()) { e.getDouble(it) }
         val bs = o.getJSONObject("bosses")
         for (k in bs.keys()) { val b = bs.getJSONObject(k); bosses[k] = BossSkill(b.getString("nm"), b.getString("desc"), b.getDouble("mul"), b.getDouble("ev")) }
+        // 구역마다 다른 보너스: 초원 이동, 독숲 치명타, 사막 골드, 서리 체력, 용암 피해, 묘지 경험치
+        val bon = listOf("이동 속도 +6%", "치명타 확률 +5%", "골드 +15%", "체력 +20%", "피해 +8%", "경험치 +8%")
+        for ((zi, z) in World.ZONES.withIndex()) for (m in z.n) {
+            val h = Hero("m_" + m.first, m.second, z.nm + " 몬스터", "", "몸으로 부딪치기", "근접", z.c, .6, 1.2, false,
+                if (zi == 3) 120.0 else 100.0, if (zi == 4) 8.0 else 0.0, if (zi == 1) 5.0 else 0.0, 0.0, if (zi == 2) 15.0 else 0.0, if (zi == 5) 8.0 else 0.0, if (zi == 0) 6.0 else 0.0,
+                bon[zi], "몬스터 동료", "많이 잡다 보면 마음을 열고 따라와요. 영웅처럼 장비, 주사위, 동료 강화를 모두 쓸 수 있어요.",
+                "", "none", 1e18, "", "", 3.0, 1.6, intArrayOf(100, 200, 350, 550, 800), intArrayOf(2000, 4000, 6000), 100 + mates.size)
+            mates.add(h); heroById[h.id] = h
+        }
     }
 }

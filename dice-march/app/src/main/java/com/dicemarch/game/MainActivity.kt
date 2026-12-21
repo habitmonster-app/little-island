@@ -145,7 +145,7 @@ class MainActivity : Activity() {
         intent?.getStringExtra("attend")?.let { ui.postDelayed({ Attend.show(this) }, 1500) }
         intent?.getStringExtra("profile")?.let { ui.postDelayed({ profile() }, 1500) }
         intent?.getStringExtra("settings")?.let { ui.postDelayed({ settings() }, 1500) }
-        intent?.getStringExtra("dlg")?.let { k -> ui.postDelayed({ when (k) { "stat" -> statDetail(); "box" -> openBox(10, false); "face" -> faceMenu(Game.party[0], 0); "skin" -> skins(); "help" -> help("dice"); "party" -> formation(1); "away" -> { Game.awayK = 1382; Game.awayStone = 46.0; Data.items.filter { it.g <= 3 }.shuffled().take(5).forEach { Game.awayAdd(it.key) }; awaySummary(43940.0, 4320) { } }; "book" -> { World.ZONES.forEachIndexed { zi, z -> if (zi <= Game.zone % 6) { z.n.forEachIndexed { i, m -> Game.book[m.first] = if (zi == Game.zone % 6 && i > 3) 0 else 12 + i * 37 * (zi + 1) }; Game.book[z.e.first] = 4 + zi; if (zi < Game.zone % 6) Game.book[z.b.first] = 2 } }; bookDlg() }; "newhero" -> Data.heroById[Game.party[0]]?.let { newHero(it) }; "hud" -> help("hud"); "daily" -> daily(); "node" -> nodeInfo("r2"); "item" -> Game.equip.indexOfFirst { it != null }.let { i -> if (i >= 0) itemInfo(Game.equip[i]!!, i) }; "bagitem" -> Game.bag.maxByOrNull { it.score() }?.let { itemInfo(it, -1) }; "bounty" -> World.startBounty(); else -> Data.heroById[Game.party[0]]?.let { detail(it) } } }, 1500) }
+        intent?.getStringExtra("dlg")?.let { k -> ui.postDelayed({ when (k) { "stat" -> statDetail(); "box" -> openBox(10, false); "face" -> faceMenu(Game.party[0], 0); "skin" -> skins(); "help" -> help("dice"); "party" -> formation(1); "mate" -> { Game.mateTry("goblin_shaman", true) }; "away" -> { Game.awayK = 1382; Game.awayStone = 46.0; Data.items.filter { it.g <= 3 }.shuffled().take(5).forEach { Game.awayAdd(it.key) }; Game.mateTry("goblin_shaman", true); Game.newMate = ""; awaySummary(43940.0, 4320) { } }; "book" -> { World.ZONES.forEachIndexed { zi, z -> if (zi <= Game.zone % 6) { z.n.forEachIndexed { i, m -> Game.book[m.first] = if (zi == Game.zone % 6 && i > 3) 0 else 12 + i * 37 * (zi + 1) }; Game.book[z.e.first] = 4 + zi; if (zi < Game.zone % 6) Game.book[z.b.first] = 2 } }; bookDlg() }; "newhero" -> Data.heroById[Game.party[0]]?.let { newHero(it) }; "hud" -> help("hud"); "daily" -> daily(); "node" -> nodeInfo("r2"); "item" -> Game.equip.indexOfFirst { it != null }.let { i -> if (i >= 0) itemInfo(Game.equip[i]!!, i) }; "bagitem" -> Game.bag.maxByOrNull { it.score() }?.let { itemInfo(it, -1) }; "bounty" -> World.startBounty(); else -> Data.heroById[Game.party[0]]?.let { detail(it) } } }, 1500) }
         intent?.getStringExtra("pick")?.let { pv -> ui.postDelayed({ World.debugPick(pv == "2") }, 1500) }
         intent?.getStringExtra("offmul")?.toDoubleOrNull()?.let { OfflineDice.force = it }
         if (intent?.getStringExtra("adbuff") == "1") ui.postDelayed({ OfflineDice.buff(this) }, 1500)
@@ -1015,8 +1015,8 @@ class MainActivity : Activity() {
                 setBtn(b, "열기", true, col = 0xFF6B4AA8.toInt())
             }
         }
-        header("영웅 목록 · [출전] [빼기] 버튼으로도 바꿔요 · 이름을 누르면 자세히", null, null)
-        val order = Data.heroes.sortedWith(compareBy({ if (Game.inParty(it.id)) Game.party.indexOf(it.id) else 99 }, { if (Game.owned.contains(it.id)) 0 else 1 }, { Game.recruitCost(it) }))
+        header("영웅과 몬스터 동료 · [출전] [빼기] 버튼으로도 바꿔요 · 이름을 누르면 자세히", null, null)
+        val order = (Data.heroes + Data.mates.filter { Game.owned.contains(it.id) }).sortedWith(compareBy({ if (Game.inParty(it.id)) Game.party.indexOf(it.id) else 99 }, { if (Game.owned.contains(it.id)) 0 else 1 }, { Game.recruitCost(it) }))
         for (h in order) {
             val id = h.id
             row(iconView(hIcon(h), if (Game.inParty(id)) 0xFFFFCF4A.toInt() else 0), true, { detail(h) }, {
@@ -1046,6 +1046,7 @@ class MainActivity : Activity() {
                 t2.text = when {
                     !own -> h.ua + ": " + h.uad
                     p < 5 -> "승급 " + p + "/5 · " + h.ua + " · " + h.bonus
+                    Data.isMate(id) -> "몬스터 동료 · " + h.bonus + (if (st < 3) " · 별을 달아 줄 수 있어요" else "")
                     !Game.tf.contains(id) -> "변신: " + h.ct + " (" + Game.fmt(Game.progress(h)) + "/" + Game.fmt(Game.need(h)) + ")" + (if (!Game.inParty(id)) " · 출전해야 쌓여요" else "")
                     else -> h.tf + ": " + h.sk
                 }
@@ -1065,8 +1066,9 @@ class MainActivity : Activity() {
         msg.append("무기: ").append(h.wn).append(" (").append(h.wtk).append(if (h.aoe) ", 범위 공격" else ", 한 마리 공격").append(")\n")
         msg.append("보너스: ").append(h.bonus).append("\n\n")
         msg.append("고유 특성 · ").append(h.ua).append("\n").append(h.uad).append("\n\n")
-        msg.append("변신 · ").append(h.tf).append("\n조건: 승급 5단계 뒤 ").append(h.ct).append("\n기술 (전투 중 자동 사용): ").append(h.sk)
-        msg.append("\n\n승급 1~4단계: 단계마다 피해 +3%, 체력 +5%\n별 ★: 변신 기술 +10%, 변신 조건 10% 쉬워짐")
+        if (Data.isMate(h.id)) msg.append("몬스터 동료는 변신이 없어요.\n대신 승급 값이 싸요.")
+        else msg.append("변신 · ").append(h.tf).append("\n조건: 승급 5단계 뒤 ").append(h.ct).append("\n기술 (전투 중 자동 사용): ").append(h.sk)
+        msg.append("\n\n승급 1~4단계: 단계마다 피해 +3%, 체력 +5%\n별 ★: " + (if (Data.isMate(h.id)) "기술 +10%" else "변신 기술 +10%, 변신 조건 10% 쉬워짐"))
         pixDialog(h.nm + " · " + h.cls) { b, _ ->
             val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             top.addView(iconView(hIcon(h), 0xFFFFCF4A.toInt()), LinearLayout.LayoutParams(dpi(60f), dpi(60f)))
@@ -1321,7 +1323,7 @@ class MainActivity : Activity() {
     /** 스킨 옷장: 영웅을 고르면 그 영웅의 3벌(보통·화려·전설)이 나와요. 결정으로 사고 입기/벗기 */
     private fun skins() {
         var dlg: android.app.Dialog? = null
-        var hid = skinSel?.takeIf { Skins.LIST.containsKey(it) && Game.owned.contains(it) } ?: Game.party.firstOrNull() ?: "bolt"
+        var hid = skinSel?.takeIf { Skins.LIST.containsKey(it) && Game.owned.contains(it) } ?: Game.party.firstOrNull { Skins.LIST.containsKey(it) } ?: Game.owned.firstOrNull { Skins.LIST.containsKey(it) } ?: "bolt"
         var re: (() -> Unit)? = null
         var hbar: HorizontalScrollView? = null
         val prev = SkinPrev(this); prev.hid = hid; prev.sn = Game.skinOn[hid] ?: 1
@@ -1437,7 +1439,7 @@ class MainActivity : Activity() {
             val w = width.toFloat(); val h = height.toFloat()
             card.setBounds(0, 0, width, height); card.draw(c)
             val id = if (gear) Game.gearSel() else (Game.party.firstOrNull() ?: return)
-            val hero = Data.heroes.firstOrNull { it.id == id }
+            val hero = Data.heroById[id]
             // 장비 칸: 왼쪽 3, 오른쪽 3
             val ss = (h - dp(30f)) / 3.3f; val gap = (h - dp(14f) - ss * 3) / 2
             for (si in 0 until min(6, Data.slots.size)) {
@@ -1762,7 +1764,11 @@ class MainActivity : Activity() {
         Game.invVer++; Game.save()
     }
 
-    private fun refresh() { rows.forEach { it() } }
+    private fun refresh() {
+        rows.forEach { it() }
+        // 방금 따라온 몬스터 동료: 앱을 보고 있을 때 한 번 크게 알려요
+        if (Game.newMate.isNotEmpty() && !splashOn) { val id = Game.newMate; Game.newMate = ""; Game.awayMates.remove(id); Data.heroById[id]?.let { newHero(it) } }
+    }
 
     /** 보상 광고 보기: 끝까지 보면 f. 아직 준비 안 됐으면 안내만 */
     private fun watchAd(f: () -> Unit) {
@@ -1796,7 +1802,7 @@ class MainActivity : Activity() {
     /** 돌아왔을 때 뜨는 창들 (출석, 쉬는 동안 골드). 시작 화면이 끝난 뒤에 떠요 */
     /** 자리를 비운 동안: 비운 시간, 잡은 적, 골드, 강화석, 얻은 장비 목록. 닫으면 골드 주사위로 넘어가요 */
     private fun awaySummary(gold: Double, away: Long, next: () -> Unit) {
-        val k = Game.awayK; val st = Game.awayStone; val gear = Game.awayGear.mapNotNull { Data.itemByKey[it] }
+        val k = Game.awayK; val st = Game.awayStone; val gear = Game.awayGear.mapNotNull { Data.itemByKey[it] }; val mates = Game.awayMates.mapNotNull { Data.heroById[it] }
         Game.awayReset()
         fun box(big: String, small: String, gold: Boolean = false) = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; background = nine(if (gold) R.drawable.pix_card_gold else R.drawable.pix_card); setPadding(dpi(6f), dpi(9f), dpi(6f), dpi(9f))
             addView(TextView(this@MainActivity).apply { text = big; typeface = Sprites.title; textSize = 19f; gravity = Gravity.CENTER; maxLines = 1; setTextColor(0xFFFFD76A.toInt()); setShadowLayer(1f, 2f, 2f, 0xFF140B05.toInt()) }, LinearLayout.LayoutParams(-1, -2))
@@ -1809,6 +1815,10 @@ class MainActivity : Activity() {
             b.addView(top)
             b.gap(box("골드 +" + Game.fmt(gold), "다음 창에서 주사위를 굴리면 더 받아요", true), 5f)
             if (st > 0) b.gap(dCard(dText("강화석 +" + st.toInt(), 14f, 0xFF8FC4FF.toInt())), 5f)
+            for (h in mates) { val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = nine(R.drawable.pix_card_gold); setPadding(dpi(7f), dpi(5f), dpi(9f), dpi(6f)) }
+                r.addView(iconView(heroIcon(h), 0xFFFFCF4A.toInt()), LinearLayout.LayoutParams(dpi(38f), dpi(38f)))
+                r.addView(tv(14f, 0xFFFFD76A.toInt()).apply { text = "새로운 동료! " + h.nm; setPadding(dpi(9f), 0, dpi(4f), 0) }, LinearLayout.LayoutParams(0, -2, 1f))
+                b.gap(r, 5f) }
             if (gear.isNotEmpty()) {
                 b.gap(dText("장비 " + gear.size + "개 획득", 14f, 0xFFFFD76A.toInt()), 10f)
                 for (def in gear.sortedByDescending { it.g }.take(8)) { val gr = Data.grades[def.g]

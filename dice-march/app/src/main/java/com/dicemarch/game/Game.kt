@@ -139,7 +139,7 @@ object Game {
             o.optJSONArray("lv")?.let { l -> for (i in 0 until min(4, l.length())) lv[i] = l.optInt(i) }
             optShake = o.optBoolean("os", true); optVib = o.optBoolean("ov", true); optWx = o.optBoolean("ow", true); optNum = o.optBoolean("on", true); skinOwned.clear(); skinOn.clear(); frameOwned.clear(); o.optJSONArray("pfw")?.let { for (i in 0 until it.length()) frameOwned.add(it.getInt(i)) }; skinRw = o.optInt("skr"); o.optJSONArray("sko")?.let { for (i in 0 until it.length()) { val k = it.getString(i); skinOwned.add(if (k.contains(':')) k else k + ":" + ((OLD_TIER[k] ?: 0) + 1)) } }   // 예전(영웅마다 1벌) 저장은 같은 옷의 새 번호로
             o.optJSONArray("skn")?.let { for (i in 0 until it.length()) { val k = it.getString(i); skinOn[k] = (OLD_TIER[k] ?: 0) + 1 } }
-            o.optJSONObject("skn2")?.let { m -> for (k in m.keys()) skinOn[k] = m.optInt(k, 1) }; optFlash = o.optBoolean("ofl", true); optRed = o.optBoolean("ord", true); optSkill = o.optBoolean("osk", true); optBgm = o.optBoolean("obg", true); awayK = o.optInt("awk"); awayStone = o.optDouble("aws", 0.0); awayGear.clear(); o.optJSONArray("awg")?.let { x -> for (i in 0 until x.length()) awayGear.add(x.getString(i)) }; book.clear(); o.optJSONObject("bk")?.let { m -> for (k in m.keys()) book[k] = m.optInt(k) }; bookGot.clear(); o.optJSONObject("bkg")?.let { m -> for (k in m.keys()) bookGot[k] = m.optInt(k) }; heroPts.clear(); o.optJSONObject("hpt")?.let { m -> for (k in m.keys()) { val a = m.optJSONArray(k) ?: continue; heroPts[k] = IntArray(4) { i -> a.optInt(i) } } }; introSeen = o.optBoolean("ist", true)
+            o.optJSONObject("skn2")?.let { m -> for (k in m.keys()) skinOn[k] = m.optInt(k, 1) }; optFlash = o.optBoolean("ofl", true); optRed = o.optBoolean("ord", true); optSkill = o.optBoolean("osk", true); optBgm = o.optBoolean("obg", true); awayMates.clear(); o.optJSONArray("awm")?.let { x -> for (i in 0 until x.length()) awayMates.add(x.getString(i)) }; awayK = o.optInt("awk"); awayStone = o.optDouble("aws", 0.0); awayGear.clear(); o.optJSONArray("awg")?.let { x -> for (i in 0 until x.length()) awayGear.add(x.getString(i)) }; book.clear(); o.optJSONObject("bk")?.let { m -> for (k in m.keys()) book[k] = m.optInt(k) }; bookGot.clear(); o.optJSONObject("bkg")?.let { m -> for (k in m.keys()) bookGot[k] = m.optInt(k) }; heroPts.clear(); o.optJSONObject("hpt")?.let { m -> for (k in m.keys()) { val a = m.optJSONArray(k) ?: continue; heroPts[k] = IntArray(4) { i -> a.optInt(i) } } }; introSeen = o.optBoolean("ist", true)
             attDay = o.optInt("atd"); attLast = o.optLong("atl")
             pfHero = o.optString("pfh", ""); pfFrame = o.optInt("pff"); maxG = o.optInt("mxg", -1); att7 = o.optBoolean("at7")
             o.optJSONArray("pfo")?.let { a -> for (i in 0 until a.length()) pfOwned.add(a.getString(i)) }
@@ -171,7 +171,7 @@ object Game {
     fun save() {
         last = System.currentTimeMillis()
         val o = JSONObject()
-        o.put("gold", gold); o.put("awk", awayK); o.put("aws", awayStone); o.put("awg", JSONArray(awayGear)); o.put("bk", JSONObject(book as Map<*, *>)); o.put("bkg", JSONObject(bookGot as Map<*, *>)); o.put("eco", 3); o.put("gold0", goldOld); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("os", optShake); o.put("ov", optVib); o.put("ow", optWx); o.put("on", optNum); o.put("skr", skinRw); o.put("pfw", JSONArray(frameOwned.toList())); o.put("sko", JSONArray(skinOwned.toList())); o.put("skn2", JSONObject(skinOn as Map<*, *>)); o.put("ofl", optFlash); o.put("ord", optRed); o.put("osk", optSkill); o.put("obg", optBgm); o.put("hpt", JSONObject().apply { for ((k, v) in heroPts) put(k, JSONArray(v.toList())) }); o.put("ist", introSeen); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
+        o.put("gold", gold); o.put("awk", awayK); o.put("awm", JSONArray(awayMates)); o.put("aws", awayStone); o.put("awg", JSONArray(awayGear)); o.put("bk", JSONObject(book as Map<*, *>)); o.put("bkg", JSONObject(bookGot as Map<*, *>)); o.put("eco", 3); o.put("gold0", goldOld); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("os", optShake); o.put("ov", optVib); o.put("ow", optWx); o.put("on", optNum); o.put("skr", skinRw); o.put("pfw", JSONArray(frameOwned.toList())); o.put("sko", JSONArray(skinOwned.toList())); o.put("skn2", JSONObject(skinOn as Map<*, *>)); o.put("ofl", optFlash); o.put("ord", optRed); o.put("osk", optSkill); o.put("obg", optBgm); o.put("hpt", JSONObject().apply { for ((k, v) in heroPts) put(k, JSONArray(v.toList())) }); o.put("ist", introSeen); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
         o.put("own", JSONArray(owned.toList())); o.put("party", JSONArray(party))
         o.put("promo", JSONObject(promo as Map<*, *>)); o.put("stars", JSONObject(stars as Map<*, *>)); o.put("cnt", JSONObject(cnt as Map<*, *>))
         o.put("tf", JSONArray(tf.toList())); o.put("tails", tails); o.put("hk", hoyaKills)
@@ -195,8 +195,19 @@ object Game {
 
     // 앱을 꺼 둔 동안(배경화면이 대신 싸우는 동안) 얻은 것: 돌아오면 한 번에 보여 줘요
     var awayK = 0; var awayStone = 0.0; val awayGear = ArrayList<String>()
-    fun awayReset() { awayK = 0; awayStone = 0.0; awayGear.clear() }
+    fun awayReset() { awayK = 0; awayStone = 0.0; awayGear.clear(); awayMates.clear(); newMate = "" }
     fun awayAdd(key: String) { if (awayGear.size < 40) awayGear.add(key) }
+    // 몬스터 동료: 도감 1단계(30마리)를 채운 일반 몬스터는 잡을 때마다 1% 확률로 따라와요
+    const val MATE_NEED = 30; const val MATE_P = .01
+    var newMate = ""; val awayMates = ArrayList<String>()
+    fun mateTry(k: String, force: Boolean = false): Data.Hero? {
+        val id = "m_" + k; val h = Data.heroById[id] ?: return null
+        if (owned.contains(id)) return null
+        if (!force && (bookN(k) < MATE_NEED || Math.random() >= MATE_P)) return null
+        owned.add(id); if (party.size < 3) party.add(id)
+        newMate = id; if (awayMates.size < 12) awayMates.add(id); heroVer++; save()
+        return h
+    }
     // 몬스터 도감: 잡은 수를 적고, 세 번(일반 30·200·1000 / 정예 3·15·60 / 보스 1·5·20) 결정을 줘요
     val book = HashMap<String, Int>(); val bookGot = HashMap<String, Int>()
     val BOOK_NEED = mapOf('n' to intArrayOf(30, 200, 1000), 'e' to intArrayOf(3, 15, 60), 'b' to intArrayOf(1, 5, 20))
@@ -500,6 +511,13 @@ object Sprites {
     }
 
     operator fun get(name: String): Bitmap? {
+        // 몬스터 동료는 몬스터 그림을 그대로 써요: 서기·걷기·공격 = 걷기 그림, 맞기 = 맞기, 쓰러짐 = 죽는 그림 (스킨·초상화는 없어요)
+        if (name.startsWith("h/m_")) {
+            val r = name.substring(4); val i = r.lastIndexOf('_'); if (i < 0) return null
+            val k = r.substring(0, i); val a = r.substring(i + 1)
+            if (a == "pt" || Regex(".*_s[0-9]$").matches(k)) return null
+            return get("m/" + k + "_" + (when (a) { "hit" -> "hit"; "death", "down" -> "death"; else -> "walk" }))
+        }
         synchronized(cache) { if (cache.containsKey(name)) return cache[name] }
         val b = try {
             ctx!!.assets.open("a/$name.png").use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inScaled = false }) }

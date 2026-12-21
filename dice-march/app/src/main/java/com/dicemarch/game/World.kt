@@ -142,7 +142,7 @@ object World {
         heroHp = Game.maxHp(); goldShown = Game.gold
         keepArt()
     }
-    fun keepArt() { val z = zone(); Sprites.keepOnly((z.n.map { it.first } + z.e.first + z.b.first).toSet(), Game.party.toSet()) }
+    fun keepArt() { val z = zone(); Sprites.keepOnly((z.n.map { it.first } + z.e.first + z.b.first + Game.party.filter { Data.isMate(it) }.map { it.substring(2) }).toSet(), Game.party.toSet()) }
 
     fun banner(t: String, col: Int) { bannerTxt = t; bannerCol = col; bannerT = 0f }
     fun toast(icon: String?, t: String, col: Int) { toasts.add(Toast(icon, t, col)); while (toasts.size > 3) toasts.removeAt(0) }
@@ -244,7 +244,7 @@ object World {
             Game.invVer++
         }
         // 특성
-        bump("kills", 1.0); Game.bookKill(m.k); Game.awayK++; Daily.add(2); if (m.kind == 'b' && !m.bounty) Daily.add(0)
+        bump("kills", 1.0); Game.bookKill(m.k); Game.awayK++; if (m.kind == 'n' && !m.bounty) Game.mateTry(m.k)?.let { nh -> banner("새로운 동료! " + nh.nm, 0xFFFFD76A.toInt()); keepArt() }; Daily.add(2); if (m.kind == 'b' && !m.bounty) Daily.add(0)
         if (m.kind == 'e') bump("elite", 1.0)
         if (m.psnT > 0) {
             bump("psnk", 1.0)
