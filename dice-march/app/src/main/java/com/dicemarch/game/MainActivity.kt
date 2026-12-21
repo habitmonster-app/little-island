@@ -138,7 +138,7 @@ class MainActivity : Activity() {
         // guide=<단계>: 0 환영, 1 훈련, 2 화면 누르기, 3 주사위, 4 배경화면, 5 영웅, 6 상점, 7 장비, 8 패시브
         intent?.getStringExtra("guide")?.toIntOrNull()?.let { n -> val z = intArrayOf(0, 0, 0, 1, 1, 2, 3, 4, 5).getOrElse(n) { 5 }
             Game.tabAll = false; Game.tabFree = false; Game.guide = n; Game.guideRw = 0; Game.zone = z; Game.step = 3; Game.tabsSeen = z; if (n <= 1) { for (i in 0..3) Game.lv[i] = 0; Game.gold = 120.0; World.goldShown = 120.0; Game.crystals = 0.0 } }
-        intent?.getStringExtra("demo")?.toIntOrNull()?.let { Game.demo(it); World.heroHp = Game.maxHp(); World.goldShown = Game.gold; World.keepArt() }
+        intent?.getStringExtra("demo")?.toIntOrNull()?.let { Game.demo(it); if (intent?.getStringExtra("hard") == "1") { Game.easy = false; Game.gold = 1234.0 }; World.heroHp = Game.maxHp(); World.goldShown = Game.gold; World.keepArt() }
         intent?.getStringExtra("die")?.toLongOrNull()?.let { ui.postDelayed({ World.debugDie() }, it * 1000) }
         intent?.getStringExtra("promo")?.toLongOrNull()?.let { ui.postDelayed({ World.debugPromo() }, it * 1000) }
         intent?.getStringExtra("burst")?.let { for (k in 0 until 6) ui.postDelayed({ (list.getChildAt(2) as? LinearLayout)?.let { r -> burst.pop(r.getChildAt(r.childCount - 1), k == 5) } }, 2500L + k * 350) }
@@ -1865,6 +1865,10 @@ class MainActivity : Activity() {
 
     private fun welcomeBack() {
         if (Attend.canClaim() && BuildConfig.DEBUG.not() || (Attend.canClaim() && intent?.getStringExtra("demo") == null && intent?.getStringExtra("tab") == null && intent?.getStringExtra("guide") == null && intent?.getStringExtra("wp") == null)) { if (Game.guide >= 3) Attend.show(this) }
+        if (Game.ecoNote) { Game.ecoNote = false; Game.save()
+            pixDialog("숫자를 작게 새로 맞췄어요", "알겠어요") { b, _ ->
+                b.addView(dCard(dText("골드와 강화 숫자가 너무 커져서\n작은 숫자로 다시 짰어요.", 15f)))
+                b.gap(dCard(dText("처음부터: 골드, 훈련, 보물, 구역\n그대로: 영웅, 장비, 주사위, 패시브, 스킨, 결정, 영웅 레벨", 13.5f, 0xFFFFE7A8.toInt())), 5f) } }
         val (g, away) = Game.offlineGold()
         if (g > 0) {
             Game.last = System.currentTimeMillis()

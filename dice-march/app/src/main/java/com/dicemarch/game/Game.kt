@@ -107,7 +107,7 @@ object Game {
     var xp = 0.0
     var hl = 1
     var last = 0L
-    var gps = 0.0; private var eco3 = false
+    var gps = 0.0; private var eco3 = false; private var eco4 = false; var ecoNote = false
     private var prefs: SharedPreferences? = null
 
     fun init(c: Context) {
@@ -135,8 +135,11 @@ object Game {
             // 예전 저장(큰 숫자 시절)의 골드는 새 크기에 맞게 한 번만 줄여요. 예전 값은 따로 남겨 둬요
             goldOld = o.optDouble("gold0", 0.0)
             if (o.optInt("eco", 1) < 2 && gold > 1) { goldOld = gold; gold = gold.pow(K) }
-            if (o.optInt("eco", 1) < 3 && gold > 1) { gold = gold.pow(.6); eco3 = true }   // 골드 숫자 줄이기: 가진 골드도 같은 비율로
-            o.optJSONArray("lv")?.let { l -> for (i in 0 until min(4, l.length())) lv[i] = l.optInt(i) }
+            if (o.optInt("eco", 1) < 3 && gold > 1) { gold = gold.pow(.6); eco3 = true }
+            // 작은 숫자 경제로 바뀌기 전 저장: 골드·훈련·보물·구역만 처음부터 (영웅·장비·주사위·패시브·스킨·결정·영웅 레벨은 그대로)
+            eco4 = o.optInt("eco", 1) < 4; ecoNote = o.optBoolean("en", false) || eco4
+            if (eco4) { gold = 0.0; try { prefs?.edit()?.putString("s_eco3", s)?.apply() } catch (e: Throwable) { } }   // 바꾸기 전 저장은 따로 남겨 둬요 (되돌릴 수 있게)   // 골드 숫자 줄이기: 가진 골드도 같은 비율로
+            o.optJSONArray("lv")?.let { l -> for (i in 0 until min(4, l.length())) lv[i] = if (eco4) 0 else l.optInt(i) }
             optShake = o.optBoolean("os", true); optVib = o.optBoolean("ov", true); optWx = o.optBoolean("ow", true); optNum = o.optBoolean("on", true); skinOwned.clear(); skinOn.clear(); frameOwned.clear(); o.optJSONArray("pfw")?.let { for (i in 0 until it.length()) frameOwned.add(it.getInt(i)) }; skinRw = o.optInt("skr"); o.optJSONArray("sko")?.let { for (i in 0 until it.length()) { val k = it.getString(i); skinOwned.add(if (k.contains(':')) k else k + ":" + ((OLD_TIER[k] ?: 0) + 1)) } }   // 예전(영웅마다 1벌) 저장은 같은 옷의 새 번호로
             o.optJSONArray("skn")?.let { for (i in 0 until it.length()) { val k = it.getString(i); skinOn[k] = (OLD_TIER[k] ?: 0) + 1 } }
             o.optJSONObject("skn2")?.let { m -> for (k in m.keys()) skinOn[k] = m.optInt(k, 1) }; optFlash = o.optBoolean("ofl", true); optRed = o.optBoolean("ord", true); optSkill = o.optBoolean("osk", true); optBgm = o.optBoolean("obg", true); awayMates.clear(); o.optJSONArray("awm")?.let { x -> for (i in 0 until x.length()) awayMates.add(x.getString(i)) }; awayK = o.optInt("awk"); awayStone = o.optDouble("aws", 0.0); awayGear.clear(); o.optJSONArray("awg")?.let { x -> for (i in 0 until x.length()) awayGear.add(x.getString(i)) }; book.clear(); o.optJSONObject("bk")?.let { m -> for (k in m.keys()) book[k] = m.optInt(k) }; bookGot.clear(); o.optJSONObject("bkg")?.let { m -> for (k in m.keys()) bookGot[k] = m.optInt(k) }; heroPts.clear(); o.optJSONObject("hpt")?.let { m -> for (k in m.keys()) { val a = m.optJSONArray(k) ?: continue; heroPts[k] = IntArray(4) { i -> a.optInt(i) } } }; introSeen = o.optBoolean("ist", true)
@@ -160,9 +163,9 @@ object Game {
             useBless = o.optBoolean("ub", true); useProtect = o.optBoolean("up", true)
             goldBuff = o.optLong("gb"); goldBuffMul = o.optDouble("gbm", 2.0); noInterUntil = o.optLong("niu"); atkBuff = o.optLong("ab"); dealsUntil = o.optLong("du"); freeRefresh = o.optLong("fr")
             o.optJSONArray("deals")?.let { a -> for (i in 0 until a.length()) Deal.fromJson(a.getJSONObject(i))?.let { deals.add(it) } }
-            zone = o.optInt("zone"); step = o.optInt("step")
+            zone = o.optInt("zone"); step = o.optInt("step"); if (eco4) { zone = 0; step = 0; relic.fill(0) }
             xp = o.optDouble("xp", 0.0); hl = o.optInt("hl", 1); last = o.optLong("last", System.currentTimeMillis())
-            gps = o.optDouble("gps", 0.0); if (eco3 && gps > 1) gps = gps.pow(.6)
+            gps = o.optDouble("gps", 0.0); if (eco3 && gps > 1) gps = gps.pow(.6); if (eco4) gps = 0.0
             Dice.fromJson(o.optJSONObject("dice")); Daily.fromJson(o.optJSONObject("day")); if (o.has("gd")) { guide = o.optInt("gd"); tabFree = o.optBoolean("tbf"); tabsSeen = o.optInt("tbs"); guideRw = o.optInt("grw"); if (!o.has("gv") && guide < 99) guide = when (guide) { 0 -> 0; 1 -> 3; else -> 5 } } else { guide = 99; tabFree = true; tabsSeen = 5 }; Tree.fromJson(o.optJSONObject("tree"))
             for (it in allEquipped() + bag) if (it.def.g > maxG) maxG = it.def.g
         } catch (e: Exception) { last = System.currentTimeMillis() }
@@ -171,7 +174,7 @@ object Game {
     fun save() {
         last = System.currentTimeMillis()
         val o = JSONObject()
-        o.put("gold", gold); o.put("awk", awayK); o.put("awm", JSONArray(awayMates)); o.put("aws", awayStone); o.put("awg", JSONArray(awayGear)); o.put("bk", JSONObject(book as Map<*, *>)); o.put("bkg", JSONObject(bookGot as Map<*, *>)); o.put("eco", 3); o.put("gold0", goldOld); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("os", optShake); o.put("ov", optVib); o.put("ow", optWx); o.put("on", optNum); o.put("skr", skinRw); o.put("pfw", JSONArray(frameOwned.toList())); o.put("sko", JSONArray(skinOwned.toList())); o.put("skn2", JSONObject(skinOn as Map<*, *>)); o.put("ofl", optFlash); o.put("ord", optRed); o.put("osk", optSkill); o.put("obg", optBgm); o.put("hpt", JSONObject().apply { for ((k, v) in heroPts) put(k, JSONArray(v.toList())) }); o.put("ist", introSeen); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
+        o.put("gold", gold); o.put("awk", awayK); o.put("awm", JSONArray(awayMates)); o.put("aws", awayStone); o.put("awg", JSONArray(awayGear)); o.put("bk", JSONObject(book as Map<*, *>)); o.put("bkg", JSONObject(bookGot as Map<*, *>)); o.put("eco", 4); o.put("en", ecoNote); o.put("gold0", goldOld); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("os", optShake); o.put("ov", optVib); o.put("ow", optWx); o.put("on", optNum); o.put("skr", skinRw); o.put("pfw", JSONArray(frameOwned.toList())); o.put("sko", JSONArray(skinOwned.toList())); o.put("skn2", JSONObject(skinOn as Map<*, *>)); o.put("ofl", optFlash); o.put("ord", optRed); o.put("osk", optSkill); o.put("obg", optBgm); o.put("hpt", JSONObject().apply { for ((k, v) in heroPts) put(k, JSONArray(v.toList())) }); o.put("ist", introSeen); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
         o.put("own", JSONArray(owned.toList())); o.put("party", JSONArray(party))
         o.put("promo", JSONObject(promo as Map<*, *>)); o.put("stars", JSONObject(stars as Map<*, *>)); o.put("cnt", JSONObject(cnt as Map<*, *>))
         o.put("tf", JSONArray(tf.toList())); o.put("tails", tails); o.put("hk", hoyaKills)
@@ -298,22 +301,22 @@ object Game {
         if (n > 0) { Daily.add(1, n); save() }
         return n
     }
-    fun relicCost(i: Int, l: Int = relic[i]) = floor((800.0 + i * 150) * 1.13.pow(l * KG) * (1 + l * .5))
+    fun relicCost(i: Int, l: Int = relic[i]) = if (easy) floor((800.0 + i * 150) * 1.13.pow(l * KG) * (1 + l * .5)) else floor((300.0 + i * 50) * (l + 1.0).pow(1.5))
 
     // ---------- 공식 ----------
     /** 몬스터 체력·공격·골드 (ml = 구역*10 + 전투). 구역이 올라갈수록 훈련보다 빨리 세져서 벽이 생겨요.
      *  계산으로 맞춘 임시 값: 혼자서 1구역 4분, 5구역 20분쯤, 8구역부터는 몇 시간. 예전 값은 1.16 / 1.14 / 1.15 (12구역까지 7분) */
     var easy = false   // 시험용 화면(demo)은 예전 값 그대로
-    fun mHp(ml: Int) = 22 * (if (easy) 1.16 else 1.38).pow(ml * K)   // 실제 폰 의견(2026-12-18): 초반인데 피해 숫자가 너무 큼 → 몬스터·영웅 성장 폭을 같이 낮춤
-    fun mAtk(ml: Int) = 5 * (if (easy) 1.14 else 1.33).pow(ml * K)
+    fun mHp(ml: Int) = if (easy) 22 * 1.16.pow(ml * K) else 22 * (1 + ml / 20.0).pow(1.5)   // 실제 폰 의견(2026-12-18): 초반인데 피해 숫자가 너무 큼 → 몬스터·영웅 성장 폭을 같이 낮춤
+    fun mAtk(ml: Int) = if (easy) 5 * 1.14.pow(ml * K) else 5 * (1 + ml / 20.0).pow(.8)
     /** 실제 폰 의견(2026-12-18): "골드가 너무 많이 나오니 광고를 볼 필요가 있을까? 골드를 확 줄여, 광고 2·3·4배가 있으니까" → 기본 골드를 40%로 (첫 구역은 그대로, 2구역은 70%: 처음 안내가 느려지지 않게) */
     fun goldCut(ml: Int) = if (easy || ml < 10) 1.0 else if (ml < 20) .7 else .4
-    fun mGold(ml: Int) = goldCut(ml) * (if (easy) 3.0 else 1.5) * (if (easy) 1.15 else 1.3).pow(ml * KG)   // 실제 폰 의견(2026-12-17): 초반 골드가 너무 많음 → 절반 + 느리게
-    fun dmg() = skinMul() * relicMul(1) * (8 + lv[0] * 4) * (if (easy) 1.07 else 1.02).pow(lv[0] * K) * (1 + (hl - 1) * .05) * (if (atkBuff > System.currentTimeMillis()) 2.0 else 1.0) * (1 + Tree.f("r1")) * Dice.buffDmg()
+    fun mGold(ml: Int) = if (easy) 3.0 * 1.15.pow(ml * KG) else 1 + ml / 20.0   // 한 마리에 1골드부터, 구역마다 +0.5   // 실제 폰 의견(2026-12-17): 초반 골드가 너무 많음 → 절반 + 느리게
+    fun dmg() = skinMul() * relicMul(1) * (if (easy) (8 + lv[0] * 4) * 1.07.pow(lv[0] * K) else 8 * (1 + lv[0] * .01)) * (1 + (hl - 1) * .05) * (if (atkBuff > System.currentTimeMillis()) 2.0 else 1.0) * (1 + Tree.f("r1")) * Dice.buffDmg()
     fun teamHpMul() = party.map { Data.heroById[it]!!.hp / 100 + min(pr(it), 4) * .05 }.average().let { if (it.isNaN()) 1.0 else it }
-    fun maxHp() = relicMul(2) * (120 + lv[1] * 25) * (if (easy) 1.07 else 1.02).pow(lv[1] * K) * (1 + (hl - 1) * .05) * teamHpMul() * (1 + gear("hp") / 100) * Dice.hpMul() * (1 + Tree.f("b1")) * Dice.buffHp()
+    fun maxHp() = relicMul(2) * (if (easy) (120 + lv[1] * 25) * 1.07.pow(lv[1] * K) else 120 * (1 + lv[1] * .01)) * (1 + (hl - 1) * .05) * teamHpMul() * (1 + gear("hp") / 100) * Dice.hpMul() * (1 + Tree.f("b1")) * Dice.buffHp()
     fun baseIntv() = .9 / (1 + lv[2] * .07)
-    fun gmul() = skinMul() * relicMul(0) * (1 + lv[3] * .15) * 1.04.pow(lv[3] * KG) * (1 + (party.sumOf { Data.heroById[it]!!.mg } + gear("mag")) / 200) * (if (goldBuff > System.currentTimeMillis()) goldBuffMul else 1.0) * Dice.goldMul() * (1 + Tree.f("g2")) * Dice.buffGold()
+    fun gmul() = skinMul() * relicMul(0) * (if (easy) (1 + lv[3] * .15) * 1.04.pow(lv[3] * KG) else 1 + lv[3] * .01) * (1 + (party.sumOf { Data.heroById[it]!!.mg } + gear("mag")) / 200) * (if (goldBuff > System.currentTimeMillis()) goldBuffMul else 1.0) * Dice.goldMul() * (1 + Tree.f("g2")) * Dice.buffGold()
     fun xpMul() = relicMul(3) * (1 + (party.sumOf { Data.heroById[it]!!.xp } + gear("xp")) / 100) * Dice.goldMul()
     fun walkMul() = 1 + (party.map { Data.heroById[it]!!.sp }.average().let { if (it.isNaN()) 0.0 else it } + gear("spd")) / 100 * (1 + Tree.f("y2"))
     fun xpNeed() = floor(10 * 1.18.pow(hl - 1))
@@ -343,7 +346,9 @@ object Game {
 
     class Up(val nm: String, val base: Double, val g: Double, val max: Int)
     val UPS = listOf(Up("공격력 훈련", 10.0, 1.14, 0), Up("체력 훈련", 12.0, 1.14, 0), Up("공격 속도 훈련", 60.0, 1.32, 20), Up("골드 획득", 40.0, 1.2, 0))
-    fun cost(i: Int, l: Int) = UPS[i].base * UPS[i].g.pow(l * KG)
+    /** 작은 숫자 경제(2026-12-22, 실제 폰 88구역에서 골드가 표시 한계를 넘음): 값이 곱으로 불지 않게, 훈련은 한 번에 +1%, 값은 (레벨+1)^1.5 로 천천히 */
+    private val UPB = doubleArrayOf(10.0, 10.0, 30.0, 20.0)
+    fun cost(i: Int, l: Int) = if (easy) UPS[i].base * UPS[i].g.pow(l * KG) else floor(UPB[i] * (l + 1.0).pow(1.5))
     fun maxed(i: Int) = UPS[i].max > 0 && lv[i] >= UPS[i].max
     fun plan(i: Int, mul: Int): Pair<Int, Double> {
         var l = lv[i]; var n = 0; var c = 0.0
@@ -356,14 +361,15 @@ object Game {
         return Pair(n, c)
     }
     fun eff(i: Int) = when (i) {
-        0 -> "기본 공격 " + fmt(dmg())
-        1 -> "파티 체력 " + fmt(maxHp())
+        0 -> if (easy) "기본 공격 " + fmt(dmg()) else "공격 +" + lv[0] + "% → +" + (lv[0] + 1) + "% · 지금 " + fmt(dmg())
+        1 -> if (easy) "파티 체력 " + fmt(maxHp()) else "체력 +" + lv[1] + "% → +" + (lv[1] + 1) + "% · 지금 " + fmt(maxHp())
+        3 -> if (easy) "골드 x" + String.format("%.2f", gmul()) else "골드 +" + lv[3] + "% → +" + (lv[3] + 1) + "%"
         2 -> "공격 속도 x" + String.format("%.2f", .9 / baseIntv())
         else -> "골드 x" + String.format("%.2f", gmul())
     }
 
     // ---------- 영웅 ----------
-    fun recruitCost(h: Data.Hero): Double { val k = Data.heroes.filter { it.id != "bolt" }.indexOf(h); return 500 * 2.1.pow(max(0, k) * (if (easy) 1.0 else .6)) }
+    fun recruitCost(h: Data.Hero): Double { val k = Data.heroes.filter { it.id != "bolt" }.indexOf(h); return if (easy) 500 * 2.1.pow(max(0, k) * 1.0) else floor(300 * (max(0, k) + 1.0).pow(1.7)) }
     fun promoCost(h: Data.Hero) = h.pc.getOrElse(pr(h.id)) { 0 }.toDouble()
     fun starCost(h: Data.Hero) = h.stc.getOrElse(st(h.id)) { 0 }.toDouble()
     fun need(h: Data.Hero) = h.cv * (1 - .1 * st(h.id))
@@ -385,6 +391,7 @@ object Game {
         val n = floor(v)
         if (n < 1e4) return String.format("%,d", n.toLong())
         val units = UNITS
+        if (n >= 1e76 || n.isNaN()) return String.format("%.2e", n)   // 가장 큰 단위도 넘으면 줄여서 (화면 밖으로 안 나가게)
         for ((u, s) in units) if (n >= u) {
             val x = n / u
             return (if (x < 10) String.format("%.2f", x) else if (x < 100) String.format("%.1f", x) else String.format("%,d", x.toLong())) + s
@@ -467,7 +474,7 @@ object Game {
     }
 
     // ---------- 상점 ----------
-    fun boxCost() = 300 * 1.16.pow(zone * 1.0) * (1 + zone * .2)
+    fun boxCost() = if (easy) 300 * 1.16.pow(zone * 1.0) * (1 + zone * .2) else 200.0 + zone * 100
     /** 장비 등급 확률(%) D C B A S SS SSS. 구역과 상관없이 고정이고, 구역이 오르면 장비 레벨만 올라요.
      *  (예전엔 구역마다 좋은 등급이 훨씬 잘 나와서 1구역 고급 뽑기에서 S 이상이 35%였어요) */
     val ODDS = doubleArrayOf(45.0, 30.0, 16.0, 7.0, 1.6, .35, .05)
