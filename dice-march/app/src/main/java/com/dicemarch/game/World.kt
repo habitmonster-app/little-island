@@ -194,9 +194,9 @@ object World {
 
     /** 영웅 h 의 공격이 m 에 맞음. 범위형이면 둘레 적도 같이. */
     private fun heroStrike(h: Data.Hero, m: Mon, mul: Double, ranged: Boolean) {
-        val crit = Random.nextFloat() < .12f + Dice.crit(h.id).toFloat() + Tree.f("g1").toFloat() + Dice.buffCrit().toFloat()
+        val crit = Random.nextFloat() < .12f + Game.pts(h.id, 2) * .003f + Dice.crit(h.id).toFloat() + Tree.f("g1").toFloat() + Dice.buffCrit().toFloat()
         if (crit) { critRow++; if (critRow >= 3) { critRow = 0; bump("triple", 1.0) } } else critRow = 0
-        val d = Game.heroHit(h) * mul * (if (crit) 2.0 * (1 + Tree.f("r2")) else 1.0) * (.9 + Random.nextDouble() * .2) * (if (slotOf(h.id) > 0) 1 + Tree.f("p2") else 1.0)
+        val d = Game.heroHit(h) * mul * (if (crit) (2.0 + Game.pts(h.id, 3) * .02) * (1 + Tree.f("r2")) else 1.0) * (.9 + Random.nextDouble() * .2) * (if (slotOf(h.id) > 0) 1 + Tree.f("p2") else 1.0)
         if (Random.nextDouble() < Tree.f("y3")) later(.12f) { mons.filter { !it.dead && it.wx - cam < ww }.randomOrNull()?.let { t -> addFx("hit_spark", 48, 5, 25f, 4, t.wx - cam, lane() - 60, 2f, true); hit(t, d * .6, 4, false) } }
         val targets = if (h.aoe) mons.filter { !it.dead && abs(it.wx - m.wx) < 70 * Game.area(h) } else listOf(m)
         if (h.aoe && ranged) boom(h.ess, m.wx - cam, lane() - 18, .7f * Game.area(h).toFloat())

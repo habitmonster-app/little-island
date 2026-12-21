@@ -37,9 +37,10 @@ jobs:
             mkdir -p st
             adb install -r dm.apk
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 0; sleep 6; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 2; sleep 7; adb shell input swipe 540 2150 540 1450 600; sleep 1; adb shell input swipe 540 2150 540 1450 600; sleep 1; adb shell input swipe 540 2150 540 1750 600; sleep 2; adb exec-out screencap -p > st/enh_0.png
-            for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do adb shell input tap 960 1560; adb shell input tap 960 1700; adb shell input tap 960 1840; adb shell input tap 960 1980; adb shell input tap 960 2120; done
-            sleep 3; adb exec-out screencap -p > st/enh_1.png; adb shell input tap 960 1700; sleep 0.5; adb exec-out screencap -p > st/enh_2.png
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 2; sleep 7; adb exec-out screencap -p > st/gear_0.png; adb shell input swipe 540 2150 540 1500 600; sleep 2; adb exec-out screencap -p > st/gear_1.png; adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 2 --es dlg item; sleep 8; adb exec-out screencap -p > st/gear_2.png; adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es tab 2 --es dlg bagitem; sleep 8; adb exec-out screencap -p > st/gear_3.png; adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 1; sleep 7; adb exec-out screencap -p > st/hero_0.png; adb shell input swipe 540 2150 540 1700 600; sleep 2; adb exec-out screencap -p > st/hero_1.png
       - name: 올리기
         if: always()
         env:

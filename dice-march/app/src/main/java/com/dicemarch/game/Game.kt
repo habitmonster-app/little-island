@@ -139,7 +139,7 @@ object Game {
             o.optJSONArray("lv")?.let { l -> for (i in 0 until min(4, l.length())) lv[i] = l.optInt(i) }
             optShake = o.optBoolean("os", true); optVib = o.optBoolean("ov", true); optWx = o.optBoolean("ow", true); optNum = o.optBoolean("on", true); skinOwned.clear(); skinOn.clear(); frameOwned.clear(); o.optJSONArray("pfw")?.let { for (i in 0 until it.length()) frameOwned.add(it.getInt(i)) }; skinRw = o.optInt("skr"); o.optJSONArray("sko")?.let { for (i in 0 until it.length()) { val k = it.getString(i); skinOwned.add(if (k.contains(':')) k else k + ":" + ((OLD_TIER[k] ?: 0) + 1)) } }   // 예전(영웅마다 1벌) 저장은 같은 옷의 새 번호로
             o.optJSONArray("skn")?.let { for (i in 0 until it.length()) { val k = it.getString(i); skinOn[k] = (OLD_TIER[k] ?: 0) + 1 } }
-            o.optJSONObject("skn2")?.let { m -> for (k in m.keys()) skinOn[k] = m.optInt(k, 1) }; optFlash = o.optBoolean("ofl", true); optRed = o.optBoolean("ord", true); optSkill = o.optBoolean("osk", true); optBgm = o.optBoolean("obg", true); introSeen = o.optBoolean("ist", true)
+            o.optJSONObject("skn2")?.let { m -> for (k in m.keys()) skinOn[k] = m.optInt(k, 1) }; optFlash = o.optBoolean("ofl", true); optRed = o.optBoolean("ord", true); optSkill = o.optBoolean("osk", true); optBgm = o.optBoolean("obg", true); heroPts.clear(); o.optJSONObject("hpt")?.let { m -> for (k in m.keys()) { val a = m.optJSONArray(k) ?: continue; heroPts[k] = IntArray(4) { i -> a.optInt(i) } } }; introSeen = o.optBoolean("ist", true)
             attDay = o.optInt("atd"); attLast = o.optLong("atl")
             pfHero = o.optString("pfh", ""); pfFrame = o.optInt("pff"); maxG = o.optInt("mxg", -1); att7 = o.optBoolean("at7")
             o.optJSONArray("pfo")?.let { a -> for (i in 0 until a.length()) pfOwned.add(a.getString(i)) }
@@ -171,7 +171,7 @@ object Game {
     fun save() {
         last = System.currentTimeMillis()
         val o = JSONObject()
-        o.put("gold", gold); o.put("eco", 3); o.put("gold0", goldOld); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("os", optShake); o.put("ov", optVib); o.put("ow", optWx); o.put("on", optNum); o.put("skr", skinRw); o.put("pfw", JSONArray(frameOwned.toList())); o.put("sko", JSONArray(skinOwned.toList())); o.put("skn2", JSONObject(skinOn as Map<*, *>)); o.put("ofl", optFlash); o.put("ord", optRed); o.put("osk", optSkill); o.put("obg", optBgm); o.put("ist", introSeen); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
+        o.put("gold", gold); o.put("eco", 3); o.put("gold0", goldOld); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("os", optShake); o.put("ov", optVib); o.put("ow", optWx); o.put("on", optNum); o.put("skr", skinRw); o.put("pfw", JSONArray(frameOwned.toList())); o.put("sko", JSONArray(skinOwned.toList())); o.put("skn2", JSONObject(skinOn as Map<*, *>)); o.put("ofl", optFlash); o.put("ord", optRed); o.put("osk", optSkill); o.put("obg", optBgm); o.put("hpt", JSONObject().apply { for ((k, v) in heroPts) put(k, JSONArray(v.toList())) }); o.put("ist", introSeen); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
         o.put("own", JSONArray(owned.toList())); o.put("party", JSONArray(party))
         o.put("promo", JSONObject(promo as Map<*, *>)); o.put("stars", JSONObject(stars as Map<*, *>)); o.put("cnt", JSONObject(cnt as Map<*, *>))
         o.put("tf", JSONArray(tf.toList())); o.put("tails", tails); o.put("hk", hoyaKills)
@@ -294,10 +294,24 @@ object Game {
     /** 영웅 한 명의 한 번 공격 피해 (무기 세기와 쿨타임, 고유 보너스, 승급, 장비 반영). */
     fun heroHit(h: Data.Hero): Double {
         val per = h.f.pow(.6) * (h.cd / .9)
-        val bonus = 1 + (h.dp + min(pr(h.id), 4) * 3 + gearH(h.id, "dmg") + (if (h.id == "hoya") tails * 3.0 else 0.0)) / 100
+        val bonus = 1 + (h.dp + pts(h.id, 0) + min(pr(h.id), 4) * 3 + gearH(h.id, "dmg") + (if (h.id == "hoya") tails * 3.0 else 0.0)) / 100
         return dmg() * per * bonus * Dice.dmgMul(h.id)
     }
-    fun heroIntv(h: Data.Hero) = h.cd * baseIntv() / .9 / (1 + (h.cr + gearH(h.id, "cd")) / 100) / Dice.spdMul(h.id) / (1 + Tree.f("y1")) / Dice.buffSpd()
+    // ---------- 동료 강화: 영웅 레벨마다 영웅별 점수 3점, 네 능력에 찍고 공짜로 되돌려요 ----------
+    val heroPts = HashMap<String, IntArray>()
+    val PT_NAMES = arrayOf("피해량", "공격 속도", "치명타 확률", "치명타 피해")
+    val PT_STEP = doubleArrayOf(1.0, .5, .3, 2.0)   // 1점에 +1%, +0.5%, +0.3%p, +2%
+    fun pts(id: String, i: Int) = heroPts[id]?.get(i) ?: 0
+    fun ptsMax() = (hl - 1) * 3
+    fun ptsLeft(id: String) = ptsMax() - (heroPts[id]?.sum() ?: 0)
+    fun ptAdd(id: String, i: Int, d: Int): Boolean {
+        val a = heroPts.getOrPut(id) { IntArray(4) }
+        if (d > 0 && ptsLeft(id) < d) return false
+        if (d < 0 && a[i] + d < 0) return false
+        a[i] += d; save(); return true
+    }
+    fun ptReset(id: String) { heroPts.remove(id); save() }
+    fun heroIntv(h: Data.Hero) = h.cd * baseIntv() / .9 / (1 + pts(h.id, 1) * .005) / (1 + (h.cr + gearH(h.id, "cd")) / 100) / Dice.spdMul(h.id) / (1 + Tree.f("y1")) / Dice.buffSpd()
     fun area(h: Data.Hero) = 1 + (h.ar + gearH(h.id, "size")) / 100
 
     class Up(val nm: String, val base: Double, val g: Double, val max: Int)
