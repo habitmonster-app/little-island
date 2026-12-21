@@ -117,7 +117,7 @@ class MainActivity : Activity() {
         override fun onDraw(c: Canvas) {
             val s = min(width, height) / 390f
             World.vw = width / s; World.vh = height / s; World.fieldH = height / s; World.top = if (wp) 34f else 0f; World.wallpaper = wp
-            World.Z = World.pickZ(.4f, s)  // 앱도 배경화면과 같은 먼 거리로 (도트 1칸 = 화면 정수 픽셀)
+            World.Z = World.pickZ(.6f, s)  // 참고 영상 속 캐릭터 크기에 맞춤 (2026-12-22, 전에는 .4). 배경화면과 같은 값
             World.tick(SystemClock.uptimeMillis())
             World.render(c, s)
             postInvalidateOnAnimation()

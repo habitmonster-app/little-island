@@ -62,7 +62,7 @@ class MarchWallpaperService : WallpaperService() {
             // 가로 모드: 짧은 쪽(높이) 기준으로 크기를 잡아서 세로일 때와 같은 먼 거리로 보이게 해요
             val s = minOf(sw, h) / 390f
             World.vw = sw / s; World.vh = h / s; World.fieldH = h / s; World.top = 34f; World.wallpaper = true
-            World.Z = World.pickZ(.4f, s)
+            World.Z = World.pickZ(.6f, s)
             World.tick(SystemClock.uptimeMillis())
             val c = try { holder.lockHardwareCanvas() } catch (e: Exception) { null } ?: try { holder.lockCanvas() } catch (e: Exception) { null }
             if (c != null) {

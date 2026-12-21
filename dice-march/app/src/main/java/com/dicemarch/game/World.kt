@@ -579,7 +579,7 @@ object World {
         val maxHp = Game.maxHp()
         var walking = false
         if (dead) deadT += dt
-        goldPopT += dt; if (goldPopT > .7f && goldPop >= 1) { num(hx() + 6, lane() - 58, "+" + Game.fmt(goldPop), 0xFFFFCF4A.toInt(), false); goldPop -= kotlin.math.floor(goldPop); goldPopT = 0f }
+        goldPopT += dt; if (goldPopT > .7f && goldPop >= 1) { num(hx() + 6, lane() - 92, "+" + Game.fmt(goldPop), 0xFFFFCF4A.toInt(), false); goldPop -= kotlin.math.floor(goldPop); goldPopT = 0f }
         else {
             // 회복: 장비 회복, 붕대, 텃밭
             var reg = maxHp * (if (tg != null) .004 else .03) + maxHp * Game.gear("regen") / 100
