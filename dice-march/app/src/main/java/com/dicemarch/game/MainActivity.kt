@@ -48,7 +48,7 @@ class MainActivity : Activity() {
     private val tabBtns = ArrayList<Pair<LinearLayout, TextView>>(); private val tabDots = HashMap<Int, View>()
     private var builtInv = -1; private var builtHero = -1; private var builtShop = -1
     private val tick = object : Runnable { override fun run() {
-        if ((tab == 2 && builtInv != Game.invVer) || (tab == 1 && builtHero != Game.heroVer) || (tab == 3 && builtShop != Game.shopVer) || (tab == 4 && builtDice != Dice.ver) || (tab == 5 && builtTree != Tree.ver)) buildList()
+        if ((tab == 2 && builtInv != Game.invVer) || (tab == 1 && builtHero != Game.heroVer) || (tab == 3 && builtShop != Game.shopVer) || (tab == 4 && builtDice != Dice.ver)) buildList()   // 패시브 판은 스스로 다시 그려서 새로 만들 필요가 없어요 (새로 만들면 보던 자리가 맨 위로 튕김)
         refresh(); updDots(); guideTick(); bannerV?.let { val v = if (Game.adsOff()) View.GONE else View.VISIBLE; if (it.visibility != v) it.visibility = v }; moreT++; updMore(); ui.postDelayed(this, 250)
     } }
 
