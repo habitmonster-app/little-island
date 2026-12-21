@@ -991,7 +991,7 @@ class MainActivity : Activity() {
         val cols = arrayOf("red", "yellow", "green", "purple")
         for (i in 0 until 4) row(iconView(die(cols[i], i + 2)), true, null, { Game.ptAdd(id, i, -1) }, { if (!Game.ptAdd(id, i, 1)) toast("남은 점수가 없어요. 영웅 레벨이 오르면 생겨요") }) { t1, t2, a, b ->
             val n = Game.pts(id, i); val st = Game.PT_STEP[i]
-            fun f(v: Double) = "+" + (if (v % 1.0 == 0.0) v.toInt().toString() else String.format("%.1f", v)) + (if (i == 2) "%p" else "%")
+            fun f(v: Double) = "+" + (if (i == 0) v.toInt().toString() else String.format(if (i == 2) "%.2f" else "%.1f", v)) + (if (i == 2) "%p" else "%")
             t1.text = Game.PT_NAMES[i] + " · " + n + "점"; t2.text = f(n * st) + " → " + f((n + 1) * st)
             a?.let { setBtn(it, "−", n > 0, col = 0xFF7A4E2B.toInt()) }
             setBtn(b, "+ 찍기", true, col = if (Game.ptsLeft(id) > 0) 0xFF3D8C4A.toInt() else 0xFF5A4A3C.toInt())

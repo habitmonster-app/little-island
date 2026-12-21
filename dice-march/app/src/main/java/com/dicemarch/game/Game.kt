@@ -327,7 +327,7 @@ object Game {
     // ---------- 동료 강화: 영웅 레벨마다 영웅별 점수 3점, 네 능력에 찍고 공짜로 되돌려요 ----------
     val heroPts = HashMap<String, IntArray>()
     val PT_NAMES = arrayOf("피해량", "공격 속도", "치명타 확률", "치명타 피해")
-    val PT_STEP = doubleArrayOf(1.0, .5, .3, 2.0)   // 1점에 +1%, +0.5%, +0.3%p, +2%
+    val PT_STEP = doubleArrayOf(1.0, .2, .03, .6)   // 1점에 +1%, +0.5%, +0.3%p, +2%
     fun pts(id: String, i: Int) = heroPts[id]?.get(i) ?: 0
     fun ptsMax() = (hl - 1) * 3
     fun ptsLeft(id: String) = ptsMax() - (heroPts[id]?.sum() ?: 0)
@@ -338,7 +338,7 @@ object Game {
         a[i] += d; save(); return true
     }
     fun ptReset(id: String) { heroPts.remove(id); save() }
-    fun heroIntv(h: Data.Hero) = h.cd * baseIntv() / .9 / (1 + pts(h.id, 1) * .005) / (1 + (h.cr + gearH(h.id, "cd")) / 100) / Dice.spdMul(h.id) / (1 + Tree.f("y1")) / Dice.buffSpd()
+    fun heroIntv(h: Data.Hero) = h.cd * baseIntv() / .9 / (1 + pts(h.id, 1) * .002) / (1 + (h.cr + gearH(h.id, "cd")) / 100) / Dice.spdMul(h.id) / (1 + Tree.f("y1")) / Dice.buffSpd()
     fun area(h: Data.Hero) = 1 + (h.ar + gearH(h.id, "size")) / 100
 
     class Up(val nm: String, val base: Double, val g: Double, val max: Int)
