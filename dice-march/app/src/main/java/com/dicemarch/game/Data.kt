@@ -63,8 +63,8 @@ object Data {
         val e = o.getJSONArray("enh"); enh = DoubleArray(e.length()) { e.getDouble(it) }
         val bs = o.getJSONObject("bosses")
         for (k in bs.keys()) { val b = bs.getJSONObject(k); bosses[k] = BossSkill(b.getString("nm"), b.getString("desc"), b.getDouble("mul"), b.getDouble("ev")) }
-        // 구역마다 다른 보너스: 초원 이동, 독숲 치명타, 사막 골드, 서리 체력, 용암 피해, 묘지 경험치
-        val bon = listOf("이동 속도 +6%", "치명타 확률 +5%", "골드 +15%", "체력 +20%", "피해 +8%", "경험치 +8%")
+        // 구역마다 다른 보너스: 초원 이동, 독숲 공격 속도, 사막 골드, 서리 체력, 용암 피해, 묘지 경험치
+        val bon = listOf("이동 속도 +6%", "공격 속도 +5%", "골드 +15%", "체력 +20%", "피해 +8%", "경험치 +8%")
         for ((zi, z) in World.ZONES.withIndex()) for (m in z.n) {
             val h = Hero("m_" + m.first, m.second, z.nm + " 몬스터", "", "몸으로 부딪치기", "근접", z.c, .6, 1.2, false,
                 if (zi == 3) 120.0 else 100.0, if (zi == 4) 8.0 else 0.0, if (zi == 1) 5.0 else 0.0, 0.0, if (zi == 2) 15.0 else 0.0, if (zi == 5) 8.0 else 0.0, if (zi == 0) 6.0 else 0.0,

@@ -327,7 +327,7 @@ object Game {
     // ---------- 동료 강화: 영웅 레벨마다 영웅별 점수 3점, 네 능력에 찍고 공짜로 되돌려요 ----------
     val heroPts = HashMap<String, IntArray>()
     val PT_NAMES = arrayOf("피해량", "공격 속도", "치명타 확률", "치명타 피해")
-    val PT_STEP = doubleArrayOf(1.0, .2, .03, .6)   // 1점에 +1%, +0.5%, +0.3%p, +2%
+    val PT_STEP = doubleArrayOf(1.0, .2, .03, .6)   // 1점에 +1%, +0.2%, +0.03%p, +0.6% (참고 게임처럼 조금씩만)
     fun pts(id: String, i: Int) = heroPts[id]?.get(i) ?: 0
     fun ptsMax() = (hl - 1) * 3
     fun ptsLeft(id: String) = ptsMax() - (heroPts[id]?.sum() ?: 0)

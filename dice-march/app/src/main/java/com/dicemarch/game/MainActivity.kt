@@ -1525,10 +1525,40 @@ class MainActivity : Activity() {
         sb.append("\n[ 스킨 ]\n공격력·골드  +").append(Game.skinPct()).append("%  (").append(Game.skinOwned.size).append("벌)\n")
         sb.append("\n[ 주사위 보물 ]\n")
         for (i in Game.RELICS.indices) sb.append(Game.RELICS[i].stat).append("  +").append(Game.relicPct(i).toInt()).append("%  (Lv").append(Game.relic[i]).append(")\n")
+        var re: (() -> Unit)? = null
+        fun n1(v: Double) = if (v == 0.0) "–" else (if (v % 1.0 == 0.0) v.toInt().toString() else String.format(if (v < 1) "%.2f" else "%.1f", v)) + "%"
         pixDialog("능력치") { b, _ ->
-            sb.toString().trim().split("\n\n").forEachIndexed { i, part -> b.gap(dCard(dText(part)), if (i == 0) 0f else 5f) }
+            // 영웅별 표: 기본 / 장비 / 강화 / 총합 (어디서 얼마가 오는지 한눈에)
+            if (!Game.party.contains(statHero)) statHero = Game.party.firstOrNull() ?: ""
+            val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            for ((i, id) in Game.party.withIndex()) { val h = Data.heroById[id] ?: continue; val on = id == statHero
+                val cell = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = nine(if (on) R.drawable.pix_card_gold else R.drawable.pix_card); setPadding(dpi(5f), dpi(4f), dpi(5f), dpi(5f)) }
+                cell.addView(ImageView(this).apply { setImageDrawable(heroIcon(h)); scaleType = ImageView.ScaleType.FIT_CENTER }, LinearLayout.LayoutParams(dpi(30f), dpi(30f)))
+                cell.addView(tv(12.5f, 0xFFFFF3DC.toInt()).apply { text = h.nm; setPadding(dpi(4f), 0, 0, 0) }, LinearLayout.LayoutParams(0, -2, 1f))
+                cell.setOnClickListener { statHero = id; re?.invoke() }
+                bar.addView(cell, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i > 0) leftMargin = dpi(4f) }) }
+            b.addView(bar)
+            Data.heroById[statHero]?.let { h -> val id = h.id
+                fun line(cells: List<String>, head: Boolean) = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL
+                    for ((i, t) in cells.withIndex()) addView(tv(if (head) 11f else 13f, if (head) 0xFFD9C7A3.toInt() else if (i == 3) 0xFFFFD76A.toInt() else 0xFFFFF3DC.toInt()).apply { text = t; gravity = Gravity.CENTER; if (!head) { background = nine(R.drawable.pix_slot); setPadding(0, dpi(6f), 0, dpi(7f)) } }, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i > 0) leftMargin = dpi(3f) }) }
+                val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                box.addView(line(listOf("기본", "장비", "강화", "총합"), true))
+                fun stat(nm: String, base: Double, gear: Double, up: Double, note: String) {
+                    box.addView(dText(nm, 13.5f, 0xFFFFE7A8.toInt()), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(6f) })
+                    box.addView(line(listOf(n1(base), n1(gear), n1(up), n1(base + gear + up)), false), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(2f) })
+                    box.addView(dText(note, 11.5f, 0xFFB9A88C.toInt()), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(1f) }) }
+                stat("피해량", h.dp + min(Game.pr(id), 4) * 3.0, Game.gearH(id, "dmg"), Game.pts(id, 0) * Game.PT_STEP[0], "지금 한 방 " + Game.fmt(Game.heroHit(h)) + " · 기본은 영웅 보너스와 승급")
+                stat("공격 속도", h.cr, Game.gearH(id, "cd"), Game.pts(id, 1) * Game.PT_STEP[1], "지금 " + String.format("%.2f", Game.heroIntv(h)) + "초마다 한 번 공격")
+                stat("치명타 확률", 12 + (Dice.crit(id) + Tree.f("g1")) * 100, 0.0, Game.pts(id, 2) * Game.PT_STEP[2], "기본은 12%에 주사위와 패시브를 더한 값")
+                stat("치명타 피해", 200.0, 0.0, Game.pts(id, 3) * Game.PT_STEP[3], "치명타가 터지면 한 방에 이만큼 곱해요")
+                b.gap(dCard(box), 5f)
+                b.gap(dCard(dText("한 방 = 파티 공격력 × 영웅 무기 × (100% + 피해량) × 주사위\n강화 칸은 영웅 탭의 동료 강화에서 찍은 점수예요.", 12.5f, 0xFFD9C7A3.toInt())), 5f)
+            }
+            sb.toString().trim().split("\n\n").forEach { part -> b.gap(dCard(dText(part)), 5f) }
         }
+        re = lastRefill
     }
+    private var statHero = ""
     private fun buildGear() {
         // 누구 장비인지 고르기: 출전 영웅이 앞, 나머지 가진 영웅이 뒤
         val selBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dpi(6f), 0, 0) }
