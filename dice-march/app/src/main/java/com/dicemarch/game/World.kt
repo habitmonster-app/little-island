@@ -40,7 +40,7 @@ object World {
     }
     private fun skm(id: String, k: String) = skMeta[id]?.get(k)?.takeIf { it.w >= 8 && it.h >= 8 }
     private val sfx = ArrayList<SFx>()
-    private const val SKK = .62f   // 원본 PNG 1칸 → 세상 단위
+    private const val SKK = .48f   // 원본 PNG 1칸 → 세상 단위
     private fun playSk(id: String, k: String, x: Float, y: Float, rot: Float = 0f, follow: Int = -1, sc: Float = 1f): Boolean {
         val m = skm(id, k) ?: return false
         if (sfx.size > 40) return true
@@ -149,7 +149,7 @@ object World {
     private fun later(sec: Float, f: () -> Unit) { timers.add(Pair(tod + sec, f)) }
     private fun num(x: Float, y: Float, s: String, col: Int, big: Boolean) { if (!Game.optNum && !big) return; nums.add(Num((x * Z).coerceIn(48f, vw - 48f), max(y * Z, top + (if (wallpaper) 60f else 132f)), s, col, big)) }
     private fun addFx(n: String, cell: Int, fr: Int, fps: Float, row: Int, x: Float, y: Float, sc: Float, add: Boolean) { fx.add(Fx(n, cell, fr, fps, row, x, y, sc, add)) }
-    private fun boom(row: Int, x: Float, y: Float, sc: Float) = addFx("explosion", 128, 8, 21f, row, x, y, sc, true)
+    private fun boom(row: Int, x: Float, y: Float, sc: Float) = addFx("explosion", 128, 8, 21f, row, x, y, sc * .7f, true)
     private fun say(i: Int, s: String, col: Int) = num(slotX(i) + 10, slotY(i) - 104, s, col, false)
 
     /** 지금 파티·지역에서 곧 쓸 그림 이름들 (앱을 켤 때 미리 읽기용) */
@@ -695,7 +695,7 @@ object World {
         mons.removeAll { (it.dead && it.dt > .6f) || it.wx - cam < -200 }
         fx.removeAll { it.t += dt; it.t * it.fps >= it.fr }
         sfx.removeAll { it.t += dt; it.t * it.m.fps >= it.m.n }
-        Cast.S = if (wallpaper) 1.35f else 1.2f   // 사용자: 번개·날아가는 공격이 너무 커서 조금 줄임
+        Cast.S = if (wallpaper) .95f else .9f   // 사용자: 번개·날아가는 공격이 너무 커서 조금 줄임
         Cast.update(dt) { if (!wallpaper) shake = max(shake, .22f) }
         nums.removeAll { it.t += dt; it.t >= .9f }
         toasts.removeAll { it.t += dt; it.t >= 3.2f }
@@ -991,8 +991,8 @@ object World {
                 dR.set(xx, yy, xx + w, yy + h); c.drawBitmap(b, null, dR, cloudP)
             }
         }
-        bg("far")?.let { tileX(c, it, .12f, gTop - it.height * 2f - 20) }
-        bg("trees")?.let { tileX(c, it, .45f, gTop - it.height * 2f + 6) }
+        bg("far")?.let { tileX(c, it, .12f, gTop - it.height * 3f - 26, 3f) }
+        bg("trees")?.let { tileX(c, it, .45f, gTop - it.height * 3f + 9, 3f) }   // 나무를 캐릭터보다 크게 (참고 영상 비율)
         val gr = bg("ground") ?: return
         tileX(c, gr, 1f, gTop)
         // 더 깊은 땅: 줄무늬 없는 흙 + 드문 돌멩이, 아래로 갈수록 어둡게
@@ -1210,17 +1210,10 @@ object World {
     private var wpStep = -1; private var wpStepAt = -99f
     private fun drawHudWp(c: Canvas) {
         // 홈 화면: 나무 줄 위에 작은 한 줄만 (지역 · 전투 n/10). 골드·피버는 앱에서
-        val gy = (lane() - 6 - (bg("trees")?.height ?: 30) * 2f) * Z - 34; val z = zone()
+        val gy = (lane() - 6 - (bg("trees")?.height ?: 30) * 3f) * Z - 14; val z = zone()
         val lapW = Game.zone / ZONES.size
         outlined(c, (Game.zone + 1).toString() + "구역 " + z.nm + (if (lapW > 0) " " + (lapW + 1) + "회차" else "") + wxName() + " · 전투 " + (Game.step + 1) + "/10", 12f, gy, 10.5f, 0xFFFFF3DC.toInt(), Paint.Align.LEFT, 3f)
-        // 작은 진행 칸 10개 (5번째 정예, 10번째 보스) + 그 옆에 작은 피버 표시
-        val py = gy + 9
-        var px = 12f + steps(c, 12f, py + 5, .8f)
-        val nowW = System.currentTimeMillis(); val fonW = Dice.feverUntil > nowW
-        px += 8
-        fill.color = 0xAA000000.toInt(); c.drawRect(px - 1, py - 1, px + 41, py + 5, fill)
-        fill.color = if (fonW) 0xFFFFC94A.toInt() else 0xFFFF9A4E.toInt(); c.drawRect(px, py, px + 40 * (if (fonW) (Dice.feverUntil - nowW) / 30000f else (Dice.fever / 100).toFloat()), py + 4, fill)
-        outlined(c, if (fonW) "피버!" else "피버 " + Dice.fever.toInt() + "%", px + 46, py + 5.5f, 8.5f, if (fonW) 0xFFFFC94A.toInt() else 0xFFFFB36B.toInt(), Paint.Align.LEFT, 2.5f)
+        // 참고 영상처럼 글자는 이 한 줄뿐 (2026-12-22: 진행 칸 10개와 피버 막대는 홈 화면에서 뺌, 앱에는 그대로)
         // 새 전투: "전투 n" 이 잠깐 떠올라요
         if (wpStep != Game.step) { if (wpStep >= 0) wpStepAt = tod; wpStep = Game.step }
         val wpStepT = tod - wpStepAt
