@@ -57,7 +57,7 @@ object World {
     }
     private fun monMid(m: Mon): Float { val w = Sprites["m/" + m.k + "_walk"]; return lane() - (if (w != null) w.height / 4 * m.sc * .42f else 30f) }
 
-    class Shot(var x: Float, var y: Float, val m: Mon, val h: Data.Hero) { val tr = ArrayList<FloatArray>() }
+    class Shot(var x: Float, var y: Float, val m: Mon, val h: Data.Hero) { val tr = ArrayList<FloatArray>(); var mk: Data.MateAtk? = null; var slot = 0; var back = false; var d0 = 0f; var hop = 0f }
     class Actor { var st = "walk"; var t = 0f; var cd = .5f; var hitDone = false; var skT = 2f }
     class Toast(val icon: String?, val txt: String, val col: Int) { var t = 0f }
     class Loot(val item: Item, val wx: Float) { var t = 0f; var fly = -1f; var x = 0f; var y = 0f }
@@ -112,7 +112,7 @@ object World {
     private val nums = ArrayList<Num>(); private val shots = ArrayList<Shot>(); private val toasts = ArrayList<Toast>()
     private val motes = List(16) { floatArrayOf(Random.nextFloat(), Random.nextFloat(), .2f + Random.nextFloat() * .6f, Random.nextFloat() * 6) }
     private var shake = 0f; private var fade = 0f; private var spawnT = .5f; var tod = 0f
-    private val acts = arrayOf(Actor(), Actor().apply { skT = 3.6f }, Actor().apply { skT = 5.2f })  // 변신 기술이 한꺼번에 안 터지게
+    private val acts = arrayOf(Actor(), Actor().apply { skT = 3.6f }, Actor().apply { skT = 5.2f }, Actor().apply { skT = 6.8f }, Actor().apply { skT = 8.4f })  // 변신 기술이 한꺼번에 안 터지게
     var heroHp = 0.0; var dead = false; private var deadT = 0f
     private var bannerTxt = ""; private var bannerCol = Color.WHITE; private var bannerT = 9f
     private val timers = ArrayList<Pair<Float, () -> Unit>>()
@@ -134,8 +134,8 @@ object World {
     private fun lane() = wh * (if (wallpaper) .56f else .7f)   // 2026-12-22 사용자: 홈 화면에서 땅이 세로로 너무 길다 → 전투 줄을 조금 내리고 아래는 일찍 어둡게
     private fun has(id: String) = Game.party.contains(id)
     private fun H(id: String) = Data.heroById[id]!!
-    private fun slotX(i: Int) = hx() - i * 54f
-    private fun slotY(i: Int) = lane() + when (i) { 1 -> -3f; 2 -> 3f; else -> 0f }
+    private fun slotX(i: Int) = hx() - i * (if (Game.party.size > 3) 40f else 54f)
+    private fun slotY(i: Int) = lane() + when (i) { 1 -> -3f; 2 -> 3f; 3 -> -2f; 4 -> 4f; else -> 0f }
 
     private fun start() {
         if (started) return; started = true
@@ -172,9 +172,9 @@ object World {
         for (i in 0 until n) {
             val m = when (kind) { 'b' -> z.b; 'e' -> z.e; else -> z.n[Random.nextInt(z.n.size)] }
             val mul = when (kind) { 'b' -> doubleArrayOf(9.0, 1.7, if (Game.easy) 25.0 else 12.0); 'e' -> doubleArrayOf(4.0, 1.4, if (Game.easy) 6.0 else 4.0); else -> doubleArrayOf(1.0 / (1 + (n - 1) * .35), 1.0 / (1 + (n - 1) * .3), 1.0 / n * 1.3) }
-            val hp = Game.mHp(ml) * mul[0] * (if (kind == 'b') 1 - Tree.f("b4") else 1.0)
+            val hp = Game.mHp(ml) * Game.partyHpK() * mul[0] * (if (kind == 'b') 1 - Tree.f("b4") else 1.0)
             val sc = when (kind) { 'n' -> 2f; 'e' -> 1.8f; else -> 1.7f }
-            mons.add(Mon(m.first, m.second, kind, hp, hp, Game.mAtk(ml) * mul[1], Game.mGold(ml) * mul[2], if (kind == 'b') 25.0 else if (kind == 'e') 8.0 else 2.0, cam + ww * 1.02f + i * 48, sc).apply { if (kind == 'b') skT = (Data.bosses[k]?.every ?: 6.0).toFloat() + 2 })
+            mons.add(Mon(m.first, m.second, kind, hp, hp, Game.mAtk(ml) * Game.partyAtkK() * mul[1], Game.mGold(ml) * mul[2], if (kind == 'b') 25.0 else if (kind == 'e') 8.0 else 2.0, cam + ww * 1.02f + i * 48, sc).apply { if (kind == 'b') skT = (Data.bosses[k]?.every ?: 6.0).toFloat() + 2 })
         }
         groupLeft = n
         if (kind == 'b') { banner("보스 등장 · " + z.b.second, 0xFFFF7A6E.toInt()); shake = .5f; bump("bossmeet", 1.0) }
@@ -204,6 +204,18 @@ object World {
         for (t in targets) {
             hit(t, d * (if (t === m) 1.0 else .6), h.ess, crit && t === m)
             if (h.id == "veno" && !t.dead) { t.psnT = 4f; t.psnD = Game.heroHit(h) * .3 }
+        }
+    }
+
+    /** 몬스터 동료의 고유 공격이 맞음: 여러 번 치기, 독·화상, 얼리기, 옆의 적까지 */
+    private fun mateStrike(h: Data.Hero, m: Mon, ma: Data.MateAtk) {
+        for (k in 0 until ma.hits) later(k * .12f) {
+            if (!m.dead) {
+                heroStrike(h, m, ma.mul, true)
+                if (ma.psn > 0 && !m.dead) { m.psnT = 3f; m.psnD = max(m.psnD, Game.heroHit(h) * ma.psn) }
+                if (ma.frz > 0 && !m.dead) m.frz = max(m.frz, ma.frz * (if (m.kind == 'b') .5f else 1f))
+                if (ma.splash > 0) { boom(h.ess, m.wx - cam, lane() - 18, .55f); mons.filter { it !== m && !it.dead && abs(it.wx - m.wx) < 70 }.forEach { hit(it, Game.heroHit(h) * ma.mul * ma.splash, h.ess, false) } }
+            }
         }
     }
 
@@ -594,13 +606,13 @@ object World {
         }
         val speedK = (if (overT > 0) 2f else 1f)
         // 영웅들
-        for (i in 0 until 3) {
+        for (i in 0 until 5) {
             val a = acts[i]; a.t += dt; a.cd -= dt * speedK; a.skT -= dt
             val id = Game.party.getOrNull(i) ?: continue
             val h = H(id)
             if (dead) continue
             if (a.st == "atk") {
-                if (i == 0 && !a.hitDone && a.t >= 3 / 22f) { a.hitDone = true; if (tg != null && tg.wx - cam - hx < range(tg) + 6) heroStrike(h, tg, 1.0, false) }
+                if (i == 0 && !a.hitDone && a.t >= 3 / 22f) { a.hitDone = true; if (tg != null && tg.wx - cam - hx < range(tg) + 6) { val ma = Data.mateAtk[id.removePrefix("m_")].takeIf { Data.isMate(id) }; if (ma != null) mateStrike(h, tg, ma) else heroStrike(h, tg, 1.0, false) } }
                 if (a.t >= 8 / 22f) { a.st = if (walking) "walk" else "idle"; a.t = 0f }
             } else {
                 val want = if (walking) "walk" else "idle"; if (a.st != want) { a.st = want; a.t = 0f }
@@ -609,7 +621,7 @@ object World {
             if (canHit && a.cd <= 0 && a.st != "atk") {
                 a.st = "atk"; a.t = 0f; a.hitDone = false; a.cd = Game.heroIntv(h).toFloat()
                 val hasProj = skm(id, "proj") != null
-                if (i > 0) { val sx = slotX(i) + 20; val sy = slotY(i) - 44; val m = tg!!; later(.14f) { if (!m.dead) shots.add(Shot(sx, sy, m, h)) } }
+                if (i > 0) { val sx = slotX(i) + 20; val sy = slotY(i) - 44; val m = tg!!; val ma = Data.mateAtk[id.removePrefix("m_")].takeIf { Data.isMate(id) }; later(.14f) { if (!m.dead && shots.none { it.mk != null && it.mk!!.st == 'd' && it.slot == i }) shots.add(Shot(sx, sy, m, h).apply { mk = ma; slot = i }) } }
                 // 원본 기본 공격 모습: 탄이 없는 무기(결계·베기·번개 등)나 대장은 영웅 자리에서 한 번 재생
                 if ((!hasProj || i == 0) && sfx.none { it.follow == i && it.key.endsWith("_atk") }) playSk(id, "atk", slotX(i), slotY(i) - 36, 0f, i)
             }
@@ -659,11 +671,17 @@ object World {
         // 날아가는 공격
         val si = shots.iterator()
         while (si.hasNext()) {
-            val s = si.next(); val tx = s.m.wx - cam; val ty = ln - 48
-            val dx = tx - s.x; val dy = ty - s.y; val d = hypot(dx, dy); val sp = 560 * dt
-            s.tr.add(0, floatArrayOf(s.x, s.y)); while (s.tr.size > 6) s.tr.removeAt(s.tr.size - 1)
-            if (d < sp || s.m.dead) {
-                if (!s.m.dead) { if (!s.h.aoe) boom(s.h.ess, tx, ty + 30, .6f); heroStrike(s.h, s.m, 1.0, true) }
+            val s = si.next(); val ma = s.mk
+            val tx = if (s.back) slotX(s.slot) + 20 else s.m.wx - cam; val ty = if (s.back) slotY(s.slot) - 44 else ln - 48
+            val dx = tx - s.x; val dy = ty - s.y; val d = hypot(dx, dy)
+            val sp = (when (ma?.st) { 'd' -> 520f; 'n' -> 760f; 'o' -> 430f; 't' -> 400f; 'f' -> 460f; else -> 560f }) * dt
+            if (s.d0 <= 0f) s.d0 = max(1f, d)
+            s.hop = if (ma != null && (ma.st == 't' || ma.st == 'd') && !s.back) sin((1 - d / s.d0).coerceIn(0f, 1f) * PI.toFloat()) * (if (ma.st == 't') 46f else 14f) else 0f
+            s.tr.add(0, floatArrayOf(s.x, s.y - s.hop)); while (s.tr.size > 6) s.tr.removeAt(s.tr.size - 1)
+            if (s.back) { if (d < sp || s.slot >= Game.party.size) { si.remove(); continue } }
+            else if (d < sp || s.m.dead) {
+                if (!s.m.dead) { if (ma != null) mateStrike(s.h, s.m, ma) else { if (!s.h.aoe) boom(s.h.ess, tx, ty + 30, .6f); heroStrike(s.h, s.m, 1.0, true) } }
+                if (ma != null && ma.st == 'd') { s.back = true; s.d0 = 0f; continue }
                 si.remove(); continue
             }
             s.x += dx / d * sp; s.y += dy / d * sp
@@ -865,14 +883,33 @@ object World {
         // 장비 강화 합계 오라 (+12 파랑, +24 보라, +40 금빛)
         val es = Game.eq(Game.party.firstOrNull() ?: "bolt").sumOf { it?.enh ?: 0 }
         if (es >= 12 && !dead) { val row = if (es >= 40) 4 else if (es >= 24) 2 else 3; addP.alpha = ((.45f + .2f * sin(tod * 3)) * 255).toInt(); cellAt(c, gs, 32, 0, row, hx, ln - 8, 120f, addP); addP.alpha = 255 }
-        if (!dead) for (i in 0 until min(3, Game.party.size)) { val w = Dice.awOf(Game.party[i]); if (w > 0) { addP.alpha = ((.55f + .25f * sin(tod * 4 + i)) * 255).toInt(); cellAt(c, gs, 32, 0, Dice.AW_ROWS[(w - 1) % 5], slotX(i), slotY(i) - 6, 70f + min(w, 5) * 10f, addP); addP.alpha = 255 } }
+        if (!dead) for (i in 0 until min(5, Game.party.size)) { val w = Dice.awOf(Game.party[i]); if (w > 0) { addP.alpha = ((.55f + .25f * sin(tod * 4 + i)) * 255).toInt(); cellAt(c, gs, 32, 0, Dice.AW_ROWS[(w - 1) % 5], slotX(i), slotY(i) - 6, 70f + min(w, 5) * 10f, addP); addP.alpha = 255 } }
         data class E(val y: Float, val f: () -> Unit)
         val ents = ArrayList<E>()
-        for (i in 0 until min(3, Game.party.size)) { val id = Game.party[i]; val yy = slotY(i); ents.add(E(yy) { drawHero(c, i, id, slotX(i), yy) }) }
+        for (i in 0 until min(5, Game.party.size)) { val id = Game.party[i]; val yy = slotY(i); if (shots.any { it.mk != null && it.mk!!.st == 'd' && it.slot == i }) continue; ents.add(E(yy) { drawHero(c, i, id, slotX(i), yy) }) }
         for (m in mons) ents.add(E(ln + (if (m.kind == 'b') 6 else 0) + m.oy) { drawMon(c, m) })
         ents.sortBy { it.y }; ents.forEach { it.f() }
         if (shield) { addP.alpha = 120; cellAt(c, gs, 32, 0, 3, hx, ln - 40, 110f, addP); addP.alpha = 255 }
         for (s in shots) {
+            val ma = s.mk
+            if (ma != null) {   // 몬스터 동료 고유 공격 (도트 모양으로 직접 그려요)
+                val yy = s.y - s.hop; val u = 2f
+                when (ma.st) {
+                    'd' -> { val w = Sprites["m/" + s.h.id.removePrefix("m_") + "_walk"]
+                        s.tr.forEachIndexed { i, p -> if (i % 2 == 1) { fill.color = 0xFFFFFFFF.toInt(); fill.alpha = 70 - i * 10; c.drawRect(p[0] - 26, p[1] + 14, p[0] - 14, p[1] + 26, fill) } }; fill.alpha = 255
+                        sheet(c, w, (tod * 14).toInt() % frames(w), if (s.back) 1 else 2, s.x - 20, s.y + 44 - s.hop, 2f) }
+                    'n' -> { val ang = Math.toDegrees(atan2((ln - 48 - s.y).toDouble(), (s.m.wx - cam - s.x).toDouble())).toFloat()
+                        c.save(); c.rotate(ang, s.x, yy); fill.color = 0xFF140B05.toInt(); c.drawRect(s.x - 9 * u, yy - 1.5f * u, s.x + 5 * u, yy + 1.5f * u, fill)
+                        fill.color = ma.col; c.drawRect(s.x - 8 * u, yy - .5f * u, s.x + 4 * u, yy + .5f * u, fill); fill.color = 0xFFFFFFFF.toInt(); c.drawRect(s.x + 2 * u, yy - .5f * u, s.x + 4 * u, yy + .5f * u, fill); c.restore() }
+                    't' -> { c.save(); c.rotate(tod * 540 % 360, s.x, yy); fill.color = 0xFF140B05.toInt(); c.drawRect(s.x - 4 * u, yy - 4 * u, s.x + 4 * u, yy + 4 * u, fill)
+                        fill.color = ma.col; c.drawRect(s.x - 3 * u, yy - 3 * u, s.x + 3 * u, yy + 3 * u, fill); fill.color = 0x66FFFFFF; c.drawRect(s.x - 3 * u, yy - 3 * u, s.x, yy - u, fill); c.restore() }
+                    else -> { val big = ma.st == 'f'
+                        s.tr.forEachIndexed { i, p -> fill.color = ma.col; fill.alpha = (150 - i * 25).coerceAtLeast(0); val r = ((if (big) 5 else 3) - i * .6f).coerceAtLeast(.5f) * u; c.drawRect(p[0] - r, p[1] - r, p[0] + r, p[1] + r, fill) }; fill.alpha = 255
+                        addP.alpha = 200; cellAt(c, gs, 32, 0, s.h.ess, s.x, yy, if (big) 34f else 24f, addP); addP.alpha = 255
+                        val r = (if (big) 4 else 3) * u; fill.color = ma.col; c.drawRect(s.x - r, yy - r, s.x + r, yy + r, fill); fill.color = 0xFFFFFFFF.toInt(); c.drawRect(s.x - r / 2, yy - r / 2, s.x + r / 2, yy + r / 2, fill) }
+                }
+                continue
+            }
             val pm = skm(s.h.id, "proj")
             if (pm != null) {
                 val ang = Math.toDegrees(atan2((ln - 48 - s.y).toDouble(), (s.m.wx - cam - s.x).toDouble())).toFloat()
@@ -1178,7 +1215,7 @@ object World {
         val h = H(id)
         val w = Dice.awOf(id)
         val awCol = intArrayOf(0xFF8FC4FF.toInt(), 0xFF7EE08A.toInt(), 0xFFC9A2FF.toInt(), 0xFFFF9A6E.toInt(), 0xFFFFE9A0.toInt())
-        val u = 1f / Z; val top = y - 78 - i * 22  // 이름이 안 겹치게 계단식
+        val u = 1f / Z; val top = y - 78 - (i % 3) * 22  // 이름이 안 겹치게 계단식
         val hp = max(0.0, heroHp / Game.maxHp()).toFloat(); val bw = 22 * u
         fill.color = 0xCC000000.toInt(); c.drawRect(x - bw / 2 - u, top - u, x + bw / 2 + u, top + 3 * u, fill)
         fill.color = if (hp > .35f) 0xFF5FE07A.toInt() else 0xFFFF5A4E.toInt(); c.drawRect(x - bw / 2, top, x - bw / 2 + bw * hp, top + 2 * u, fill)

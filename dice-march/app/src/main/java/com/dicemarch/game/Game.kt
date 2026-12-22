@@ -118,6 +118,7 @@ object Game {
         Data.load(c.applicationContext)
         load()
         if (owned.isEmpty()) owned.add("bolt")
+        partyFix()
         if (party.isEmpty()) party.add(owned.first())
     }
 
@@ -195,6 +196,14 @@ object Game {
     /** 파티 전체에 걸리는 능력(체력·골드·경험치·이동·회복): 출전 3명 장비의 평균 */
     fun gear(stat: String): Double = party.sumOf { gearH(it, stat) } / 3.0
     fun inParty(id: String) = party.contains(id)
+    // 부대 5자리 = 영웅 2 + 몬스터 3 (사용자 결정 2026-12-22). 자리가 3을 넘으면 적도 같이 강해져요 (수치는 대략 맞춘 것)
+    const val HERO_MAX = 2; const val MATE_MAX = 3
+    fun typeN(mate: Boolean) = party.count { Data.isMate(it) == mate }
+    fun canJoin(id: String) = !party.contains(id) && typeN(Data.isMate(id)) < (if (Data.isMate(id)) MATE_MAX else HERO_MAX)
+    fun partyFix() { var hn = 0; var mn = 0; val it = party.iterator()
+        while (it.hasNext()) { val id = it.next(); if (Data.isMate(id)) { if (++mn > MATE_MAX) it.remove() } else if (++hn > HERO_MAX) it.remove() } }
+    fun partyHpK() = 1 + .18 * max(0, party.size - 3)
+    fun partyAtkK() = 1 + .1 * max(0, party.size - 3)
 
     // 앱을 꺼 둔 동안(배경화면이 대신 싸우는 동안) 얻은 것: 돌아오면 한 번에 보여 줘요
     var awayK = 0; var awayStone = 0.0; val awayGear = ArrayList<String>()
@@ -207,7 +216,7 @@ object Game {
         val id = "m_" + k; val h = Data.heroById[id] ?: return null
         if (owned.contains(id)) return null
         if (!force && (bookN(k) < MATE_NEED || Math.random() >= MATE_P)) return null
-        owned.add(id); if (party.size < 3) party.add(id)
+        owned.add(id); if (canJoin(id)) party.add(id)
         newMate = id; if (awayMates.size < 12) awayMates.add(id); heroVer++; save()
         return h
     }
