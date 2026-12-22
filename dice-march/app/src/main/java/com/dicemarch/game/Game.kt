@@ -327,12 +327,12 @@ object Game {
         val bonus = 1 + (h.dp + pts(h.id, 0) + min(pr(h.id), 4) * 3 + gearH(h.id, "dmg") + (if (h.id == "hoya") tails * 3.0 else 0.0)) / 100
         return dmg() * per * bonus * Dice.dmgMul(h.id)
     }
-    // ---------- 동료 강화: 영웅 레벨마다 영웅별 점수 3점, 네 능력에 찍고 공짜로 되돌려요 ----------
+    // ---------- 동료 강화: 영웅 레벨마다 영웅별 점수 5점, 네 능력에 찍고 공짜로 되돌려요 ----------
     val heroPts = HashMap<String, IntArray>()
     val PT_NAMES = arrayOf("피해량", "공격 속도", "치명타 확률", "치명타 피해")
     val PT_STEP = doubleArrayOf(1.0, .2, .03, .6)   // 1점에 +1%, +0.2%, +0.03%p, +0.6% (참고 게임처럼 조금씩만)
     fun pts(id: String, i: Int) = heroPts[id]?.get(i) ?: 0
-    fun ptsMax() = (hl - 1) * 3
+    fun ptsMax() = (hl - 1) * 5   // 참고 게임과 같이 레벨마다 5점 (2026-12-22, 전에는 3점)
     fun ptsLeft(id: String) = ptsMax() - (heroPts[id]?.sum() ?: 0)
     fun ptAdd(id: String, i: Int, d: Int): Boolean {
         val a = heroPts.getOrPut(id) { IntArray(4) }

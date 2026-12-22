@@ -951,16 +951,23 @@ class MainActivity : Activity() {
 
     /** 새 동료를 영입하면 한 번 크게 보여 줘요 */
     private fun newHero(h: Data.Hero) {
-        pixDialog("새로운 동료!", "좋아요") { b, d ->
-            val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; background = nine(R.drawable.pix_card_gold); setPadding(dpi(10f), dpi(12f), dpi(10f), dpi(12f)) }
-            box.addView(ImageView(this).apply { setImageDrawable(heroIcon(h)); scaleType = ImageView.ScaleType.FIT_CENTER }, LinearLayout.LayoutParams(dpi(104f), dpi(104f)))
-            box.addView(TextView(this).apply { text = h.nm; typeface = Sprites.title; textSize = 24f; gravity = Gravity.CENTER; setTextColor(0xFFFFD76A.toInt()); setShadowLayer(1f, 2f, 2f, 0xFF140B05.toInt()) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(6f) })
-            box.addView(dText(h.cls, 13.5f, 0xFFD9C7A3.toInt()).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2))
-            b.addView(box)
-            b.gap(dCard(dText(h.ua + "\n" + h.uad, 13.5f)), 6f)
+        pixDialog("새로운 동료!", "확인") { b, d ->
+            val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; background = nine(R.drawable.pix_card_gold); setPadding(dpi(10f), dpi(12f), dpi(10f), dpi(14f)) }
+            // 그림 뒤에 둥근 금빛과 얇은 고리 (참고 화면처럼)
+            val glow = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; gradientType = android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT; gradientRadius = dp(78f); colors = intArrayOf(0x88FFC94A.toInt(), 0x22FFC94A, 0x00000000) }
+            val ring = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(0); setStroke(dpi(1f), 0x99FFD76A.toInt(), dp(3f), dp(4f)) }
+            val fr = FrameLayout(this)
+            fr.addView(View(this).apply { background = glow }, FrameLayout.LayoutParams(dpi(156f), dpi(156f), Gravity.CENTER))
+            fr.addView(View(this).apply { background = ring }, FrameLayout.LayoutParams(dpi(140f), dpi(140f), Gravity.CENTER))
+            fr.addView(ImageView(this).apply { setImageDrawable(heroIcon(h)); scaleType = ImageView.ScaleType.FIT_CENTER }, FrameLayout.LayoutParams(dpi(104f), dpi(104f), Gravity.CENTER))
+            box.addView(fr, LinearLayout.LayoutParams(-1, dpi(160f)))
+            box.addView(TextView(this).apply { text = h.nm; typeface = Sprites.title; textSize = 25f; gravity = Gravity.CENTER; setTextColor(0xFFFFF3DC.toInt()); setShadowLayer(1f, 2f, 2f, 0xFF140B05.toInt()) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(4f) })
+            box.addView(tv(13f, 0xFFD9C7A3.toInt()).apply { text = h.cls; gravity = Gravity.CENTER; background = nine(R.drawable.pix_slot); setPadding(dpi(12f), dpi(5f), dpi(12f), dpi(6f)) }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dpi(7f) })
+            box.addView(TextView(this).apply { text = h.bonus; typeface = Sprites.title; textSize = 17f; gravity = Gravity.CENTER; setTextColor(0xFFFFD76A.toInt()); setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(9f) })
             val at = Game.party.indexOf(h.id)
-            if (at >= 0) b.gap(dText((at + 1).toString() + "번 자리로 바로 출전했어요", 13f, 0xFF9EF07A.toInt()).apply { gravity = Gravity.CENTER }, 8f)
-            else b.gap(dOpt("행진 대형에서 출전시키기", 0xFF3D8C4A.toInt()) { d.dismiss(); formation(0) }, 8f)
+            box.addView(dText(if (at >= 0) "부대에 합류했어요. " + (at + 1) + "번 자리로 바로 출전!" else "부대에 합류했어요. 지금은 예비 동료예요", 13f, if (at >= 0) 0xFF9EF07A.toInt() else 0xFFD9C7A3.toInt()).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(6f) })
+            b.addView(box)
+            if (at < 0) b.gap(dOpt("행진 대형에서 출전시키기", 0xFF3D8C4A.toInt()) { d.dismiss(); formation(0) }, 8f)
         }
     }
 
@@ -969,7 +976,7 @@ class MainActivity : Activity() {
     private fun heroUp() {
         if (Game.party.isEmpty()) return
         if (!Game.party.contains(upHero)) upHero = Game.party[0]
-        header("동료 강화 · 영웅 레벨이 오르면 영웅마다 3점씩 생겨요", null, null)
+        header("동료 강화 · 영웅 레벨이 오르면 영웅마다 5점씩 생겨요", null, null)
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         for ((i, id) in Game.party.withIndex()) { val h = Data.heroById[id] ?: continue; val on = id == upHero
             val cell = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = if (on) nine(R.drawable.pix_card_gold) else nine(R.drawable.pix_card); setPadding(dpi(6f), dpi(5f), dpi(6f), dpi(5f)) }
@@ -988,13 +995,35 @@ class MainActivity : Activity() {
             t1.text = "LV. " + Game.hl + " · " + h.nm; t2.text = "남은 점수 " + Game.ptsLeft(id) + " / " + Game.ptsMax()
             setBtn(b, "모두\n되돌리기", Game.ptsLeft(id) < Game.ptsMax(), col = 0xFF5A3A3A.toInt())
         }
+        // 참고 화면 모양: 왼쪽 큰 −, 가운데 이름·"레벨 n"·지금 값 → 다음 값, 오른쪽 큰 +
         val cols = arrayOf("red", "yellow", "green", "purple")
-        for (i in 0 until 4) row(iconView(die(cols[i], i + 2)), true, null, { Game.ptAdd(id, i, -1) }, { if (!Game.ptAdd(id, i, 1)) toast("남은 점수가 없어요. 영웅 레벨이 오르면 생겨요") }) { t1, t2, a, b ->
-            val n = Game.pts(id, i); val st = Game.PT_STEP[i]
-            fun f(v: Double) = "+" + (if (i == 0) v.toInt().toString() else String.format(if (i == 2) "%.2f" else "%.1f", v)) + (if (i == 2) "%p" else "%")
-            t1.text = Game.PT_NAMES[i] + " · " + n + "점"; t2.text = f(n * st) + " → " + f((n + 1) * st)
-            a?.let { setBtn(it, "−", n > 0, col = 0xFF7A4E2B.toInt()) }
-            setBtn(b, "+ 찍기", true, col = if (Game.ptsLeft(id) > 0) 0xFF3D8C4A.toInt() else 0xFF5A4A3C.toInt())
+        for (i in 0 until 4) {
+            val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            val minus = btn("−", 0xFF7A4E2B.toInt(), Color.WHITE, 22f)
+            val plus = btn("+", 0xFFD9962B.toInt(), Color.WHITE, 22f)
+            val mid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = nine(R.drawable.pix_card); setPadding(dpi(10f), dpi(6f), dpi(8f), dpi(7f)) }
+            val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            top.addView(ImageView(this).apply { setImageDrawable(die(cols[i], i + 2)) }, LinearLayout.LayoutParams(dpi(16f), dpi(16f)).apply { rightMargin = dpi(5f) })
+            top.addView(tv(13f, 0xFFFFF3DC.toInt()).apply { text = Game.PT_NAMES[i] }, LinearLayout.LayoutParams(0, -2, 1f))
+            val lvT = tv(11.5f, 0xFFFFB36B.toInt()).apply { background = nine(R.drawable.pix_slot); setPadding(dpi(7f), dpi(2f), dpi(7f), dpi(3f)) }
+            top.addView(lvT)
+            val valT = TextView(this).apply { typeface = Sprites.title; textSize = 16f; maxLines = 1; setTextColor(0xFFFFD76A.toInt()); setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) }
+            mid.addView(top); mid.addView(valT, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(2f) })
+            r.addView(minus, LinearLayout.LayoutParams(dpi(46f), dpi(50f)))
+            r.addView(mid, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dpi(5f); rightMargin = dpi(5f) })
+            r.addView(plus, LinearLayout.LayoutParams(dpi(46f), dpi(50f)))
+            minus.setOnClickListener { Game.ptAdd(id, i, -1); refresh() }
+            plus.setOnClickListener { if (!Game.ptAdd(id, i, 1)) toast("남은 점수가 없어요. 영웅 레벨이 오르면 생겨요"); refresh() }
+            fun show(n: Int): String = when (i) {
+                0 -> "+" + n + "%"
+                1 -> String.format("%.3f", 1 + n * Game.PT_STEP[1] / 100)
+                2 -> String.format("%.2f%%", 12 + (Dice.crit(id) + Tree.f("g1")) * 100 + n * Game.PT_STEP[2])
+                else -> String.format("%.1f%%", 200 + n * Game.PT_STEP[3])
+            }
+            rows.add { val n = Game.pts(id, i)
+                lvT.text = "레벨 " + n; valT.text = show(n) + "  →  " + show(n + 1)
+                minus.alpha = if (n > 0) 1f else .35f; plus.alpha = if (Game.ptsLeft(id) > 0) 1f else .45f }
+            list.addView(r, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(5f) })
         }
     }
     private fun buildHeroes() {
