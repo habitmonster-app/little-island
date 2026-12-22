@@ -1003,7 +1003,7 @@ class MainActivity : Activity() {
         val cols = arrayOf("red", "yellow", "green", "purple")
         for (i in 0 until 4) {
             val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            val minus = btn("−", 0xFF7A4E2B.toInt(), Color.WHITE, 22f)
+            val minus = btn("−", 0xFFB0703A.toInt(), Color.WHITE, 22f)
             val plus = btn("+", 0xFFD9962B.toInt(), Color.WHITE, 22f)
             val mid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = nine(R.drawable.pix_card); setPadding(dpi(10f), dpi(6f), dpi(8f), dpi(7f)) }
             val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -1026,7 +1026,7 @@ class MainActivity : Activity() {
             }
             rows.add { val n = Game.pts(id, i)
                 lvT.text = "레벨 " + n; valT.text = show(n) + "  →  " + show(n + 1)
-                minus.alpha = if (n > 0) 1f else .35f; plus.alpha = if (Game.ptsLeft(id) > 0) 1f else .45f }
+                minus.alpha = if (n > 0) 1f else .6f; plus.alpha = if (Game.ptsLeft(id) > 0) 1f else .45f }
             list.addView(r, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(5f) })
         }
     }

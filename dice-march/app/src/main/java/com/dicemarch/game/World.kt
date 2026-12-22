@@ -1215,13 +1215,13 @@ object World {
         val h = H(id)
         val w = Dice.awOf(id)
         val awCol = intArrayOf(0xFF8FC4FF.toInt(), 0xFF7EE08A.toInt(), 0xFFC9A2FF.toInt(), 0xFFFF9A6E.toInt(), 0xFFFFE9A0.toInt())
-        val u = 1f / Z; val top = y - 78 - (i % 3) * 22  // 이름이 안 겹치게 계단식
+        val u = 1f / Z; val top = y - 78 - (if (Game.party.size > 3) (if (i == 0) 12 else 0) else i * 22)  // 이름이 안 겹치게 계단식 (4명부터는 대표 이름만)
         val hp = max(0.0, heroHp / Game.maxHp()).toFloat(); val bw = 22 * u
         fill.color = 0xCC000000.toInt(); c.drawRect(x - bw / 2 - u, top - u, x + bw / 2 + u, top + 3 * u, fill)
         fill.color = if (hp > .35f) 0xFF5FE07A.toInt() else 0xFFFF5A4E.toInt(); c.drawRect(x - bw / 2, top, x - bw / 2 + bw * hp, top + 2 * u, fill)
         val col = if (w > 0) awCol[(w - 1) % 5] else if (Game.tf.contains(id)) 0xFFFFD76A.toInt() else 0xFFFFE6B0.toInt()
         val lvTxt = if (i == 0) "Lv" + Game.hl + " " else ""
-        outlined(c, lvTxt + (if (w > 0) "◆" + w + " " else "") + (if (Game.tf.contains(id)) h.tf else h.nm), x, top - 3 * u, 8.5f * u, col, Paint.Align.CENTER, 2.5f * u)
+        if (i == 0 || Game.party.size <= 3) outlined(c, lvTxt + (if (w > 0) "◆" + w + " " else "") + (if (Game.tf.contains(id)) h.tf else h.nm), x, top - 3 * u, 8.5f * u, col, Paint.Align.CENTER, 2.5f * u)
     }
 
     private fun drawMon(c: Canvas, m: Mon) {
