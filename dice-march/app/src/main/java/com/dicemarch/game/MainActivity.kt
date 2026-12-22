@@ -152,6 +152,7 @@ class MainActivity : Activity() {
         intent?.getStringExtra("offline")?.toLongOrNull()?.let { m -> ui.postDelayed({ OfflineDice.show(this, Game.gps * m * 60 * .5 + 1234, m, intent.getStringExtra("offroll") == "1") }, 1500) }
         intent?.getStringExtra("cast")?.toFloatOrNull()?.let { World.castEvery = it }
         intent?.getStringExtra("zone")?.toIntOrNull()?.let { Game.zone = it; Game.step = 1; World.keepArt() }
+        intent?.getStringExtra("gh")?.let { Game.owned.add(it); Game.gearHero = it }
         intent?.getStringExtra("party")?.let { pv -> val ids = pv.split(","); Game.party.clear(); Game.party.addAll(ids); Game.owned.addAll(ids); ids.forEach { Game.promo[it] = 5; if (intent?.getStringExtra("tf") == "1") Game.tf.add(it) else Game.tf.remove(it) }; Game.step = 1; World.heroHp = Game.maxHp(); World.keepArt() }
         intent?.getStringExtra("skin")?.let { sv -> val n = (sv.toIntOrNull() ?: 1).coerceIn(1, 3); for (id in Game.party) { Game.skinOwned.add(id + ":" + n); Game.skinOn[id] = n } }
         intent?.getStringExtra("roll")?.let { rv -> if (rv == "3") { Dice.lock.clear(); Dice.forceKind = "atk" }; if (rv == "4") { Dice.lock.clear(); Dice.forceKind = "star" }; ui.postDelayed({ World.rollNow() }, 2500) }
@@ -952,8 +953,8 @@ class MainActivity : Activity() {
     }
 
     /** 새 동료를 영입하면 한 번 크게 보여 줘요 */
-    private fun newHero(h: Data.Hero) {
-        pixDialog("새로운 동료!", "확인") { b, d ->
+    private fun newHero(h: Data.Hero, after: (() -> Unit)? = null) {
+        val dlg = pixDialog("새로운 동료!", "확인") { b, d ->
             val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; background = nine(R.drawable.pix_card_gold); setPadding(dpi(10f), dpi(12f), dpi(10f), dpi(14f)) }
             // 그림 뒤에 둥근 금빛과 얇은 고리 (참고 화면처럼)
             val glow = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; gradientType = android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT; gradientRadius = dp(78f); colors = intArrayOf(0x88FFC94A.toInt(), 0x22FFC94A, 0x00000000) }
@@ -970,8 +971,10 @@ class MainActivity : Activity() {
             val at = Game.party.indexOf(h.id)
             box.addView(dText(if (at >= 0) "부대에 합류했어요. " + (at + 1) + "번 자리로 바로 출전!" else "부대에 합류했어요. 지금은 예비 동료예요", 13f, if (at >= 0) 0xFF9EF07A.toInt() else 0xFFD9C7A3.toInt()).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(6f) })
             b.addView(box)
-            if (at < 0) b.gap(dOpt("행진 대형에서 출전시키기", 0xFF3D8C4A.toInt()) { d.dismiss(); formation(0) }, 8f)
+            if (Data.isMate(h.id)) b.gap(dOpt("장비 끼워 주기", 0xFF2B3A6B.toInt()) { d.dismiss(); Game.gearHero = h.id; Game.invVer++; tab = 2; paintTabs(); buildList(); scroll.scrollTo(0, 0) }, 8f)
+            if (at < 0 && after == null) b.gap(dOpt("행진 대형에서 출전시키기", 0xFF3D8C4A.toInt()) { d.dismiss(); formation(0) }, 6f)
         }
+        if (after != null) dlg.setOnDismissListener { after() }
     }
 
     private var upHero = ""
@@ -1637,9 +1640,16 @@ class MainActivity : Activity() {
         top.addView(col(listOf(0, 2, 4)))
         val mid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
         mid.addView(tv(13f, 0xFFFFD76A.toInt()).apply { text = "LV. " + Game.hl; typeface = Sprites.title; gravity = Gravity.CENTER; setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) })
-        mid.addView(ImageView(this).apply { setImageDrawable(h?.let { heroIcon(it) }); scaleType = ImageView.ScaleType.FIT_CENTER; background = nine(R.drawable.pix_slot) }, LinearLayout.LayoutParams(dpi(92f), dpi(92f)).apply { topMargin = dpi(2f) })
-        mid.addView(tv(14.5f, 0xFFFFF3DC.toInt()).apply { text = h?.nm ?: ""; gravity = Gravity.CENTER; setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(3f) })
-        mid.addView(tv(11.5f, 0xFFD6BE98.toInt()).apply { text = "장비 점수 " + Game.equip.filterNotNull().sumOf { it.score() }.toInt(); gravity = Gravity.CENTER })
+        val who = Game.party + Game.owned.filter { !Game.inParty(it) && Data.heroById.containsKey(it) }   // 화살표로 영웅과 몬스터 동료를 차례로 넘겨요
+        fun go(d: Int) { if (who.isEmpty()) return; Game.gearHero = who[(who.indexOf(hid).coerceAtLeast(0) + d + who.size) % who.size]; Game.invVer++; buildList() }
+        val pic = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        fun arrow(t: String, d: Int) = TextView(this).apply { text = t; typeface = Sprites.title; textSize = 20f; gravity = Gravity.CENTER; setTextColor(0xFFFFD76A.toInt()); setShadowLayer(1f, 2f, 2f, 0xFF140B05.toInt()); alpha = if (who.size > 1) 1f else .3f; setOnClickListener { go(d) } }
+        pic.addView(arrow("◀", -1), LinearLayout.LayoutParams(dpi(30f), dpi(60f)))
+        pic.addView(ImageView(this).apply { setImageDrawable(h?.let { heroIcon(it) }); scaleType = ImageView.ScaleType.FIT_CENTER; background = nine(R.drawable.pix_slot) }, LinearLayout.LayoutParams(dpi(84f), dpi(84f)))
+        pic.addView(arrow("▶", 1), LinearLayout.LayoutParams(dpi(30f), dpi(60f)))
+        mid.addView(pic, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dpi(2f) })
+        mid.addView(tv(14.5f, 0xFFFFF3DC.toInt()).apply { text = (h?.nm ?: "") + "  " + (who.indexOf(hid) + 1) + "/" + who.size; gravity = Gravity.CENTER; setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(3f) })
+        mid.addView(tv(11.5f, 0xFFD6BE98.toInt()).apply { text = (if (Data.isMate(hid)) "몬스터 · " else "") + "장비 점수 " + Game.equip.filterNotNull().sumOf { it.score() }.toInt(); gravity = Gravity.CENTER })
         top.addView(mid, LinearLayout.LayoutParams(0, -2, 1f))
         top.addView(col(listOf(1, 3, 5)))
         list.addView(top, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(6f) })
@@ -1893,7 +1903,9 @@ class MainActivity : Activity() {
                 }
                 if (gear.size > 8) b.gap(dText("그 밖에 " + (gear.size - 8) + "개 더", 12.5f, 0xFFB9A88C.toInt()), 4f)
             }
-        }.setOnDismissListener { next() }
+        }.setOnDismissListener { var i = 0
+            fun step() { val h = mates.getOrNull(i++); if (h == null || i > 3) next() else newHero(h) { step() } }
+            step() }
     }
 
     private fun welcomeBack() {

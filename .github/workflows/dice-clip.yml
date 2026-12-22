@@ -37,10 +37,8 @@ jobs:
             mkdir -p st
             adb install -r dm.apk
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 0; sleep 6; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es tab 1 --es party bolt,m_slime,m_spider,m_goblin,m_magma_blob; sleep 12; adb exec-out screencap -p > st/p5_0.png; adb shell screenrecord --time-limit 12 /sdcard/a.mp4; adb pull /sdcard/a.mp4 st/atk1.mp4; adb shell input swipe 540 1900 540 1330 500; sleep 2; adb exec-out screencap -p > st/p5_1.png; adb shell input swipe 540 1900 540 1450 500; sleep 2; adb exec-out screencap -p > st/p5_2.png; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es tab 1 --es party m_goblin_shaman,rumi,m_wolf,m_salamander,m_snowman --es dlg party; sleep 11; adb exec-out screencap -p > st/p5_3.png; adb shell input keyevent 4; sleep 1; adb shell screenrecord --time-limit 12 /sdcard/b.mp4; adb pull /sdcard/b.mp4 st/atk2.mp4; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es wp 1 --es zone 2 --es wx clear --es party bolt,m_slime,m_spider,m_goblin,m_magma_blob; sleep 12; adb exec-out screencap -p > st/p5_4.png; sleep 3; adb exec-out screencap -p > st/p5_5.png; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es tab 1 --es dlg mate; sleep 9; adb exec-out screencap -p > st/p5_6.png
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es tab 2 --es party bolt,rumi,m_goblin_shaman,m_wolf,m_slime --es gh m_wolf; sleep 12; adb exec-out screencap -p > st/g_0.png; adb shell input swipe 540 1900 540 1500 500; sleep 2; adb exec-out screencap -p > st/g_1.png; adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es tab 0 --es dlg away; sleep 10; adb exec-out screencap -p > st/g_2.png; adb shell input keyevent 4; sleep 2; adb exec-out screencap -p > st/g_3.png
       - name: 올리기
         if: always()
         env:
