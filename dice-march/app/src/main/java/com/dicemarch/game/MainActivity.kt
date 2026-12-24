@@ -244,6 +244,7 @@ class MainActivity : Activity() {
     private var guideView: GuideView? = null
     private var trainBtn: View? = null
     private var guideTarget: View? = null
+    private var guideScrolled = false   // 안내 1단계: 공격력 훈련 단추가 보이게 목록을 한 번 내려 줘요
     private var guideText = ""
     private fun tabView(i: Int): View? = tabBtns.firstOrNull { it.first.tag == i }?.first
     private var guideMode = 0   // 0 메뉴(위에서 손가락 + 말풍선), 1 목록 단추(옆에서 손가락), 2 전투 화면 한 곳
@@ -306,7 +307,8 @@ class MainActivity : Activity() {
                 0 -> welcome()
                 1 -> if (Game.lv.sum() > 0) { guideDone(1, 2); tapBase = World.tapN }
                     else if (Game.gold < Game.cost(0, Game.lv[0])) hint = "안내 1/8 · 영웅이 몬스터를 잡아 골드를 모으는 중이에요"
-                    else if (tab == 0) { target = trainBtn; mode = 1; hint = "안내 1/8 · 반짝이는 초록 단추를 눌러 공격력을 올려요" }
+                    else if (tab == 0) { target = trainBtn; mode = 1; hint = "안내 1/8 · 반짝이는 초록 단추를 눌러 공격력을 올려요"
+                        if (!guideScrolled) trainBtn?.let { tb -> guideScrolled = true; var y = 0; var v: View? = tb; while (v != null && v !== list) { y += v.top; v = v.parent as? View }; val to = max(0, y - dpi(70f)); scroll.post { scroll.smoothScrollTo(0, to) } } }
                     else { target = tabView(0); txt = "강화 메뉴로 가요" }
                 2 -> { if (tapBase < 0) tapBase = World.tapN
                     if (World.tapN - tapBase >= 3) { guideDone(2, 3); if (Attend.canClaim() && !Game.tabFree) Attend.show(this) }
@@ -329,11 +331,26 @@ class MainActivity : Activity() {
         private val bp = android.graphics.Paint().apply { isFilterBitmap = false }
         private val fill = android.graphics.Paint().apply { isAntiAlias = true }
         private val tp = android.graphics.Paint().apply { isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER; typeface = Sprites.font; color = 0xFFFFF3DC.toInt() }
-        private val loc = IntArray(2); private val me = IntArray(2); private val r = android.graphics.RectF()
+        private val loc = IntArray(2); private val me = IntArray(2); private val r = android.graphics.RectF(); private val vis = android.graphics.Rect(); private val sc = IntArray(2)
         override fun onDraw(c: android.graphics.Canvas) {
             val t = guideTarget ?: return
             if (!t.isShown || t.width == 0) return
             t.getLocationInWindow(loc); getLocationInWindow(me)
+            // 단추가 목록 밖으로 밀려나 있으면(스크롤) 그 자리를 가리키지 않아요. 광고나 다른 글 위에 손가락이 뜨면 안 돼요 (실제 폰 제보 2026-12-24)
+            if (!t.getGlobalVisibleRect(vis) || vis.height() < t.height * .7f || vis.width() < t.width * .7f) {
+                if (guideMode == 1) {
+                    scroll.getLocationInWindow(sc)
+                    val down = loc[1] > sc[1] + scroll.height / 2
+                    val cx = sc[0] - me[0] + scroll.width / 2f; val cy = sc[1] - me[1] + scroll.height * .42f
+                    val bob = kotlin.math.abs(kotlin.math.sin(android.os.SystemClock.uptimeMillis() / 220.0)).toFloat() * dp(6f) * (if (down) 1 else -1)
+                    tp.textSize = dp(15f); val msg = if (down) "▼ 목록을 아래로 내려요" else "▲ 목록을 위로 올려요"; val w = tp.measureText(msg) + dp(26f)
+                    fill.style = android.graphics.Paint.Style.FILL; fill.color = 0xE6241710.toInt(); r.set(cx - w / 2, cy - dp(19f) + bob, cx + w / 2, cy + dp(19f) + bob); c.drawRoundRect(r, dp(8f), dp(8f), fill)
+                    fill.style = android.graphics.Paint.Style.STROKE; fill.strokeWidth = dp(2f); fill.color = 0xFFFFD76A.toInt(); c.drawRoundRect(r, dp(8f), dp(8f), fill); fill.style = android.graphics.Paint.Style.FILL
+                    c.drawText(msg, cx, cy + dp(5.5f) + bob, tp)
+                    postInvalidateOnAnimation()
+                }
+                return
+            }
             val l = (loc[0] - me[0]).toFloat(); val top0 = (loc[1] - me[1]).toFloat()
             val bounce = kotlin.math.abs(kotlin.math.sin(android.os.SystemClock.uptimeMillis() / 220.0)).toFloat() * dp(8f)
             val fw = dp(36f); val fh = fw * 22f / 18f
