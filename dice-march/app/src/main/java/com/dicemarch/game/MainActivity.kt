@@ -523,8 +523,8 @@ class MainActivity : Activity() {
         /** 집: 몸통, 계단 지붕, 창문(불 켜짐/꺼짐), 불타는 집은 지붕 위에 불꽃 */
         private fun house(c: Canvas, x: Float, gy: Float, al: Int, lit: Boolean, fire: Boolean, lt: Float, i: Int) {
             val u = dp(3f); val bw = u * 12; val bh = u * 8
-            rect(c, x - bw / 2, gy - bh, x + bw / 2, gy, if (fire) 0x2A1A18 else 0x5A4A5E, al)
-            for (r in 0 until 4) rect(c, x - bw / 2 - u + r * u * 2, gy - bh - u * 2 * (r + 1), x + bw / 2 + u - r * u * 2, gy - bh - u * 2 * r, if (fire) 0x3A1E1A else 0x8A3A3A, al)
+            rect(c, x - bw / 2, gy - bh, x + bw / 2, gy, if (fire) 0x4A302C else 0x5A4A5E, al)
+            for (r in 0 until 4) rect(c, x - bw / 2 - u + r * u * 2, gy - bh - u * 2 * (r + 1), x + bw / 2 + u - r * u * 2, gy - bh - u * 2 * r, if (fire) 0x6A2A22 else 0x8A3A3A, al)
             val wcol = if (fire) 0xFF7A2A else if (lit) (if (kotlin.math.sin(lt / 250f + i) > -.8f) 0xFFCF4A else 0xD8A040) else 0x141018
             rect(c, x - u * 4, gy - u * 6, x - u * 1, gy - u * 3, wcol, al); rect(c, x + u * 1, gy - u * 5, x + u * 4, gy, 0x2A1E22, al)
             if (fire) for (f in 0..2) { val fh = u * (3 + ((lt / 90f + f * 3 + i).toInt() % 4)); val fx = x - u * 4 + f * u * 3
@@ -608,7 +608,7 @@ class MainActivity : Activity() {
                     hero(c, Game.party.firstOrNull() ?: "bolt", w / 2, pb - dp(12f), dp(104f), lt, al)
                 }
                 else -> {   // 노을 진 들판, 원정대가 저 멀리 탑을 향해 걸어가요
-                    val ty = tower(c, w * .74f, gy + dp(20f), h * .1f, dp(76f), al, 0x2A1A36, 0x3E2A4E, 0xFFCF4A, lt)
+                    val ty = tower(c, w * .74f, gy + dp(20f), h * .17f, dp(76f), al, 0x2A1A36, 0x3E2A4E, 0xFFCF4A, lt)
                     glow(c, w * .74f, ty - dp(14f), dp(50f), 0xFFD76A, al * 2 / 3); die(c, "d/gold", w * .74f, ty - dp(14f) + kotlin.math.sin(lt / 420f) * dp(3f), dp(22f), lt / 40f, al)
                     val sh = lt / 7f
                     hills(c, w, gy + dp(26f), dp(34f), 2f, 0x4A2A4E, al, sh * .3f); hills(c, w, gy + dp(60f), dp(26f), 5f, 0x2A1E36, al, sh * .7f); rect(c, 0f, gy + dp(60f), w, pb, 0x1E1428, al)
