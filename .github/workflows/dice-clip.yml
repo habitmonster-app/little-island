@@ -37,8 +37,8 @@ jobs:
             mkdir -p st
             adb install -r dm.apk
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 0; sleep 6; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es tab 2 --es party bolt,rumi,m_goblin_shaman,m_wolf,m_slime --es gh m_wolf; sleep 12; adb exec-out screencap -p > st/g_0.png; adb shell input swipe 540 1900 540 1500 500; sleep 2; adb exec-out screencap -p > st/g_1.png; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es tab 0 --es dlg away; sleep 10; adb exec-out screencap -p > st/g_2.png; adb shell input keyevent 4; sleep 2; adb exec-out screencap -p > st/g_3.png
+            (adb shell screenrecord --time-limit 48 --bit-rate 8000000 /sdcard/sp.mp4 &) ; sleep 1; adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 0 --es splash 1 --es intro 1; sleep 50; adb exec-out screencap -p > st/title.png; adb pull /sdcard/sp.mp4 st/intro.mp4; adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es tab 0 --es splash 1 --es intro 1; sleep 8; adb exec-out screencap -p > st/skip_0.png; adb shell input tap 907 231; sleep 2; adb exec-out screencap -p > st/skip_1.png
       - name: 올리기
         if: always()
         env:

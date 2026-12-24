@@ -427,7 +427,7 @@ class MainActivity : Activity() {
     private val SPLASH_MS = 2400L
     /** 시작 화면: ① 2.4초 불러오는 화면(어두운 바탕, 대표 영웅, 금빛 막대) → ② 제목 화면(뒤에 전투가 비치고 "시작하기").
      *  떠 있는 동안 손길은 막고, 출석·다녀오셨어요 창과 안내는 "시작하기" 뒤에 나와요 */
-    /** 앱을 켤 때: ① 불러오는 화면 2.4초 → ② (처음 한 번) 이야기 4장, 건너뛰기 가능 → ③ 제목 화면. storyOnly = 설정의 "이야기 다시 보기" */
+    /** 앱을 켤 때: ① 불러오는 화면 2.4초 → ② (처음 한 번) 이야기 8장, 건너뛰기 가능 → ③ 제목 화면. storyOnly = 설정의 "이야기 다시 보기" */
     inner class Splash(c: Context, private val storyOnly: Boolean = false, private val story: Boolean = storyOnly) : View(c) {
         private val t0 = SystemClock.uptimeMillis(); private var closeAt = 0L
         private var phase = if (storyOnly) 1 else 0; private var pT = t0; private var si = 0; private var sT = t0
@@ -437,8 +437,11 @@ class MainActivity : Activity() {
         private val src = android.graphics.Rect(); private val dst = android.graphics.RectF(); private val btnR = android.graphics.RectF(); private val setR = android.graphics.RectF(); private val skipR = android.graphics.RectF()
         private var sky: android.graphics.Shader? = null; private var skyH = 0f
         private val black = android.graphics.PorterDuffColorFilter(0xFF07060C.toInt(), android.graphics.PorterDuff.Mode.SRC_IN)
-        private val LINES = arrayOf("세상의 운명을 정하던\n황금 주사위가 깨졌다.", "조각이 떨어진 땅마다\n괴물이 깨어났다.", "주사위가 고른 영웅들이\n조각을 찾아 길을 나선다.", "굴려라. 진화하라.\n원정은 끝나지 않는다!")
-        private val SLIDE_MS = 4200L
+        // 이야기 (내가 쓴 글): 다이스 원정대가 탑 꼭대기의 황금 주사위를 되찾으러 가는 이야기
+        private val LINES = arrayOf("아주 먼 옛날, 하늘에 닿는 탑 꼭대기에\n황금 주사위가 빛나고 있었어요.", "주사위가 구를 때마다\n세상엔 좋은 일이 생겼어요.", "그런데 어느 날 밤, 주사위가 깨지고\n탑은 어둠에 물들었어요.",
+            "흩어진 조각이 떨어진 곳마다\n몬스터가 깨어났어요.", "몬스터들은 조각을 빼앗아\n탑으로 올라갔어요.", "그때, 마지막 남은 주사위 하나가\n한 영웅을 골랐어요.",
+            "굴려라! 같은 색이 모이면\n원정대는 더 강해진다!", "탑 꼭대기에서 황금 주사위를 되찾자!\n다이스 원정대, 출발!")
+        private val SLIDE_MS = 4800L
         init { isClickable = true }
         /** 시트 한 칸 그리기 (row 1 = 왼쪽 보기, 2 = 오른쪽 보기) */
         private fun cell(c: Canvas, b: android.graphics.Bitmap?, row: Int, cx: Float, bottom: Float, sz: Float, t: Float, al: Int, dark: Boolean = false) {
@@ -485,50 +488,146 @@ class MainActivity : Activity() {
             }
             postInvalidateOnAnimation()
         }
-        /** ② 이야기 한 장: 위에 그림, 아래에 두 줄 글 */
+        /** ② 이야기 한 장 (8장, 다이스 서바이버처럼 그림이 움직이는 짧은 영상): 위에 장면, 아래 글 상자에 한 글자씩 */
+        private val skyCols = arrayOf(
+            intArrayOf(0x07071A, 0x1E1648, 0x4A2E6E), intArrayOf(0x0E1838, 0x2A3A6E, 0x6A5A8E), intArrayOf(0x14060C, 0x4A0E1A, 0x9A2A1E), intArrayOf(0x0C0A14, 0x2A1430, 0x5A1E2A),
+            intArrayOf(0x0A0610, 0x30121A, 0x7A2E1A), intArrayOf(0x05050C, 0x0E0E22, 0x1E1A3A), intArrayOf(0x0A0A1E, 0x221A44, 0x3A2A5E), intArrayOf(0x1A1236, 0x6A3A5E, 0xE08A4A))
+        private fun snap(v: Float) = (v / dp(3f)).toInt() * dp(3f)    // 도트 칸에 맞추기
+        private fun rect(c: Canvas, l: Float, t: Float, r: Float, b: Float, col: Int, al: Int) { fill.color = (al shl 24) or (col and 0xFFFFFF); c.drawRect(snap(l), snap(t), snap(r), snap(b), fill) }
+        private fun sky(c: Canvas, w: Float, bot: Float, al: Int, k: IntArray) {
+            fill.shader = android.graphics.LinearGradient(0f, 0f, 0f, bot, intArrayOf((al shl 24) or k[0], (al shl 24) or k[1], (al shl 24) or k[2]), floatArrayOf(0f, .55f, 1f), android.graphics.Shader.TileMode.CLAMP)
+            c.drawRect(0f, 0f, w, bot, fill); fill.shader = null
+        }
+        private fun stars(c: Canvas, w: Float, h: Float, lt: Float, al: Int, n: Int = 40) {
+            val u = dp(2f)
+            for (i in 0 until n) { val sx = ((i * 7919 + 13) % 1000) / 1000f * w; val sy = ((i * 104729 + 71) % 1000) / 1000f * h; val tw = .35f + .65f * kotlin.math.abs(kotlin.math.sin(lt / 600f + i * 1.7f))
+                fill.color = ((al * tw).toInt() shl 24) or (if (i % 7 == 0) 0xFFD76A else 0xE8E2FF); val z = if (i % 5 == 0) u * 1.5f else u; c.drawRect(sx, sy, sx + z, sy + z, fill) }
+        }
+        /** 도트 언덕: 계단처럼 오르내리는 윤곽 + 그 아래를 채워요 */
+        private fun hills(c: Canvas, w: Float, gy: Float, amp: Float, seed: Float, col: Int, al: Int, shift: Float = 0f) {
+            val st = dp(6f); var x = -st
+            while (x < w + st) { val xx = x + shift; val hh = amp * (.55f + .3f * kotlin.math.sin(xx / w * 5.1f + seed) + .15f * kotlin.math.sin(xx / w * 13f + seed * 2f)); rect(c, x, gy - hh, x + st + 1, gy + dp(4f), col, al); x += st }
+        }
+        /** 탑: 층마다 조금씩 좁아지는 돌탑, 창문 불빛, 꼭대기 망루. 꼭대기 y를 돌려줘요 */
+        private fun tower(c: Canvas, cx: Float, base: Float, top: Float, wb: Float, al: Int, body: Int, edge: Int, win: Int, lt: Float): Float {
+            val u = dp(3f); val tier = u * 7; val n = maxOf(3, ((base - top) / tier).toInt()); var y = base
+            for (i in 0 until n) { val k = i / n.toFloat(); val hw = wb * (1 - k * .5f) / 2
+                rect(c, cx - hw, y - tier, cx + hw, y, body, al); rect(c, cx - hw, y - tier, cx - hw + u, y, edge, al); rect(c, cx - hw, y - u, cx + hw, y, edge, al)
+                if (i % 2 == 1) { val on = win != 0 && kotlin.math.sin(lt / 300f + i * 2.3f) > -.6f; rect(c, cx - u, y - tier + u * 2, cx + u, y - u * 2, if (on) win else 0x0A0810, al) }
+                y -= tier }
+            val hw = wb * .5f / 2 + u * 2   // 망루: 톱니 모양 난간
+            rect(c, cx - hw, y - u * 3, cx + hw, y, body, al); var x = cx - hw
+            while (x < cx + hw - u) { rect(c, x, y - u * 5, x + u * 2, y - u * 3, body, al); x += u * 4 }
+            return y - u * 5
+        }
+        /** 집: 몸통, 계단 지붕, 창문(불 켜짐/꺼짐), 불타는 집은 지붕 위에 불꽃 */
+        private fun house(c: Canvas, x: Float, gy: Float, al: Int, lit: Boolean, fire: Boolean, lt: Float, i: Int) {
+            val u = dp(3f); val bw = u * 12; val bh = u * 8
+            rect(c, x - bw / 2, gy - bh, x + bw / 2, gy, if (fire) 0x2A1A18 else 0x5A4A5E, al)
+            for (r in 0 until 4) rect(c, x - bw / 2 - u + r * u * 2, gy - bh - u * 2 * (r + 1), x + bw / 2 + u - r * u * 2, gy - bh - u * 2 * r, if (fire) 0x3A1E1A else 0x8A3A3A, al)
+            val wcol = if (fire) 0xFF7A2A else if (lit) (if (kotlin.math.sin(lt / 250f + i) > -.8f) 0xFFCF4A else 0xD8A040) else 0x141018
+            rect(c, x - u * 4, gy - u * 6, x - u * 1, gy - u * 3, wcol, al); rect(c, x + u * 1, gy - u * 5, x + u * 4, gy, 0x2A1E22, al)
+            if (fire) for (f in 0..2) { val fh = u * (3 + ((lt / 90f + f * 3 + i).toInt() % 4)); val fx = x - u * 4 + f * u * 3
+                rect(c, fx, gy - bh - u * 8 - fh, fx + u * 2, gy - bh - u * 6, 0xFF6A1E, al); rect(c, fx, gy - bh - u * 7 - fh / 2, fx + u * 2, gy - bh - u * 6, 0xFFD24A, al) }
+        }
+        /** 반짝이는 조각 (마름모) */
+        private fun shard(c: Canvas, x: Float, y: Float, s: Float, col: Int, al: Int) { c.save(); c.rotate(45f, x, y); fill.color = (al shl 24) or (col and 0xFFFFFF); c.drawRect(x - s, y - s, x + s, y + s, fill); fill.color = (al / 2 shl 24) or 0xFFFFFF; c.drawRect(x - s, y - s, x, y, fill); c.restore() }
+        private fun glow(c: Canvas, x: Float, y: Float, r: Float, col: Int, al: Int) {
+            fill.shader = android.graphics.RadialGradient(x, y, r, (al shl 24) or (col and 0xFFFFFF), col and 0xFFFFFF, android.graphics.Shader.TileMode.CLAMP); c.drawCircle(x, y, r, fill); fill.shader = null
+        }
         private fun slide(c: Canvas, w: Float, h: Float, lt: Float, out: Float) {
-            val fade = (lt / 300f).coerceIn(0f, 1f) * ((SLIDE_MS - lt) / 250f).coerceIn(0f, 1f); val al = (fade * out * 255).toInt().coerceIn(0, 255)
-            val cy = h * .36f; val gy = cy + dp(70f)
-            val tint = intArrayOf(0x3A2A10, 0x3A1014, 0x14203A, 0x2A1A3A)[si]
-            fill.shader = android.graphics.RadialGradient(w / 2, cy, w * .7f, (al * 3 / 4 shl 24) or tint, 0x000B0B12, android.graphics.Shader.TileMode.CLAMP); c.drawRect(0f, 0f, w, h * .7f, fill); fill.shader = null
+            val fade = (lt / 350f).coerceIn(0f, 1f) * ((SLIDE_MS - lt) / 300f).coerceIn(0f, 1f); val al = (fade * out * 255).toInt().coerceIn(0, 255)
+            val pb = h * .66f; val gy = h * .5f; val k = lt / SLIDE_MS
+            c.save(); c.clipRect(0f, 0f, w, pb)
+            val z = 1.0f + k * .05f; c.scale(z, z, w / 2, h * .42f)   // 천천히 다가가는 카메라
+            sky(c, w, pb, al, skyCols[si])
             when (si) {
-                0 -> {   // 황금 주사위가 떨다가 번쩍, 조각으로 흩어져요
-                    val br = 2300f
-                    if (lt < br) { val sh = if (lt > 1300) (lt - 1300) / 1000f * dp(7f) * kotlin.math.sin(lt / 18f) else 0f
-                        die(c, "d/glow_gold", w / 2, cy, dp(250f), 0f, al * 2 / 3); die(c, "d/gold", w / 2 + sh, cy + kotlin.math.sin(lt / 400f) * dp(5f), dp(132f), sh * .5f, al) }
-                    else { val k = ((lt - br) / 1500f).coerceIn(0f, 1f); val e = 1 - (1 - k) * (1 - k)
-                        for (i in 0 until 7) { val a = i * .9f + .3f; val r = e * dp(150f + i % 3 * 28f); die(c, "d/gold", w / 2 + kotlin.math.cos(a) * r, cy + kotlin.math.sin(a) * r * .8f + e * e * dp(30f), dp(34f - i % 3 * 6f), lt / 3f + i * 50f, (al * (1 - k * .55f)).toInt()) }
-                        val fl = (1 - (lt - br) / 260f).coerceIn(0f, 1f); if (fl > 0 && Game.optFlash) { fill.color = ((fl * al * .8f).toInt() shl 24) or 0xFFF3C0; c.drawRect(0f, 0f, w, h, fill) } }
+                0 -> {   // 하늘에 닿는 탑, 꼭대기에서 황금 주사위가 빛나요
+                    stars(c, w, gy, lt, al); hills(c, w, gy + dp(40f), dp(40f), 1f, 0x1A1230, al); rect(c, 0f, gy + dp(40f), w, pb, 0x120C20, al)
+                    val ty = tower(c, w / 2, gy + dp(44f), h * .16f, dp(120f), al, 0x2A2240, 0x3E3460, 0xFFCF4A, lt)
+                    val bob = kotlin.math.sin(lt / 420f) * dp(5f); glow(c, w / 2, ty - dp(36f) + bob, dp(110f), 0xFFD76A, al * 2 / 3)
+                    die(c, "d/glow_gold", w / 2, ty - dp(36f) + bob, dp(120f), 0f, al * 2 / 3); die(c, "d/gold", w / 2, ty - dp(36f) + bob, dp(56f), lt / 40f, al)
+                    hills(c, w, gy + dp(70f), dp(22f), 4f, 0x0C0816, al); rect(c, 0f, gy + dp(70f), w, pb, 0x0C0816, al)
                 }
-                1 -> {   // 괴물들이 몰려와요 (맨 뒤에 큰 그림자)
-                    cell(c, Sprites["m/inferno_dragon_walk"], 1, w * .68f, gy - dp(18f), dp(230f), lt, al * 2 / 3, true)
-                    fill.color = (al shl 24) or 0x1A0A0E; c.drawRect(0f, gy - dp(6f), w, gy + dp(60f), fill); fill.color = (al shl 24) or 0x5A1E22; c.drawRect(0f, gy - dp(6f), w, gy - dp(2f), fill)
+                1 -> {   // 평화로운 마을, 하늘의 주사위가 금빛 가루를 뿌려요
+                    stars(c, w, gy * .6f, lt, al, 24); die(c, "d/glow_gold", w * .78f, h * .13f, dp(90f), 0f, al / 2); die(c, "d/gold", w * .78f, h * .13f, dp(34f), lt / 30f, al)
+                    for (i in 0 until 26) { val sx = ((i * 337) % 1000) / 1000f * w; val sy = ((lt / (9f + i % 4) + i * 61) % (gy * .9f)) + h * .1f; fill.color = ((al * (.4f + .6f * kotlin.math.abs(kotlin.math.sin(lt / 200f + i)))).toInt() shl 24) or 0xFFE08A; c.drawRect(sx, sy, sx + dp(2.5f), sy + dp(2.5f), fill) }
+                    hills(c, w, gy + dp(30f), dp(46f), 2f, 0x2A3A5E, al); hills(c, w, gy + dp(56f), dp(24f), 5f, 0x24402E, al); rect(c, 0f, gy + dp(56f), w, pb, 0x1E3424, al)
+                    for (i in 0..4) house(c, w * (.12f + i * .19f), gy + dp(70f) + (i % 2) * dp(10f), al, true, false, lt, i)
+                    rect(c, 0f, gy + dp(92f), w, pb, 0x183020, al)
+                }
+                2 -> {   // 주사위가 부르르 떨다가 번쩍! 조각이 사방으로 흩어지고 탑이 어둠에 물들어요
+                    hills(c, w, gy + dp(40f), dp(40f), 1f, 0x2A0A12, al); rect(c, 0f, gy + dp(40f), w, pb, 0x1A060A, al)
+                    val ty = tower(c, w / 2, gy + dp(44f), h * .16f, dp(120f), al, 0x1A1018, 0x2A1820, if (lt > 2200) 0xC02A3A else 0xFFCF4A, lt)
+                    val br = 2000f; val dy = ty - dp(36f)
+                    if (lt < br) { val sh = if (lt > 900) (lt - 900) / 1100f * dp(8f) * kotlin.math.sin(lt / 16f) else 0f
+                        glow(c, w / 2, dy, dp(110f), 0xFFD76A, al / 2); die(c, "d/gold", w / 2 + sh, dy, dp(56f), sh, al)
+                        for (j in 0..3) if (lt > 900 + j * 250) { fill.color = (al shl 24) or 0xFFF6D0; fill.strokeWidth = dp(2f); val a = j * 1.7f; c.drawLine(w / 2, dy, w / 2 + kotlin.math.cos(a) * dp(26f), dy + kotlin.math.sin(a) * dp(26f), fill) } }
+                    else { val e = ((lt - br) / 1800f).coerceIn(0f, 1f); val ee = 1 - (1 - e) * (1 - e)
+                        glow(c, w / 2, dy, dp(140f) * (1 - e * .5f), 0x8A1E3A, al * 2 / 3)
+                        for (i in 0 until 12) { val a = i * .52f + .2f; val r = ee * dp(120f + (i % 4) * 40f); shard(c, w / 2 + kotlin.math.cos(a) * r, dy + kotlin.math.sin(a) * r * .7f + ee * ee * dp(120f), dp(5f - i % 3), 0xFFCF4A, (al * (1 - e * .3f)).toInt()) }
+                        val fl = (1 - (lt - br) / 280f).coerceIn(0f, 1f); if (fl > 0 && Game.optFlash) { c.restore(); fill.color = ((fl * al * .85f).toInt() shl 24) or 0xFFF3C0; c.drawRect(0f, 0f, w, h, fill); c.save(); c.clipRect(0f, 0f, w, pb); c.scale(z, z, w / 2, h * .42f) } }
+                    hills(c, w, gy + dp(70f), dp(22f), 4f, 0x10040A, al); rect(c, 0f, gy + dp(70f), w, pb, 0x10040A, al)
+                }
+                3 -> {   // 조각이 떨어진 땅에서 몬스터가 깨어나 몰려와요 (뒤에 큰 그림자)
+                    stars(c, w, gy * .5f, lt, al / 2, 20)
+                    cell(c, Sprites["m/inferno_dragon_walk"], 1, w * .66f, gy + dp(52f), dp(240f), lt, al * 2 / 3, true)
+                    rect(c, 0f, gy + dp(52f), w, pb, 0x1A0A0E, al); rect(c, 0f, gy + dp(52f), w, gy + dp(56f), 0x5A1E22, al)
+                    for (i in 0..4) { val sx = w * (.1f + i * .2f); val p = .5f + .5f * kotlin.math.sin(lt / 260f + i); glow(c, sx, gy + dp(64f), dp(22f), 0xFFCF4A, (al * p * .6f).toInt()); shard(c, sx, gy + dp(64f), dp(4f), 0xFFCF4A, al) }
                     val ms = arrayOf("goblin", "skeleton", "slime", "wolf", "ghoul")
-                    for ((i, m) in ms.withIndex()) cell(c, Sprites["m/" + m + "_walk"], 1, w * 1.05f - lt / SLIDE_MS * w * .5f - i * dp(62f) + w * .12f, gy + (i % 2) * dp(12f), dp(84f), lt + i * 140, al)
+                    for ((i, m) in ms.withIndex()) cell(c, Sprites["m/" + m + "_walk"], 1, w * 1.17f - k * w * .55f - i * dp(62f), gy + dp(88f) + (i % 2) * dp(12f), dp(84f), lt + i * 140, al)
                 }
-                2 -> {   // 영웅은 대장만 보이고, 아직 만나지 못한 동료는 그림자예요
-                    fill.color = (al shl 24) or 0x0E1424; c.drawRect(0f, gy - dp(6f), w, gy + dp(60f), fill); fill.color = (al shl 24) or 0x2E4A7A; c.drawRect(0f, gy - dp(6f), w, gy - dp(2f), fill)
-                    val ids = arrayOf("rumi", Game.party.firstOrNull() ?: "bolt", "aria"); val cols = arrayOf("blue_3", "red_5", "purple_2")
-                    for (i in 0..2) { val x = w / 2 + (i - 1) * dp(96f); val big = i == 1
-                        hero(c, ids[i], x, gy, dp(if (big) 124f else 100f), lt + i * 130, al, !big)
-                        if (!big) text(c, "?", x, gy - dp(44f), dp(30f), 0x8A86A8, al, Sprites.title)
-                        die(c, "d/" + cols[i], x, gy - dp(if (big) 150f else 124f) + kotlin.math.sin(lt / 380f + i * 2f) * dp(6f), dp(if (big) 46f else 36f), kotlin.math.sin(lt / 500f + i) * 10f, al) }
+                4 -> {   // 마을은 불타고, 몬스터들은 조각을 들고 저 멀리 탑으로 줄지어 가요
+                    val ty = tower(c, w * .8f, gy + dp(10f), h * .2f, dp(64f), al, 0x1A0E14, 0x2A1820, 0xC02A3A, lt)
+                    glow(c, w * .8f, ty - dp(10f), dp(60f), 0xC02A3A, al / 2)
+                    hills(c, w, gy + dp(14f), dp(18f), 3f, 0x24101A, al); rect(c, 0f, gy + dp(14f), w, pb, 0x1E0C14, al)
+                    for (i in 0..5) { val mx = w * (.08f + k * .25f) + i * dp(34f); val my = gy + dp(14f) - kotlin.math.abs(kotlin.math.sin(lt / 140f + i)) * dp(3f)
+                        cell(c, Sprites["m/" + arrayOf("goblin", "skeleton", "wolf", "ghoul", "slime", "goblin")[i] + "_walk"], 2, mx, my, dp(34f), lt + i * 90, al, true); shard(c, mx, my - dp(30f), dp(2.5f), 0xFFCF4A, al) }
+                    for (i in 0..2) house(c, w * (.16f + i * .3f), gy + dp(96f) + (i % 2) * dp(8f), al, false, true, lt, i)
+                    rect(c, 0f, gy + dp(104f), w, pb, 0x140810, al)
+                    for (i in 0 until 14) { val sx = ((i * 571) % 1000) / 1000f * w; val sy = gy + dp(90f) - ((lt / (5f + i % 3)) + i * 47) % dp(160f); fill.color = ((al * .8f).toInt() shl 24) or (if (i % 2 == 0) 0xFF8A2A else 0xFFD24A); c.drawRect(sx, sy, sx + dp(2.5f), sy + dp(2.5f), fill) }
                 }
-                else -> {   // 주사위 3개가 빠르게 돌다가 ★황금 셋으로 빠방!
-                    val cs = arrayOf("red", "blue", "green")
+                5 -> {   // 어둠 속, 마지막 주사위 하나가 빛줄기를 타고 내려와 한 영웅을 골라요 (동료는 아직 그림자)
+                    stars(c, w, gy, lt, al / 2, 24); rect(c, 0f, gy + dp(80f), w, pb, 0x0A0A14, al)
+                    val hx = w / 2; val hb = gy + dp(80f); val fall = (lt / 1500f).coerceIn(0f, 1f); val dy = h * .06f + (hb - dp(150f) - h * .06f) * (1 - (1 - fall) * (1 - fall))
+                    fill.shader = android.graphics.LinearGradient(0f, 0f, 0f, hb, 0x00FFE08A, ((al * .45f).toInt() shl 24) or 0xFFE08A, android.graphics.Shader.TileMode.CLAMP); c.drawRect(hx - dp(46f), 0f, hx + dp(46f), hb, fill); fill.shader = null
+                    val seen = ((lt - 1500f) / 500f).coerceIn(0f, 1f)
+                    hero(c, Game.party.firstOrNull() ?: "bolt", hx, hb, dp(128f), lt, (al * (.15f + .85f * seen)).toInt(), seen < .5f)
+                    glow(c, hx, dy, dp(70f), 0xFFD76A, al * 2 / 3); die(c, "d/gold", hx, dy, dp(40f), lt / 20f * (1 - fall), al)
+                    if (lt in 1500f..2100f) { val p = (lt - 1500f) / 600f; fill.style = android.graphics.Paint.Style.STROKE; fill.strokeWidth = dp(4f) * (1 - p); fill.color = ((al * (1 - p)).toInt() shl 24) or 0xFFE08A; c.drawCircle(hx, hb - dp(60f), dp(30f) + p * dp(110f), fill); fill.style = android.graphics.Paint.Style.FILL }
+                    if (lt > 2500) { val sa = (al * ((lt - 2500f) / 600f).coerceIn(0f, 1f)).toInt(); val ids = arrayOf("rumi", "aria")
+                        for (i in 0..1) { val x = hx + (i * 2 - 1) * dp(110f); hero(c, ids[i], x, hb, dp(98f), lt + i * 130, sa, true); text(c, "?", x, hb - dp(104f), dp(30f), 0x8A86A8, sa, Sprites.title) } }
+                }
+                6 -> {   // 주사위 3개가 빠르게 돌다가 ★황금 셋으로 빠방! (같은 색이 모이면 강해져요)
+                    stars(c, w, pb, lt, al / 2, 30); val cs = arrayOf("red", "blue", "green"); val cy = h * .34f
                     for (i in 0..2) { val x = w / 2 + (i - 1) * dp(98f); val stop = 900f + i * 450f
                         if (lt < stop) die(c, "d/" + cs[((lt / 70f).toInt() + i) % 3] + "_" + (1 + ((lt / 70f).toInt() + i * 2) % 6), x, cy + kotlin.math.sin(lt / 60f + i) * dp(5f), dp(80f), lt * 1.4f + i * 40f, al)
                         else { val p = ((lt - stop) / 220f).coerceIn(0f, 1f); die(c, "d/glow_gold", x, cy, dp(170f), 0f, (al * .7f * p).toInt()); die(c, "d/gold", x, cy, dp(86f) * (1.5f - .5f * p), 0f, al)
                             if (p < 1f) { fill.style = android.graphics.Paint.Style.STROKE; fill.strokeWidth = dp(4f) * (1 - p); fill.color = ((al * (1 - p)).toInt() shl 24) or 0xFFE08A; c.drawCircle(x, cy, dp(40f) + p * dp(70f), fill); fill.style = android.graphics.Paint.Style.FILL } } }
+                    if (lt > 2600) text(c, "★ 황금 트리플! ★", w / 2, cy + dp(92f), dp(26f), 0xFFD76A, (al * ((lt - 2600f) / 300f).coerceIn(0f, 1f)).toInt(), Sprites.title, 0x6A1E10)
+                    hero(c, Game.party.firstOrNull() ?: "bolt", w / 2, pb - dp(12f), dp(104f), lt, al)
+                }
+                else -> {   // 노을 진 들판, 원정대가 저 멀리 탑을 향해 걸어가요
+                    val ty = tower(c, w * .74f, gy + dp(20f), h * .1f, dp(76f), al, 0x2A1A36, 0x3E2A4E, 0xFFCF4A, lt)
+                    glow(c, w * .74f, ty - dp(14f), dp(50f), 0xFFD76A, al * 2 / 3); die(c, "d/gold", w * .74f, ty - dp(14f) + kotlin.math.sin(lt / 420f) * dp(3f), dp(22f), lt / 40f, al)
+                    val sh = lt / 7f
+                    hills(c, w, gy + dp(26f), dp(34f), 2f, 0x4A2A4E, al, sh * .3f); hills(c, w, gy + dp(60f), dp(26f), 5f, 0x2A1E36, al, sh * .7f); rect(c, 0f, gy + dp(60f), w, pb, 0x1E1428, al)
+                    val ground = pb - dp(20f); rect(c, 0f, ground, w, pb, 0x140E1C, al); rect(c, 0f, ground, w, ground + dp(4f), 0x4A3850, al)
+                    val party = Game.party.ifEmpty { listOf("bolt") }
+                    for ((i, id) in party.withIndex()) { val x = w * .42f - i * dp(70f); if (id.startsWith("m_")) cell(c, Sprites["m/" + id.removePrefix("m_") + "_walk"], 2, x, ground, dp(80f), lt + i * 130, al) else hero(c, id, x, ground, dp(104f), lt + i * 130, al) }
                 }
             }
-            // 글: 한 글자씩 나타나요
-            val full = LINES[si]; val shown = full.take((lt / 45f).toInt().coerceAtMost(full.length)); val ls = shown.split("\n")
-            for ((i, s) in ls.withIndex()) text(c, s, w / 2, h * .62f + i * dp(36f), dp(if (si == 3) 25f else 22f), if (si == 3) 0xFFD76A else 0xFFF3DC, al, if (si == 3) Sprites.title else Sprites.font)
+            c.restore()
+            // 아래 글 상자: 금빛 테두리, 글이 한 글자씩 나타나요
+            val bx = dp(18f); val bt = h * .69f; val bbm = h * .69f + dp(100f); val oa = (out * 255).toInt()
+            dst.set(bx, bt, w - bx, bbm); fill.color = (oa * 9 / 10 shl 24) or 0x120E1C; c.drawRoundRect(dst, dp(10f), dp(10f), fill)
+            fill.style = android.graphics.Paint.Style.STROKE; fill.strokeWidth = dp(2.5f); fill.color = (oa shl 24) or 0xC8963A; c.drawRoundRect(dst, dp(10f), dp(10f), fill); fill.style = android.graphics.Paint.Style.FILL
+            val last = si == LINES.size - 1; val full = LINES[si]; val shown = full.take(((lt - 250f) / 45f).toInt().coerceIn(0, full.length)); val ls = shown.split("\n")
+            for ((i, s) in ls.withIndex()) text(c, s, w / 2, bt + dp(40f) + i * dp(32f), dp(if (last) 22f else 19.5f), if (last) 0xFFD76A else 0xFFF3DC, al, if (last) Sprites.title else Sprites.font)
             // 쪽 표시 · 안내 · 건너뛰기
-            val oa = (out * 255).toInt()
-            for (i in LINES.indices) { fill.color = (oa shl 24) or (if (i == si) 0xFFCF4A else 0x3A3448); val x = w / 2 + (i - 1.5f) * dp(18f); c.drawRect(x - dp(4f), h * .8f, x + dp(4f), h * .8f + dp(8f), fill) }
-            text(c, "화면을 누르면 다음으로", w / 2, h * .8f + dp(38f), dp(13f), 0x9A94B4, (oa * (.55f + .45f * kotlin.math.abs(kotlin.math.sin(lt / 500f)))).toInt(), Sprites.font)
+            val n = LINES.size
+            for (i in 0 until n) { fill.color = (oa shl 24) or (if (i == si) 0xFFCF4A else if (i < si) 0x8A6A2A else 0x3A3448); val x = w / 2 + (i - (n - 1) / 2f) * dp(16f); c.drawRect(x - dp(4f), bbm + dp(18f), x + dp(4f), bbm + dp(26f), fill) }
+            text(c, "화면을 누르면 다음으로", w / 2, bbm + dp(56f), dp(13f), 0x9A94B4, (oa * (.55f + .45f * kotlin.math.abs(kotlin.math.sin(lt / 500f)))).toInt(), Sprites.font)
             val sw = dp(104f); skipR.set(w - sw - dp(14f), dp(44f), w - dp(14f), dp(84f))
             fill.color = (oa * 3 / 4 shl 24) or 0x2A2438; c.drawRoundRect(skipR, dp(8f), dp(8f), fill)
             text(c, "건너뛰기 ▶", skipR.centerX(), skipR.centerY() + dp(5f), dp(14f), 0xE8E2FF, oa, Sprites.font)
