@@ -17,7 +17,7 @@ import java.nio.ByteOrder
  * MediaPlayer 반복처럼 곡 끝에서 틈이 생기지 않고, 보스 곡으로 넘어갈 때도 직접 섞어요.
  */
 object Bgm {
-    private const val VOL = .35f   // 잔잔하게, 조용조용
+    private const val VOL = .2f   // 잔잔하게 깔리게 (사용자: 소리를 너무 크게 하지 말고)
     private const val SR = 32000
     // make_bgm.py 가 만든 정확한 길이 (반복 이음새가 딱 맞게 자름)
     private const val FIELD_N = 5851429
