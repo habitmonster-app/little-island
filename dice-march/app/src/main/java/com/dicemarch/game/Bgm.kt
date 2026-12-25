@@ -17,11 +17,12 @@ import java.nio.ByteOrder
  * MediaPlayer 반복처럼 곡 끝에서 틈이 생기지 않고, 보스 곡으로 넘어갈 때도 직접 섞어요.
  */
 object Bgm {
-    private const val VOL = .55f
+    private const val VOL = .2f   // 잔잔하게 깔리게 (사용자: 소리를 너무 크게 하지 말고)
     private const val SR = 32000
     // make_bgm.py 가 만든 정확한 길이 (반복 이음새가 딱 맞게 자름)
-    private const val FIELD_N = 4388571
-    private const val BOSS_N = 830270
+    private const val FIELD_N = 5851429
+    private const val BOSS_N = 1462857
+    private const val BAR_N = 91429   // 84박자 한 마디 (두 곡 같은 빠르기라 마디를 맞춰 넘어가요)
 
     @Volatile private var field: ShortArray? = null
     @Volatile private var boss: ShortArray? = null
@@ -87,11 +88,11 @@ object Bgm {
             val C = 1024; val buf = ShortArray(C)
             var mix = if (wantBoss && b != null) 1f else 0f
             var master = 0f
-            val stepMix = C / (1.6f * SR); val stepIn = C / (1.0f * SR)
+            val stepMix = C / (3f * SR); val stepIn = C / (1.0f * SR)
             tr.play()
             while (run) {
                 val target = if (wantBoss && b != null) 1f else 0f
-                if (mix == 0f && target > 0f) bpos = 0          // 보스 곡은 처음부터
+                if (mix == 0f && target > 0f) bpos = fpos % BAR_N   // 보스 곡은 처음부터, 들판 곡과 박자 맞춰
                 val m0 = mix; mix = if (target > mix) minOf(target, mix + stepMix) else maxOf(target, mix - stepMix)
                 val g0 = master; master = minOf(1f, master + stepIn)
                 for (i in 0 until C) {
@@ -100,7 +101,7 @@ object Bgm {
                     var v = f[fpos] * (1 - mm)
                     if (b != null && mm > 0f) v += b[bpos] * mm
                     buf[i] = (v * gg).toInt().coerceIn(-32768, 32767).toShort()
-                    if (mm < 1f) { fpos++; if (fpos >= f.size) fpos = 0 }   // 보스 곡 동안 들판 곡은 멈춰 있다가 이어서
+                    fpos++; if (fpos >= f.size) fpos = 0   // 들판 곡은 소리 없이도 계속 흘러가서 돌아올 때도 박자가 맞아요
                     if (b != null && mm > 0f) { bpos++; if (bpos >= b.size) bpos = 0 }
                 }
                 if (tr.write(buf, 0, C) < 0) break

@@ -146,135 +146,124 @@ def put_mel(s, bars_mel, start_bar, unit, fn=lead, vol=0.2, oct_=0):
             t += d * unit
 
 
-# ───────────────────────── 들판 (원정대의 행진) ─────────────────────────
-def field_pass(s, o, v):
-    """o = 시작 마디, v = 0 첫 바퀴, 1 두 번째 바퀴(변주)"""
-    e = s.beat / 2  # 8분음표
-    A_ch = ['Dm', 'C', 'Bb', 'C', 'Dm', 'C', 'Bb', 'A']
-    A2_ch = ['Dm', 'C', 'Bb', 'C', 'Dm', 'C', 'Bb', 'Dm']
-    B_ch = ['F', 'C', 'Gm', 'Dm', 'Bb', 'F', 'Gm', 'A']
-    chords = A_ch + A2_ch + B_ch + A_ch
+# ───────────────── 잔잔한 곡 (사용자 2026-12-24: "전체적으로 잔잔한 음악으로, 조용조용하게") ─────────────────
+def flute(f, dur, vol=0.12):  # 부드러운 피리 같은 소리: 천천히 들어오고 살짝 떨림
+    n = int(dur * SR)
+    w = osc('sin', f, n, vib=0.004) + 0.18 * osc('sin', f * 2, n, vib=0.004) + 0.05 * osc('tri', f, n)
+    return w * env(n, 0.06, s=0.75, decay=1.2, r=0.15) * vol
+
+
+def pad(f, dur, vol=0.03):  # 따뜻하게 깔리는 소리 (살짝 어긋난 사인 셋)
+    n = int(dur * SR)
+    w = osc('sin', f, n) + osc('sin', f * 1.004, n) * 0.7 + osc('sin', f * 0.996, n) * 0.7
+    return w * env(n, 0.5, s=1.0, r=0.6) * vol
+
+
+def harp(f, dur, vol=0.05):  # 퉁기는 소리
+    n = int(dur * SR); t = np.arange(n) / SR
+    w = np.sin(2 * np.pi * f * t) + 0.25 * np.sin(2 * np.pi * f * 2 * t) + 0.08 * np.sin(2 * np.pi * f * 3 * t)
+    return w * env(n, 0.003, s=0.0, decay=3.5, r=0.05) * vol
+
+
+def soft_bass(f, dur, vol=0.16):
+    n = int(dur * SR)
+    return lowpass(osc('tri', f, n), 8) * env(n, 0.02, s=0.6, decay=1.5, r=0.1) * vol
+
+
+def shaker(rng, vol=0.012):
+    n = int(0.06 * SR); t = np.arange(n) / SR
+    nz = rng.standard_normal(n); nz = nz - lowpass(nz, 4)
+    return nz * np.minimum(1, t / 0.01) * np.exp(-t * 50) * vol
+
+
+def soft_drum(vol=0.16):  # 멀리서 울리는 낮은 북
+    n = int(0.45 * SR); t = np.arange(n) / SR
+    f = 60 + 30 * np.exp(-t * 12)
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.minimum(1, t / 0.01) * np.exp(-t * 6) * vol
+
+
+CALM_BPM = 84
+CH.update({'Fmaj7': [41, 45, 48, 52], 'Cadd9': [48, 50, 52, 55], 'Dm7': [50, 53, 57, 60], 'Bbmaj7': [46, 50, 53, 57],
+           'Am7': [45, 48, 52, 55], 'Gm7': [43, 46, 50, 53], 'C/E': [52, 55, 60], 'Asus': [45, 50, 52]})
+
+
+def calm_pass(s, o, v):
+    e = s.beat / 2
+    chords = (['Fmaj7', 'Cadd9', 'Dm7', 'Bbmaj7'] * 2 + ['Fmaj7', 'Cadd9', 'Dm7', 'Bbmaj7', 'Gm7', 'Am7', 'Bbmaj7', 'Cadd9']
+              + ['Dm7', 'Am7', 'Bbmaj7', 'Fmaj7', 'Gm7', 'Am7', 'Bbmaj7', 'Asus'] + ['Fmaj7', 'Cadd9', 'Dm7', 'Bbmaj7', 'Gm7', 'C/E', 'Fmaj7', 'Cadd9'])
     A = [
-        [('D5', 2), ('A4', 1), ('D5', 1), ('E5', 2), ('F5', 2)],
-        [('E5', 3), ('C5', 1), ('G4', 2), ('C5', 2)],
-        [('D5', 2), ('F5', 2), ('F5', 1), ('E5', 1), ('D5', 2)],
-        [('E5', 4), ('C5', 2), ('E5', 2)],
-        [('D5', 2), ('A4', 1), ('D5', 1), ('E5', 2), ('F5', 2)],
-        [('G5', 3), ('F5', 1), ('E5', 2), ('C5', 2)],
-        [('D5', 2), ('F5', 1), ('E5', 1), ('D5', 2), ('C5', 2)],
-        [('C#5', 2), ('E5', 2), ('A4', 4)],
+        [('A5', 4), ('G5', 2), ('F5', 2)], [('E5', 6), ('r', 2)],
+        [('F5', 2), ('A5', 2), ('D6', 3), ('C6', 1)], [('A5', 8)],
+        [('A5', 4), ('G5', 2), ('F5', 2)], [('E5', 4), ('G5', 4)],
+        [('F5', 3), ('E5', 1), ('D5', 4)], [('r', 8)],
     ]
-    A2 = A[:6] + [
-        [('D5', 2), ('E5', 1), ('F5', 1), ('G5', 2), ('E5', 2)],
-        [('D5', 6), ('r', 2)],
+    A2 = [
+        [('C6', 4), ('A5', 2), ('F5', 2)], [('G5', 6), ('E5', 2)],
+        [('F5', 2), ('A5', 2), ('C6', 2), ('D6', 2)], [('D6', 4), ('C6', 4)],
+        [('Bb5', 4), ('A5', 2), ('G5', 2)], [('A5', 4), ('E5', 4)],
+        [('F5', 4), ('D5', 4)], [('E5', 8)],
     ]
     B = [
-        [('A5', 3), ('G5', 1), ('F5', 2), ('C5', 2)],
-        [('G5', 3), ('F5', 1), ('E5', 2), ('C5', 2)],
-        [('D5', 2), ('G5', 2), ('A5', 2), ('Bb5', 2)],
-        [('A5', 6), ('F5', 2)],
-        [('F5', 2), ('G5', 1), ('F5', 1), ('D5', 2), ('F5', 2)],
-        [('A5', 3), ('G5', 1), ('F5', 2), ('A5', 2)],
-        [('G5', 2), ('F5', 2), ('E5', 2), ('D5', 2)],
-        [('E5', 4), ('C#5', 2), ('A4', 2)],
+        [('D5', 3), ('F5', 1), ('A5', 4)], [('G5', 4), ('E5', 4)],
+        [('F5', 3), ('D5', 1), ('Bb4', 4)], [('C5', 8)],
+        [('D5', 2), ('G5', 2), ('Bb5', 4)], [('A5', 4), ('E5', 4)],
+        [('F5', 2), ('G5', 2), ('A5', 2), ('D5', 2)], [('E5', 8)],
     ]
-    put_mel(s, A, o + 0, e, vol=0.19)
-    put_mel(s, A2, o + 8, e, vol=0.19)
-    put_mel(s, A2, o + 8, e, fn=lambda f, d, vv: harm(f, d, vv), vol=0.045, oct_=-12)  # 두 번째엔 아래 옥타브 겹침
-    if v:
-        put_mel(s, B[:4], o + 16, e, fn=lambda f, d, vv: bell(f, d * 2, vv), vol=0.09)  # 쉬어 가는 구간: 종소리 선율
-        put_mel(s, B[4:], o + 20, e, vol=0.2)
-        put_mel(s, B[4:], o + 20, e, fn=lambda f, d, vv: harm(f, d, vv), vol=0.04, oct_=-12)
-        put_mel(s, A, o + 0, e, fn=lambda f, d, vv: bell(f, d, vv), vol=0.035, oct_=12)  # 한 옥타브 위 반짝임
-        put_mel(s, A, o + 24, e, fn=lambda f, d, vv: harm(f, d, vv), vol=0.045, oct_=-12)
+    A3 = A[:4] + [[('Bb5', 4), ('A5', 2), ('G5', 2)], [('G5', 4), ('E5', 4)], [('F5', 8)], [('r', 8)]]
+    mel = A + A2 + B + A3
+    if v:  # 두 번째 바퀴: 첫 8마디는 선율 없이 하프만, 나머지는 하프가 선율을 같이
+        put_mel(s, mel[8:], o + 8, e, fn=flute, vol=0.11)
+        put_mel(s, mel[:8], o, e, fn=lambda f, d, vv: harp(f, d * 1.5, vv), vol=0.05)
+        put_mel(s, mel[16:24], o + 16, e, fn=lambda f, d, vv: harp(f, d * 1.5, vv), vol=0.035, oct_=-12)
     else:
-        put_mel(s, B, o + 16, e, vol=0.2)
-    put_mel(s, A, o + 24, e, vol=0.19)
+        put_mel(s, mel, o, e, fn=flute, vol=0.11)
     for b, c in enumerate(chords):
         t0 = (o + b) * s.bar; ch = CH[c]
-        quiet = v and 16 <= b < 20  # 두 번째 바퀴 B 앞 4마디: 북 쉼
-        # 화음 받침: 2박씩 두 번
-        for h in (0, 2):
-            for m in ch:
-                s.add(t0 + h * s.beat, harm(hz(m + 12), 2 * s.beat * 0.95, 0.035))
-        # 베이스: 행진 리듬 (근음-근음-5도-근음)
-        r = ch[0] - 12
-        if quiet:
-            s.add(t0, bass(hz(r), 4 * s.beat * 0.9, 0.22)); pat = []
-        else:
-            pat = [(0, r, 1.5), (1.5, r, .5), (2, r + 7, 1), (3, r, .5), (3.5, r + 12, .5)]
-        for off, m, d in pat:
-            s.add(t0 + off * s.beat, bass(hz(m), d * s.beat * 0.9))
-        # 드럼
-        for k in range(8):
-            t = t0 + k * e
-            s.add(t, hat(s.rng, 0.05 if k % 2 else 0.07))
-        if not quiet:
-            s.add(t0, kick()); s.add(t0 + 2 * s.beat, kick(0.45)); s.add(t0 + 2.5 * s.beat, kick(0.3))
-            s.add(t0 + s.beat, snare(s.rng)); s.add(t0 + 3 * s.beat, snare(s.rng))
-        if b % 8 == 7:  # 8마디마다 북 넘김
-            for i, f in enumerate([180, 150, 120, 100]):
-                s.add(t0 + 3 * s.beat + i * s.beat / 4, tom(f, 0.22))
-        # B 구간: 반짝이는 16분 아르페지오
-        if 16 <= b < 24 or (v and b >= 8):
-            ar = [ch[0] + 24, ch[1] + 24, ch[2] + 24, ch[1] + 24]
-            for i in range(16):
-                s.add(t0 + i * s.beat / 4, bell(hz(ar[i % 4]), s.beat / 4 * 2, 0.045))
-        elif b % 2 == 0:  # 나머지: 마디 첫 박에 종 한 번
-            s.add(t0, bell(hz(ch[2] + 24), s.beat, 0.05))
+        for m in ch:
+            s.add(t0, pad(hz(m), s.bar * 1.02, 0.018))
+        s.add(t0, soft_bass(hz(ch[0] - 12), 2 * s.beat)); s.add(t0 + 2 * s.beat, soft_bass(hz(ch[0] - 12 + (7 if b % 2 else 0)), 2 * s.beat, 0.12))
+        up = ch + [ch[0] + 12]
+        arp = [up[0], up[1], up[2], up[-1], up[2], up[1], up[2], up[1]]
+        for i, m in enumerate(arp):  # 8분 하프 아르페지오 (천천히 퉁기기)
+            s.add(t0 + i * e, harp(hz(m + 12), e * 3, 0.026 if i % 2 else 0.034))
+        if not (b < 8 and v == 0):  # 첫 8마디는 흔들이 없이
+            for k in range(8):
+                s.add(t0 + k * e, shaker(s.rng, 0.010 if k % 2 == 0 else 0.007))
 
 
 def field():
-    s = Song(bpm=112, bars=64)  # 두 바퀴(두 번째는 변주) = 약 2분 17초마다 반복
-    field_pass(s, 0, 0)
-    field_pass(s, 32, 1)
-    return s.finish(echo=(s.beat * 0.75, 0.22))
+    s = Song(bpm=CALM_BPM, bars=64)  # 두 바퀴 = 약 3분 3초마다 반복
+    calm_pass(s, 0, 0)
+    calm_pass(s, 32, 1)
+    return s.finish(echo=(s.beat * 0.75, 0.3)) * 0.8
 
 
-
-# ───────────────────────── 보스 (주사위가 운명을 정할 때) ─────────────────────────
 def boss():
-    s = Song(bpm=148, bars=16)
-    e = s.beat / 2; x = s.beat / 4
-    chords = ['Em', 'C', 'D', 'B', 'Em', 'C', 'Am', 'B'] * 2
-    M1 = [
-        [('E5', 3), ('B4', 1), ('E5', 2), ('G5', 2)],
-        [('F#5', 3), ('E5', 1), ('C5', 4)],
-        [('D5', 2), ('F#5', 2), ('A5', 2), ('F#5', 2)],
-        [('D#5', 6), ('B4', 2)],
-        [('E5', 2), ('G5', 2), ('B5', 3), ('A5', 1)],
-        [('G5', 2), ('E5', 2), ('C5', 2), ('E5', 2)],
-        [('A5', 3), ('G5', 1), ('F#5', 2), ('E5', 2)],
-        [('D#5', 4), ('F#5', 2), ('B5', 2)],
+    # 들판 곡과 같은 빠르기·같은 조: 낮은 북과 단조 화음으로 조금 긴장감만, 시끄럽지 않게
+    s = Song(bpm=CALM_BPM, bars=16)
+    e = s.beat / 2
+    chords = ['Dm7', 'Bbmaj7', 'Gm7', 'Asus', 'Dm7', 'Bbmaj7', 'Gm7', 'A'] * 2
+    M = [
+        [('D5', 4), ('E5', 2), ('F5', 2)], [('F5', 4), ('D5', 4)],
+        [('G5', 3), ('F5', 1), ('E5', 4)], [('E5', 8)],
+        [('A5', 4), ('G5', 2), ('F5', 2)], [('F5', 4), ('D5', 4)],
+        [('Bb4', 2), ('D5', 2), ('G5', 4)], [('C#5', 8)],
     ]
-    M2 = M1[:6] + [
-        [('A5', 2), ('C6', 2), ('B5', 2), ('A5', 2)],
-        [('B5', 3), ('A5', 1), ('F#5', 2), ('D#5', 2)],
-    ]
-    put_mel(s, M1, 0, e, fn=lambda f, d, v: lead(f, d, v) + 0.4 * lead(f * 1.005, d, v), vol=0.15)
-    put_mel(s, M2, 8, e, fn=lambda f, d, v: lead(f, d, v) + 0.4 * lead(f * 1.005, d, v), vol=0.15)
-    put_mel(s, M2, 8, e, fn=lambda f, d, v: harm(f, d, v), vol=0.05, oct_=-12)
+    put_mel(s, M, 0, e, fn=flute, vol=0.1)
+    put_mel(s, M, 8, e, fn=flute, vol=0.1)
+    put_mel(s, M, 8, e, fn=lambda f, d, vv: pad(f, d, vv), vol=0.02, oct_=-12)
     for b, c in enumerate(chords):
         t0 = b * s.bar; ch = CH[c]
-        # 몰아치는 16분 베이스
-        r = ch[0] - 12 if ch[0] >= 43 else ch[0]
-        for i in range(16):
-            m = r + (12 if i % 4 == 2 else 0)
-            s.add(t0 + i * x, bass(hz(m), x * 0.85, 0.27))
-        # 화음 엇박 찌르기
-        for off in (0.5, 1.5, 2.5, 3.5):
-            for m in ch:
-                s.add(t0 + off * s.beat, harm(hz(m + 12), e * 0.7, 0.04))
-        # 드럼: 4박 킥 + 2·4 스네어 + 16분 하이햇
-        for k in range(4):
-            s.add(t0 + k * s.beat, kick(0.5))
-        s.add(t0 + s.beat, snare(s.rng, 0.3)); s.add(t0 + 3 * s.beat, snare(s.rng, 0.3))
-        for i in range(16):
-            s.add(t0 + i * x, hat(s.rng, 0.045 if i % 2 else 0.06, open_=(i % 8 == 6)))
-        if b % 4 == 3:
-            for i, f in enumerate([200, 170, 140, 110, 90, 80]):
-                s.add(t0 + 2.5 * s.beat + i * x, tom(f, 0.24))
-    return s.finish(echo=(s.beat * 0.5, 0.15))
+        for m in ch:
+            s.add(t0, pad(hz(m), s.bar * 1.02, 0.02))
+        for i in range(8):  # 낮게 두근거리는 8분 베이스
+            s.add(t0 + i * e, soft_bass(hz(ch[0] - 12), e * 0.9, 0.13 if i % 2 == 0 else 0.09))
+        s.add(t0, soft_drum(0.2)); s.add(t0 + 2 * s.beat, soft_drum(0.15)); s.add(t0 + 3.5 * s.beat, soft_drum(0.1))
+        for k in range(8):
+            s.add(t0 + k * e, shaker(s.rng, 0.011 if k % 2 == 0 else 0.008))
+        for i, m in enumerate([ch[2] + 12, ch[1] + 12, ch[0] + 12, ch[1] + 12]):
+            s.add(t0 + i * s.beat, harp(hz(m + 12), s.beat * 2, 0.025))
+    return s.finish(echo=(s.beat * 0.75, 0.3)) * 0.8
 
 
 def save(path, x):
