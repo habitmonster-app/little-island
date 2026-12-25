@@ -118,8 +118,7 @@ class MainActivity : Activity() {
             val s = min(width, height) / 390f
             World.vw = width / s; World.vh = height / s; World.fieldH = height / s; World.top = if (wp) 34f else 0f; World.wallpaper = wp
             World.Z = World.pickZ(.6f, s)  // 참고 영상 속 캐릭터 크기에 맞춤 (2026-12-22, 전에는 .4). 배경화면과 같은 값
-            World.tick(SystemClock.uptimeMillis())
-            World.render(c, s)
+            Sweep.frame { World.tick(SystemClock.uptimeMillis()); World.render(c, s) }
             postInvalidateOnAnimation()
         }
         override fun onTouchEvent(e: MotionEvent): Boolean {
@@ -158,6 +157,11 @@ class MainActivity : Activity() {
         intent?.getStringExtra("roll")?.let { rv -> if (rv == "3") { Dice.lock.clear(); Dice.forceKind = "atk" }; if (rv == "4") { Dice.lock.clear(); Dice.forceKind = "star" }; ui.postDelayed({ World.rollNow() }, 2500) }
         intent?.getStringExtra("wx")?.let { World.forceWx = it }
         if (intent?.getStringExtra("fever") == "1") ui.postDelayed({ World.addFever(100.0) }, 2500)
+        // 시험용: 캐릭터 전부 차례로 돌려 보기 (Sweep.kt)
+        intent?.getStringExtra("sweep")?.let { sv -> intent?.getStringExtra("seg")?.toFloatOrNull()?.let { Sweep.segSec = it }
+            Sweep.onTab = { t -> if (intent?.getStringExtra("wp") != "1") ui.post { tab = intArrayOf(0, 4, 1, 3, 2, 5)[t]; paintTabs(); buildList(); scroll.scrollTo(0, 0) } }
+            Sweep.onShot = { f -> ui.post { try { val v = window.decorView; val bm = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); v.draw(Canvas(bm)); f.outputStream().use { o -> bm.compress(Bitmap.CompressFormat.PNG, 90, o) }; bm.recycle() } catch (e: Throwable) { Sweep.err(e) } } }
+            ui.postDelayed({ Sweep.start(getExternalFilesDir("sweep"), sv) }, 2500) }
         if (intent?.getStringExtra("wp") == "1") { if (intent?.getStringExtra("land") == "1") requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE; setContentView(GameView(this, true)); return }
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xFF0B0B12.toInt()) }
         val gf = FrameLayout(this)
