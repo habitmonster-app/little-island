@@ -142,7 +142,9 @@ object World {
         heroHp = Game.maxHp(); goldShown = Game.gold
         keepArt()
     }
-    fun keepArt() { val z = zone(); Sprites.keepOnly((z.n.map { it.first } + z.e.first + z.b.first + Game.party.filter { Data.isMate(it) }.map { it.substring(2) }).toSet(), Game.party.toSet()) }
+    fun keepArt() { val z = zone(); Sprites.keepOnly((z.n.map { it.first } + z.e.first + z.b.first + Game.party.filter { Data.isMate(it) }.map { it.substring(2) }).toSet(), Game.party.toSet())
+        // 기술 그림·보스·쓰러짐 그림을 뒤에서 미리 읽어 둬요: 처음 쓰는 순간 읽으면 그때 화면이 멈칫했어요 (2026-12-25 시험에서 60~90ms)
+        try { Sprites.warm(warmList()) } catch (e: Throwable) { } }
 
     fun banner(t: String, col: Int) { bannerTxt = t; bannerCol = col; bannerT = 0f }
     fun toast(icon: String?, t: String, col: Int) { toasts.add(Toast(icon, t, col)); while (toasts.size > 3) toasts.removeAt(0) }
@@ -156,6 +158,7 @@ object World {
     fun warmList(): List<String> {
         val l = ArrayList<String>(); val z = zone()
         for (id in Game.party) { val sn = Game.skinOn[id] ?: 0
+            if (Data.isMate(id)) { for (a in listOf("walk", "hit", "death")) l.add("m/" + id.substring(2) + "_" + a); continue }
             for (k in listOf("h/$id", "h/${id}2")) for (a in listOf("idle", "walk", "attack", "hit", "death", "down")) { l.add(k + "_" + a); if (sn > 0) l.add(k + "_s" + sn + "_" + a) }
             for (a in listOf("atk", "proj", "hit", "sk")) l.add("sk/" + id + "_" + a) }
         for (m in z.n + listOf(z.e, z.b)) for (a in listOf("walk", "hit", "death")) l.add("m/" + m.first + "_" + a)
@@ -289,7 +292,7 @@ object World {
             groupLeft--
             if (groupLeft <= 0) Game.step++
         }
-        Game.saveSoon()   // 잡을 때마다 저장하면 한꺼번에 여러 마리 잡을 때 화면이 멈칫해서, 3초에 한 번만 (2026-12-25)
+        Game.saveSoon()   // 잡을 때마다 저장하면 한꺼번에 여러 마리 잡을 때 화면이 멈칫해서, 10초에 한 번만 (2026-12-25)
     }
 
     /** 몬스터가 장비를 떨어뜨림: 땅에 빛기둥과 함께 놓이고, 파티가 지나가면 주워요 */
@@ -773,7 +776,7 @@ object World {
 
     private fun hs(id: String, a: String): Bitmap? {
         val k = "h/" + id + (if (Game.tf.contains(id) && !tfHide.contains(id)) "2" else "")
-        if (a != "hit") Game.skinOn[id]?.let { n -> Sprites[k + "_s" + n + "_" + a]?.let { return it } }
+        if (a != "hit") Game.skinOn[id]?.let { n -> (Sprites[k + "_s" + n + "_" + a] ?: Sprites["h/" + id + "_s" + n + "_" + a])?.let { return it } }
         return Sprites[k + "_" + a]
     }
     private fun frames(b: Bitmap?) = if (b == null) 1 else (b.width / (b.height / 4f)).roundToInt()
@@ -793,7 +796,8 @@ object World {
         val k = "h/" + id + (if (Game.tf.contains(id) && !tfHide.contains(id)) "2" else "")
         val base = Sprites[k + "_" + a]
         val sn = Game.skinOn[id] ?: 0
-        val skin = if (sn > 0) Sprites[k + "_s" + sn + "_" + a] else null
+        // 변신 모습의 스킨 그림이 없으면(호야) 변신 전 스킨 그림으로: 산 스킨이 변신하면 사라지던 것 (2026-12-25)
+        val skin = if (sn > 0) Sprites[k + "_s" + sn + "_" + a] ?: Sprites["h/" + id + "_s" + sn + "_" + a] else null
         val img = skin ?: base ?: return
         val bc = (base ?: img).height / 4
         // 전설: 발밑 마법진 (16장, 납작하게)
@@ -1171,7 +1175,7 @@ object World {
         if (fade <= 0f) return
         if (t > 2.3f && ((t * 14).toInt() % 2 == 0)) return
         val key = id + (if (Game.tf.contains(id)) "2" else "")
-        val dn = if (Game.skinOn[id]?.let { Sprites["h/" + key + "_s" + it + "_idle"] } != null) null else Sprites["h/" + key + "_down"]
+        val dn = if (Game.skinOn[id]?.let { Sprites["h/" + key + "_s" + it + "_idle"] ?: Sprites["h/" + id + "_s" + it + "_idle"] } != null) null else Sprites["h/" + key + "_down"]
         if (dn != null) {
             // 원본 다이스 서바이버 쓰러짐 그림 (20fps, 마지막 누운 칸에서 멈춤)
             val cs = dn.height; val n = dn.width / cs; val f = min(n - 1, (ft * 20).toInt())

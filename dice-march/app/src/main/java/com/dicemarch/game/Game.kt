@@ -172,10 +172,10 @@ object Game {
         } catch (e: Exception) { last = System.currentTimeMillis() }
     }
 
-    /** 자주 바뀌는 것(몬스터 잡기)은 바로 저장하지 않고 표시만 해 두면, saveTick 이 3초에 한 번 저장해요 */
+    /** 자주 바뀌는 것(몬스터 잡기)은 바로 저장하지 않고 표시만 해 두면, saveTick 이 10초에 한 번 저장해요 (앱을 닫거나 배경화면이 가려지면 바로 저장) */
     private var dirty = false; private var lastSaveMs = 0L
     fun saveSoon() { dirty = true; if (Sweep.on) Sweep.kills++ }
-    fun saveTick() { if (dirty && android.os.SystemClock.uptimeMillis() - lastSaveMs > 3000) save() }
+    fun saveTick() { if (dirty && android.os.SystemClock.uptimeMillis() - lastSaveMs > 10000) save() }
     fun save() {
         val t0 = System.nanoTime()
         dirty = false; lastSaveMs = android.os.SystemClock.uptimeMillis()

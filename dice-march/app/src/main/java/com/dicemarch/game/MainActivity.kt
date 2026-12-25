@@ -938,7 +938,7 @@ class MainActivity : Activity() {
         return heroIconCache.getOrPut(key + (if (skin > 0) "_s" + skin else "")) {
             // 얼굴 그림은 빛·날개 없는 깔끔한 쪽으로: 전설(큰 칸)은 초상화 그림을 써요
             if (skin == 3) Sprites["h/" + h.id + "_s3_pt"]?.let { return@getOrPut BitmapDrawable(resources, it).apply { paint.isFilterBitmap = false } }
-            val bm = (if (skin > 0) Sprites["h/" + key + "_s" + skin + "_idle"] else null) ?: Sprites["h/" + key + "_idle"] ?: return@getOrPut null
+            val bm = (if (skin > 0) Sprites["h/" + key + "_s" + skin + "_idle"] ?: Sprites["h/" + h.id + "_s" + skin + "_idle"] else null) ?: Sprites["h/" + key + "_idle"] ?: return@getOrPut null
             val cell = bm.height / 4
             val px = IntArray(cell * cell); bm.getPixels(px, 0, cell, 0, 0, cell, cell)
             var x0 = cell; var y0 = cell; var x1 = -1; var y1 = -1
@@ -1457,7 +1457,7 @@ class MainActivity : Activity() {
             val cw = (w - dp(16f)) / 4; val box = min(cw - dp(6f), dp(84f))
             for (k in 0 until 4) {
                 val a = if (k % 2 == 0) "walk" else "attack"; val base = "h/" + id + (if (k >= 2) "2" else "")
-                val bm = Sprites[base + "_s" + sn + "_" + a] ?: Sprites[base + "_" + a] ?: Sprites["h/" + id + "_s" + sn + "_" + a]
+                val bm = Sprites[base + "_s" + sn + "_" + a] ?: Sprites["h/" + id + "_s" + sn + "_" + a] ?: Sprites[base + "_" + a]
                 val cx = dp(8f) + cw * (k + .5f); val top = dp(29f)
                 slot.setBounds((cx - box / 2).toInt(), top.toInt(), (cx + box / 2).toInt(), (top + box).toInt()); slot.draw(c)
                 if (bm != null) {
@@ -1616,7 +1616,7 @@ class MainActivity : Activity() {
             gold.setBounds(sx0.toInt(), dp(10f).toInt(), sx1.toInt(), (h - dp(10f)).toInt()); gold.draw(c)
             fl.color = 0x66000000; c.drawRect(sx0 + dp(5f), dp(15f), sx1 - dp(5f), h - dp(15f), fl)
             val ik = "h/" + id + (if (Game.tf.contains(id)) "2" else "")
-            val img = Game.skinOn[id]?.let { Sprites[ik + "_s" + it + "_idle"] } ?: Sprites[ik + "_idle"]
+            val img = Game.skinOn[id]?.let { Sprites[ik + "_s" + it + "_idle"] ?: Sprites["h/" + id + "_s" + it + "_idle"] } ?: Sprites[ik + "_idle"]
             if (img != null) {
                 val cell = img.height / 4; val fr = img.width / cell
                 val f = ((SystemClock.uptimeMillis() / 160) % fr).toInt()

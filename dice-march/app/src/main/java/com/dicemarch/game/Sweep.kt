@@ -60,7 +60,7 @@ object Sweep {
         }
         if (only != null && only != "1") segs.retainAll { s -> only.split(",").any { s.name.startsWith(it) } }
         outDir = dir?.also { it.mkdirs(); it.listFiles()?.forEach { f -> f.delete() } }
-        lines.clear(); lines.add("seg\tname\tparty\twork_p50_ms\twork_p95_ms\twork_max_ms\tgaps50\tgaps100\tmaxgap_ms\tframes\terrors\tgc\theap_mb\tmons")
+        lines.clear(); lines.add("seg\tname\tparty\twork_p50_ms\twork_p95_ms\twork_max_ms\tgaps50\tgaps100\tmaxgap_ms\tframes\terrors\tgc\theap_mb\tmons\tlate_decodes\tlate_decode_ms\tlate_decode_max_ms\tkills\tsaves\tsave_ms_total\tsave_ms_max\tlate_list")
         on = true; idx = -1; totalErrs = 0
         Thread.getDefaultUncaughtExceptionHandler().let { prev ->
             Thread.setDefaultUncaughtExceptionHandler { t, e -> Log.e(TAG, "CRASH seg=" + current() + " thread=" + t.name, e); flush(); prev?.uncaughtException(t, e) }
