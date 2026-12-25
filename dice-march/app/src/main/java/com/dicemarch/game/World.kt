@@ -652,7 +652,7 @@ object World {
         // 시간 특성
         if (!dead && tg != null && tg.wx - cam < ww * .9f) {
             if (has("bolt") && boltCharge >= 400) { boltCharge = 0f; val h = H("bolt"); say(slotOf("bolt"), "정전기 방전!", 0xFFFFE066.toInt()); mons.filter { !it.dead && it.wx - cam < vw }.forEach { boom(4, it.wx - cam, ln - 30, .9f); hit(it, Game.heroHit(h) * 3, 4, false) } }
-            if (has("orin")) { orinT -= dt; if (orinT <= 0) { orinT = 45f; val h = H("orin"); val s = mons.filter { !it.dead }.maxByOrNull { it.hp }!!; say(slotOf("orin"), "별똥별!", 0xFFFFB36B.toInt()); boom(0, s.wx - cam, ln - 40, 1.8f); shake = .3f; hit(s, Game.heroHit(h) * 8, 0, true) } }
+            if (has("orin")) { orinT -= dt; if (orinT <= 0) { orinT = 45f; val h = H("orin"); mons.filter { !it.dead }.maxByOrNull { it.hp }?.let { s -> say(slotOf("orin"), "별똥별!", 0xFFFFB36B.toInt()); boom(0, s.wx - cam, ln - 40, 1.8f); shake = .3f; hit(s, Game.heroHit(h) * 8, 0, true) } } }
             if (has("echo")) { echoT -= dt; if (echoT <= 0) { echoT = 1.2f; hit(tg, Game.heroHit(H("echo")) * .5, 2, false) } }
             if (has("peng") && Game.hl >= 10) { pengT -= dt; if (pengT <= 0) { pengT = 2f; val n = min(5, Game.hl / 10); hit(tg, Game.heroHit(H("peng")) * .5 * n, 3, false); tg.frz = .6f } }
             burnT -= dt
@@ -737,6 +737,8 @@ object World {
             if (p.wx - cam < 18) p.wx = cam + 18   // 뒤로 지나가도 화면 왼쪽 끝에 남아 있어요
             if (p.t > 90) pi.remove()
         }
+        // 주운 동전은 고리 밖에서 처리해요: 경험치를 먹다 볼테 자석 방전으로 적이 쓰러지면 동전이 새로 생겨서, 고리 안에서 처리하면 튕겼어요 (2026-12-25)
+        val gotC = ArrayList<Coin>()
         val ci2 = coins.iterator()
         while (ci2.hasNext()) {
             val c = ci2.next(); c.t += dt
@@ -744,9 +746,10 @@ object World {
             if (c.t < .45f) { c.vy += 620 * dt; c.x += c.vx * dt; c.y += c.vy * dt; continue }
             val tx = if (c.kind == 1) hx * Z else goldX; val ty = if (c.kind == 1) (ln - 30) * Z else goldY + (if (c.kind == 2) 34 else 0)
             val dx = tx - c.x; val dy = ty - c.y; val d = hypot(dx, dy); val sp = (300 + (c.t - .45f) * 1800) * dt
-            if (d < sp + 6) { when (c.kind) { 0 -> { gainGold(c.v); goldPop += c.v }; 1 -> gainXp(c.v); else -> Game.crystals += c.v * Game.relicMul(4) }; ci2.remove(); continue }
+            if (d < sp + 6) { gotC.add(c); ci2.remove(); continue }
             c.x += dx / d * sp; c.y += dy / d * sp
         }
+        for (c in gotC) when (c.kind) { 0 -> { gainGold(c.v); goldPop += c.v }; 1 -> gainXp(c.v); else -> Game.crystals += c.v * Game.relicMul(4) }
         for (m in motes) { m[0] -= (if (walking) .06f else .01f) * dt * m[2]; m[1] -= .015f * dt * m[2]; if (m[0] < 0) m[0] += 1f; if (m[1] < 0) m[1] += 1f }
         updRoll(dt)
         shake = max(0f, shake - dt); fade = max(0f, fade - dt * 1.2f); bannerT += dt

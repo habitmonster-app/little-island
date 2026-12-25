@@ -20,6 +20,7 @@ object Sweep {
     val segs = ArrayList<Seg>()
     var idx = -1; private var segStart = 0L; private var lastFrame = 0L
     private val work = ArrayList<Long>(); private var gaps50 = 0; private var gaps100 = 0; private var maxGap = 0L
+    private var decN = 0; private var decMs = 0.0; private var decMax = 0.0; private val decLate = ArrayList<String>(); private val missing = HashSet<String>(); private var skipGap = false
     private var errs = 0; private var gc0 = 0L; private var shotDone = false; private var evDone = 0
     var totalErrs = 0
     var outDir: File? = null
@@ -27,6 +28,14 @@ object Sweep {
     var onShot: ((File) -> Unit)? = null
     var onDone: (() -> Unit)? = null
     private val lines = ArrayList<String>()
+
+    /** 그림 파일을 처음 읽을 때 (전투 중이면 그 순간 화면이 멈칫해요) */
+    fun decoded(name: String, ns: Long, miss: Boolean) {
+        val ms = ns / 1e6
+        if (miss) { if (missing.add(name)) Log.w(TAG, "MISSING seg=" + current() + " a/" + name + ".png"); return }
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) return
+        if (SystemClock.uptimeMillis() - segStart > 1000) { decN++; decMs += ms; if (ms > decMax) decMax = ms; if (decLate.size < 12) decLate.add(name + ":" + "%.0f".format(ms)) }
+    }
 
     fun current(): String = segs.getOrNull(idx)?.name ?: "-"
 
@@ -75,7 +84,7 @@ object Sweep {
             onTab?.invoke(idx % 6)
         } catch (e: Throwable) { errs++; totalErrs++; Log.e(TAG, "ERR setup seg=" + s.name, e) }
         Log.i(TAG, "SEG " + idx + "/" + segs.size + " " + s.name + " party=" + s.party.joinToString(",") + " zone=" + s.zone)
-        work.clear(); gaps50 = 0; gaps100 = 0; maxGap = 0; errs = 0; shotDone = false; evDone = 0
+        decN = 0; decMs = 0.0; decMax = 0.0; decLate.clear(); work.clear(); gaps50 = 0; gaps100 = 0; maxGap = 0; errs = 0; shotDone = false; evDone = 0
         gc0 = gcCount(); segStart = SystemClock.uptimeMillis(); lastFrame = 0
     }
 
@@ -87,7 +96,7 @@ object Sweep {
         fun pct(p: Double) = if (w.isEmpty()) 0.0 else w[((w.size - 1) * p).toInt()] / 1e6
         val rt = Runtime.getRuntime(); val heap = (rt.totalMemory() - rt.freeMemory()) / 1048576.0
         val ln = listOf(idx.toString(), s.name, s.party.joinToString(","), "%.2f".format(pct(.5)), "%.2f".format(pct(.95)), "%.2f".format(pct(1.0)),
-            gaps50.toString(), gaps100.toString(), maxGap.toString(), w.size.toString(), errs.toString(), (gcCount() - gc0).toString(), "%.1f".format(heap), World.mons.size.toString()).joinToString("\t")
+            gaps50.toString(), gaps100.toString(), maxGap.toString(), w.size.toString(), errs.toString(), (gcCount() - gc0).toString(), "%.1f".format(heap), World.mons.size.toString(), decN.toString(), "%.0f".format(decMs), "%.0f".format(decMax), decLate.joinToString(" ")).joinToString("\t")
         lines.add(ln); Log.i(TAG, "RES " + ln)
     }
 
@@ -106,17 +115,17 @@ object Sweep {
         // 첫 1초는 그림 읽기·자리 잡기라 빼고 재요
         if (now - segStart > 1000) {
             work.add(ns)
-            if (lastFrame > 0) { val g = now - lastFrame; if (g > 50) gaps50++; if (g > 100) gaps100++; if (g > maxGap) maxGap = g }
+            if (lastFrame > 0 && !skipGap) { val g = now - lastFrame; if (g > 50) gaps50++; if (g > 100) gaps100++; if (g > maxGap) maxGap = g }
         }
-        lastFrame = now
+        lastFrame = now; skipGap = false
         val t = (now - segStart) / 1000f
         val s = segs.getOrNull(idx) ?: return
         try {
-            if (evDone == 0 && t > 3f) { evDone = 1; World.rollNow() }
-            if (evDone == 1 && t > 4.5f) { evDone = 2; if (s.extra == "bounty") World.startBounty(); if (s.extra == "die") World.debugDie() }
-            if (evDone == 2 && t > 5.5f) { evDone = 3; World.addFever(100.0) }
+            if (evDone == 0 && t > 3.6f) { evDone = 1; World.rollNow() }
+            if (evDone == 1 && t > 6f) { evDone = 2; if (s.extra == "bounty") World.startBounty(); if (s.extra == "die") World.debugDie() }
+            if (evDone == 2 && t > 8f) { evDone = 3; World.addFever(100.0) }
         } catch (e: Throwable) { err(e) }
-        if (!shotDone && t > 7f) { shotDone = true; outDir?.let { d -> onShot?.invoke(File(d, "%03d_%s.png".format(idx, s.name))) } }
+        if (!shotDone && t > 2.8f) { shotDone = true; skipGap = true; outDir?.let { d -> onShot?.invoke(File(d, "%03d_%s.png".format(idx, s.name))) } }
         if (t > segSec) next()
     }
 }

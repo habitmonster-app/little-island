@@ -535,9 +535,11 @@ object Sprites {
             return get("m/" + k + "_" + (when (a) { "hit" -> "hit"; "death", "down" -> "death"; else -> "walk" }))
         }
         synchronized(cache) { if (cache.containsKey(name)) return cache[name] }
+        val t0 = System.nanoTime()
         val b = try {
             ctx!!.assets.open("a/$name.png").use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inScaled = false }) }
         } catch (e: Exception) { null }
+        if (Sweep.on) Sweep.decoded(name, System.nanoTime() - t0, b == null)
         synchronized(cache) { if (cache.containsKey(name)) return cache[name]; cache[name] = b }
         return b
     }
