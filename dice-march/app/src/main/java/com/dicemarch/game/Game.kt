@@ -172,7 +172,13 @@ object Game {
         } catch (e: Exception) { last = System.currentTimeMillis() }
     }
 
+    /** 자주 바뀌는 것(몬스터 잡기)은 바로 저장하지 않고 표시만 해 두면, saveTick 이 3초에 한 번 저장해요 */
+    private var dirty = false; private var lastSaveMs = 0L
+    fun saveSoon() { dirty = true; if (Sweep.on) Sweep.kills++ }
+    fun saveTick() { if (dirty && android.os.SystemClock.uptimeMillis() - lastSaveMs > 3000) save() }
     fun save() {
+        val t0 = System.nanoTime()
+        dirty = false; lastSaveMs = android.os.SystemClock.uptimeMillis()
         last = System.currentTimeMillis()
         val o = JSONObject()
         o.put("gold", gold); o.put("awk", awayK); o.put("awm", JSONArray(awayMates)); o.put("aws", awayStone); o.put("awg", JSONArray(awayGear)); o.put("bk", JSONObject(book as Map<*, *>)); o.put("bkg", JSONObject(bookGot as Map<*, *>)); o.put("eco", 4); o.put("en", ecoNote); o.put("gold0", goldOld); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("os", optShake); o.put("ov", optVib); o.put("ow", optWx); o.put("on", optNum); o.put("skr", skinRw); o.put("pfw", JSONArray(frameOwned.toList())); o.put("sko", JSONArray(skinOwned.toList())); o.put("skn2", JSONObject(skinOn as Map<*, *>)); o.put("ofl", optFlash); o.put("ord", optRed); o.put("osk", optSkill); o.put("obg", optBgm); o.put("hpt", JSONObject().apply { for ((k, v) in heroPts) put(k, JSONArray(v.toList())) }); o.put("ist", introSeen); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
@@ -184,6 +190,7 @@ object Game {
         o.put("gb", goldBuff); o.put("gbm", goldBuffMul); o.put("niu", noInterUntil); o.put("ab", atkBuff); o.put("du", dealsUntil); o.put("fr", freeRefresh); o.put("deals", JSONArray(deals.map { it.toJson() }))
         o.put("zone", zone); o.put("step", step); o.put("xp", xp); o.put("hl", hl); o.put("last", last); o.put("gps", gps); o.put("dice", Dice.toJson()); o.put("day", Daily.toJson()); o.put("gd", guide); o.put("gv", 2); o.put("grw", guideRw); o.put("tbf", tabFree); o.put("tbs", tabsSeen); o.put("tree", Tree.toJson())
         prefs?.edit()?.putString("s", o.toString())?.apply()
+        if (Sweep.on) Sweep.saved(System.nanoTime() - t0)
     }
 
     // ---------- 장비 합계 ----------

@@ -21,6 +21,8 @@ object Sweep {
     var idx = -1; private var segStart = 0L; private var lastFrame = 0L
     private val work = ArrayList<Long>(); private var gaps50 = 0; private var gaps100 = 0; private var maxGap = 0L
     private var decN = 0; private var decMs = 0.0; private var decMax = 0.0; private val decLate = ArrayList<String>(); private val missing = HashSet<String>(); private var skipGap = false
+    var kills = 0; private var saves = 0; private var saveMs = 0.0; private var saveMax = 0.0
+    fun saved(ns: Long) { saves++; val ms = ns / 1e6; saveMs += ms; if (ms > saveMax) saveMax = ms }
     private var errs = 0; private var gc0 = 0L; private var shotDone = false; private var evDone = 0
     var totalErrs = 0
     var outDir: File? = null
@@ -84,7 +86,7 @@ object Sweep {
             onTab?.invoke(idx % 6)
         } catch (e: Throwable) { errs++; totalErrs++; Log.e(TAG, "ERR setup seg=" + s.name, e) }
         Log.i(TAG, "SEG " + idx + "/" + segs.size + " " + s.name + " party=" + s.party.joinToString(",") + " zone=" + s.zone)
-        decN = 0; decMs = 0.0; decMax = 0.0; decLate.clear(); work.clear(); gaps50 = 0; gaps100 = 0; maxGap = 0; errs = 0; shotDone = false; evDone = 0
+        kills = 0; saves = 0; saveMs = 0.0; saveMax = 0.0; decN = 0; decMs = 0.0; decMax = 0.0; decLate.clear(); work.clear(); gaps50 = 0; gaps100 = 0; maxGap = 0; errs = 0; shotDone = false; evDone = 0
         gc0 = gcCount(); segStart = SystemClock.uptimeMillis(); lastFrame = 0
     }
 
@@ -96,7 +98,7 @@ object Sweep {
         fun pct(p: Double) = if (w.isEmpty()) 0.0 else w[((w.size - 1) * p).toInt()] / 1e6
         val rt = Runtime.getRuntime(); val heap = (rt.totalMemory() - rt.freeMemory()) / 1048576.0
         val ln = listOf(idx.toString(), s.name, s.party.joinToString(","), "%.2f".format(pct(.5)), "%.2f".format(pct(.95)), "%.2f".format(pct(1.0)),
-            gaps50.toString(), gaps100.toString(), maxGap.toString(), w.size.toString(), errs.toString(), (gcCount() - gc0).toString(), "%.1f".format(heap), World.mons.size.toString(), decN.toString(), "%.0f".format(decMs), "%.0f".format(decMax), decLate.joinToString(" ")).joinToString("\t")
+            gaps50.toString(), gaps100.toString(), maxGap.toString(), w.size.toString(), errs.toString(), (gcCount() - gc0).toString(), "%.1f".format(heap), World.mons.size.toString(), decN.toString(), "%.0f".format(decMs), "%.0f".format(decMax), kills.toString(), saves.toString(), "%.1f".format(saveMs), "%.1f".format(saveMax), decLate.joinToString(" ")).joinToString("\t")
         lines.add(ln); Log.i(TAG, "RES " + ln)
     }
 

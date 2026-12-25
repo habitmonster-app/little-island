@@ -289,7 +289,7 @@ object World {
             groupLeft--
             if (groupLeft <= 0) Game.step++
         }
-        Game.save()
+        Game.saveSoon()   // 잡을 때마다 저장하면 한꺼번에 여러 마리 잡을 때 화면이 멈칫해서, 3초에 한 번만 (2026-12-25)
     }
 
     /** 몬스터가 장비를 떨어뜨림: 땅에 빛기둥과 함께 놓이고, 파티가 지나가면 주워요 */
@@ -581,6 +581,7 @@ object World {
 
     private fun update(dt: Float) {
         tod += dt
+        Game.saveTick()
         if (bountyT > 0) { val b0 = bountyT; bountyT -= dt
             if (b0 > 30f && bountyT <= 30f) banner("현상금 30초 남음", 0xFFFFD76A.toInt())
             if (b0 > 10f && bountyT <= 10f) banner("현상금 10초 남음!", 0xFFFF7A6E.toInt())
