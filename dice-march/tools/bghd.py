@@ -1,6 +1,6 @@
 # 다이스 원정대 촘촘한 배경 (1080 화면에서 도트 2px, 화면 540x1170). 지금은 1구역 초원의 밤만 있어요.
 # 사용: python3 bghd.py <출력 폴더>  → sky, tower, cloud, far, mid, trees, ground, blades, mist .png
-#       python3 bghd.py --game <assets/a/bg>  → grass_*.png 로 게임에 바로 저장 (bgpix.py 를 다시 돌리면 1구역이 옛 그림으로 덮이니 그 뒤에 한 번 더 돌려요)
+#       python3 bghd.py --game <assets/a/bg>  → grass_*.png 로 게임에 바로 저장. 2~6구역은 이어서 bgzone.py
 # 빛은 왼쪽 위 달에서 와요. 잎은 덩어리마다 작은 잎 조각을 뒤에서 앞으로 겹쳐 찍어요.
 import sys, os, math
 import numpy as np

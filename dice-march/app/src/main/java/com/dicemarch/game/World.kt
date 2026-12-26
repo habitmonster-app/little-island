@@ -983,7 +983,7 @@ object World {
             val p = bannerT / 2.2f
             val a = if (p < .12f) p / .12f else if (p > .8f) (1 - p) / .2f else 1f
             val s = if (p < .12f) 1.6f - .6f * (p / .12f) else 1f
-            val by = if (wallpaper) lane() * Z - 96 else top + 154f
+            val by = if (wallpaper) lane() * Z - 180 else top + 154f
             if (!wallpaper) { fill.color = ((a * 200).toInt() shl 24); c.drawRect(0f, by - 26, vw, by + 16, fill) }
             c.save(); c.scale(s, s, vw / 2, by - 5)
             txt.typeface = Sprites.font; txt.textSize = if (wallpaper) 15f else 24f
@@ -1215,17 +1215,17 @@ object World {
         // 지팡이 끝 빛 (새 그림 영웅): 공격할 때는 지팡이를 따라가며 밝아져요
         GLOW[id]?.takeIf { (Game.skinOn[id] ?: 0) == 0 }?.let { gc ->
             val f = (s.t * fps).toInt(); if (a == "attack" && f in 1..6) glow(c, x + GX[f - 1], y - GY[f - 1], 60f, gc, .5f) else glow(c, x + 26, y - 84, 42f + 3 * sin(tod * 7 + i), gc, .34f) }
-        // RPG 머리 위 표시: 레벨·이름 + 작은 체력바 (화면 크기 기준으로 일정하게)
+        // 머리 위 표시: 맨 앞 영웅만 레벨·이름 + 파티 체력바 (체력은 파티가 함께 써요. 모두 쓰면 글자가 겹쳤어요)
+        if (i > 0) return
         val h = H(id)
         val w = Dice.awOf(id)
         val awCol = intArrayOf(0xFF8FC4FF.toInt(), 0xFF7EE08A.toInt(), 0xFFC9A2FF.toInt(), 0xFFFF9A6E.toInt(), 0xFFFFE9A0.toInt())
-        val u = 1f / Z; val top = y - (if (Data.isMate(id)) 78 else 98) - (if (Game.party.size > 3) (if (i == 0) 12 else 0) else i * 22)  // 이름이 안 겹치게 계단식 (4명부터는 대표 이름만)
+        val u = 1f / Z; val top = y - (if (Data.isMate(id)) 78 else 98)
         val hp = max(0.0, heroHp / Game.maxHp()).toFloat(); val bw = 22 * u
         fill.color = 0xCC000000.toInt(); c.drawRect(x - bw / 2 - u, top - u, x + bw / 2 + u, top + 3 * u, fill)
         fill.color = if (hp > .35f) 0xFF5FE07A.toInt() else 0xFFFF5A4E.toInt(); c.drawRect(x - bw / 2, top, x - bw / 2 + bw * hp, top + 2 * u, fill)
         val col = if (w > 0) awCol[(w - 1) % 5] else if (Game.tf.contains(id)) 0xFFFFD76A.toInt() else 0xFFFFE6B0.toInt()
-        val lvTxt = if (i == 0) "Lv" + Game.hl + " " else ""
-        if (i == 0 || Game.party.size <= 3) outlined(c, lvTxt + (if (w > 0) "◆" + w + " " else "") + (if (Game.tf.contains(id)) h.tf else h.nm), x, top - 3 * u, 8.5f * u, col, Paint.Align.CENTER, 2.5f * u)
+        outlined(c, "Lv" + Game.hl + " " + (if (w > 0) "◆" + w + " " else "") + (if (Game.tf.contains(id)) h.tf else h.nm), x, top - 3 * u, 8.5f * u, col, Paint.Align.CENTER, 2.5f * u)
     }
 
     private fun drawMon(c: Canvas, m: Mon) {
