@@ -985,7 +985,7 @@ object World {
         }
         drawHud(c)
         if (!wallpaper) mons.firstOrNull { it.kind == 'b' && !it.dead }?.let { b ->
-            val bw = vw * .8f; val bx = vw * .1f; val by = if (wallpaper) lane() * Z - 150 else top + 192
+            val bw = vw * (if (wallpaper) .8f else .74f); val bx = vw * (if (wallpaper) .1f else .16f); val by = if (wallpaper) lane() * Z - 150 else top + 192
             fill.color = 0xAA000000.toInt(); c.drawRect(bx - 3, by - 3, bx + bw + 3, by + 13, fill)
             fill.color = 0xFF4A0F12.toInt(); c.drawRect(bx, by, bx + bw, by + 10, fill)
             fill.color = 0xFFFF5A4E.toInt(); c.drawRect(bx, by, bx + bw * max(0.0, b.hp / b.max).toFloat(), by + 10, fill)
