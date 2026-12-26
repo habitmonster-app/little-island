@@ -1,4 +1,4 @@
-# 다이스 원정대 배경음악 만들기 (외부 소리 파일 없이 numpy로 직접 합성)
+# 다이스 원정대 배경음악 만들기 (외부 소리 파일 없이 numpy로 직접 합성). 지금 쓰는 곡 = 맨 아래 피아노 field()/boss() (위의 같은 이름 함수는 예전 곡, 덮어써짐)
 # 사용: python3 make_bgm.py <outdir>   -> <outdir>/bgm_field.wav, bgm_boss.wav (이음새 없이 반복되는 길이)
 # ogg 변환: ffmpeg -i bgm_field.wav -c:a libvorbis -q:a 4 bgm_field.ogg
 import sys, os, wave
@@ -264,6 +264,102 @@ def boss():
         for i, m in enumerate([ch[2] + 12, ch[1] + 12, ch[0] + 12, ch[1] + 12]):
             s.add(t0 + i * s.beat, harp(hz(m + 12), s.beat * 2, 0.025))
     return s.finish(echo=(s.beat * 0.75, 0.3)) * 0.8
+
+
+# ───────────────── 피아노 (사용자 2026-12-26: "음악을 피아노 소리로 잔잔한 걸로") ─────────────────
+PIANO_BPM = 72
+
+
+def piano(f, dur, vol=0.1):
+    """현 두 줄이 살짝 어긋난 피아노 소리: 높은 배음일수록 빨리 사그라들고, 높은 음일수록 짧게 울려요."""
+    ring = min(dur + 0.6, 4.0)  # 페달 밟은 듯 조금 더 울림
+    n = int(ring * SR); t = np.arange(n) / SR
+    B = 0.0003; w = np.zeros(n)
+    base = 0.5 + f / 700.0
+    for k in range(1, 9):
+        fk = k * f * np.sqrt(1 + B * k * k)
+        if fk > SR / 2.2:
+            break
+        a = 1.0 / k ** 1.3
+        dk = base * (1 + 0.55 * (k - 1))
+        e = 0.65 * np.exp(-t * dk * 2.5) + 0.35 * np.exp(-t * dk * 0.45)  # 처음엔 빨리, 뒤엔 길게
+        w += a * e * (np.sin(2 * np.pi * fk * t) + 0.8 * np.sin(2 * np.pi * fk * 1.0007 * t + 0.4))
+    w *= np.minimum(1, t / 0.002)
+    off = int(dur * SR)  # 건반을 뗀 뒤 부드럽게 사라짐
+    if off < n:
+        rel = np.ones(n); rel[off:] = np.exp(-(t[off:] - t[off]) * 5)
+        w *= rel
+    return lowpass(w, 2) * vol
+
+
+CH.update({'Am9': [45, 52, 59, 60], 'Fmaj9': [41, 48, 52, 55], 'Cmaj7': [48, 55, 59, 64], 'G6': [43, 50, 52, 59],
+           'Em7': [40, 47, 50, 55], 'Dm9': [38, 45, 52, 53], 'E7sus': [40, 47, 50, 54]})
+
+
+def lh_arp(s, t0, ch, e, vol):  # 왼손: 천천히 펼친 화음 (8분음표)
+    root = ch[0] - 12 if ch[0] > 44 else ch[0]
+    seq = [root, root + 7, ch[1] if ch[1] - root > 7 else ch[1] + 12, ch[2], ch[-1], ch[2], root + 12, ch[1] + 12 if ch[1] + 12 - root < 24 else ch[1]]
+    for i, m in enumerate(seq):
+        s.add(t0 + i * e, piano(hz(m), e * (4 if i == 0 else 2.2), vol * (1.1 if i == 0 else 0.75 if i % 2 else 0.85)))
+
+
+def piano_pass(s, o, v):
+    e = s.beat / 2
+    prog = ['Am9', 'Fmaj9', 'Cmaj7', 'G6', 'Am9', 'Fmaj9', 'Dm9', 'E7sus',
+            'Fmaj9', 'G6', 'Em7', 'Am9', 'Dm9', 'G6', 'Cmaj7', 'E7sus',
+            'Fmaj9', 'Cmaj7', 'G6', 'Am9', 'Fmaj9', 'Em7', 'Dm9', 'E7sus',
+            'Am9', 'Fmaj9', 'Cmaj7', 'G6', 'Fmaj9', 'G6', 'Am9', 'Am9']
+    A = [[('E5', 4), ('C5', 2), ('B4', 2)], [('A4', 6), ('C5', 2)],
+         [('G5', 4), ('E5', 2), ('D5', 2)], [('D5', 8)],
+         [('E5', 4), ('C5', 2), ('B4', 2)], [('A4', 4), ('C5', 2), ('F5', 2)],
+         [('E5', 3), ('D5', 1), ('C5', 4)], [('B4', 8)]]
+    B = [[('A4', 2), ('C5', 2), ('F5', 4)], [('D5', 2), ('G5', 2), ('B4', 4)],
+         [('E5', 3), ('G5', 1), ('B5', 4)], [('A5', 8)],
+         [('F5', 3), ('E5', 1), ('D5', 4)], [('D5', 2), ('E5', 2), ('G5', 4)],
+         [('E5', 4), ('G4', 4)], [('G#4', 8)]]
+    C = [[('C6', 4), ('A5', 2), ('F5', 2)], [('G5', 4), ('E5', 4)],
+         [('D5', 2), ('G5', 2), ('B5', 4)], [('C6', 4), ('A5', 4)],
+         [('A5', 4), ('F5', 2), ('C5', 2)], [('B4', 2), ('E5', 2), ('G5', 4)],
+         [('F5', 3), ('E5', 1), ('D5', 4)], [('E5', 8)]]
+    D = A[:4] + [[('F5', 4), ('E5', 2), ('C5', 2)], [('D5', 4), ('B4', 4)], [('A4', 8)], [('r', 8)]]
+    mel = A + B + C + D
+    if v:  # 두 번째 바퀴: 첫 8마디는 왼손만, 나머지는 한 옥타브 위로 더 여리게
+        put_mel(s, mel[8:], o + 8, e, fn=piano, vol=0.075, oct_=12)
+    else:
+        put_mel(s, mel, o, e, fn=piano, vol=0.1)
+    for b, c in enumerate(prog):
+        lh_arp(s, (o + b) * s.bar, CH[c], e, 0.055)
+
+
+def field():
+    s = Song(bpm=PIANO_BPM, bars=64)  # 두 바퀴 = 약 3분 33초마다 반복
+    piano_pass(s, 0, 0)
+    piano_pass(s, 32, 1)
+    return s.finish(echo=(s.beat * 0.75, 0.25)) * 0.8
+
+
+def boss():
+    # 들판 곡과 같은 빠르기·같은 조(A단조): 낮은 왼손 옥타브가 두근두근, 오른손은 조용한 단조 선율
+    s = Song(bpm=PIANO_BPM, bars=16)
+    e = s.beat / 2
+    prog = ['Am9', 'Fmaj9', 'Dm9', 'E7sus'] * 4
+    M = [[('A4', 2), ('C5', 2), ('E5', 4)], [('F5', 4), ('E5', 2), ('C5', 2)],
+         [('D5', 2), ('F5', 2), ('A5', 4)], [('G#5', 6), ('E5', 2)],
+         [('A5', 4), ('G5', 2), ('E5', 2)], [('F5', 4), ('C5', 4)],
+         [('D5', 3), ('E5', 1), ('F5', 4)], [('E5', 8)]]
+    put_mel(s, M, 0, e, fn=piano, vol=0.09)
+    put_mel(s, M, 8, e, fn=piano, vol=0.07, oct_=12)
+    put_mel(s, M, 8, e, fn=piano, vol=0.05)
+    for b, c in enumerate(prog):
+        t0 = b * s.bar; ch = CH[c]
+        r = ch[0] - 12 if ch[0] > 44 else ch[0]
+        for i in range(8):  # 낮은 옥타브 8분 반복
+            m = r + 12 if i % 2 == 0 else r + 24  # 폰 스피커에서도 들리게 너무 낮지 않게
+            s.add(t0 + i * e, piano(hz(m), e * 1.2, 0.06 if i % 2 == 0 else 0.04))
+        for h in (1, 3):  # 화음 살짝
+            for m in ch[1:]:
+                s.add(t0 + h * s.beat, piano(hz(m), s.beat, 0.025))
+    return s.finish(echo=(s.beat * 0.75, 0.25)) * 0.8
 
 
 def save(path, x):
