@@ -152,7 +152,7 @@ object World {
     private fun num(x: Float, y: Float, s: String, col: Int, big: Boolean) { if (!Game.optNum && !big) return; nums.add(Num((x * Z).coerceIn(48f, vw - 48f), max(y * Z, top + (if (wallpaper) 60f else 132f)), s, col, big)) }
     private fun addFx(n: String, cell: Int, fr: Int, fps: Float, row: Int, x: Float, y: Float, sc: Float, add: Boolean) { fx.add(Fx(n, cell, fr, fps, row, x, y, sc, add)) }
     private fun boom(row: Int, x: Float, y: Float, sc: Float) = addFx("explosion", 128, 8, 21f, row, x, y, sc * .7f, true)
-    private fun say(i: Int, s: String, col: Int) = num(slotX(i) + 10, slotY(i) - 104, s, col, false)
+    private fun say(i: Int, s: String, col: Int) = num(slotX(i) + 10, slotY(i) - 140, s, col, false)
 
     /** 지금 파티·지역에서 곧 쓸 그림 이름들 (앱을 켤 때 미리 읽기용) */
     fun warmList(): List<String> {
@@ -361,7 +361,7 @@ object World {
             goldShown = Game.gold
             for ((i, id) in r.ids.withIndex()) {
                 val f = Dice.FACES[Dice.facesOf(id)[r.eyes[i] - 1]]!!
-                num(slotX(i) + 10, slotY(i) - 92, f.nm + " +" + r.gains[i], f.col, r.gains[i] > 1)
+                num(slotX(i) + 10, slotY(i) - 122, f.nm + " +" + r.gains[i], f.col, r.gains[i] > 1)
             }
             if (r.awoke.isNotEmpty()) later(rollEnd - rollT + .2f) {
                 for (id in r.awoke.distinct()) { val i = slotOf(id); banner(H(id).nm + " " + Dice.awName(id) + "!", 0xFFFFE9A0.toInt()); boom(4, slotX(i), slotY(i) - 30, 2f); boom(2, slotX(i), slotY(i) - 30, 1.6f) }
@@ -594,7 +594,7 @@ object World {
         val maxHp = Game.maxHp()
         var walking = false
         if (dead) deadT += dt
-        goldPopT += dt; if (goldPopT > .7f && goldPop >= 1) { num(hx() + 6, lane() - 92, "+" + Game.fmt(goldPop), 0xFFFFCF4A.toInt(), false); goldPop -= kotlin.math.floor(goldPop); goldPopT = 0f }
+        goldPopT += dt; if (goldPopT > .7f && goldPop >= 1) { num(hx() + 6, lane() - 122, "+" + Game.fmt(goldPop), 0xFFFFCF4A.toInt(), false); goldPop -= kotlin.math.floor(goldPop); goldPopT = 0f }
         else {
             // 회복: 장비 회복, 붕대, 텃밭
             var reg = maxHp * (if (tg != null) .004 else .03) + maxHp * Game.gear("regen") / 100
@@ -1005,6 +1005,11 @@ object World {
     /** 땅 윗선. 풀밭이 깊어서 영웅이 풀밭 안쪽에 서요 */
     private fun gTop() = lane() - 20
     // 둥근 빛: 색마다 그라데이션 하나를 만들어 두고 옮겨 가며 써요
+    /** 안개 한 덩이: 가장자리가 부드럽게 사라지는 납작한 타원 */
+    private val fogP = Paint().apply { shader = RadialGradient(0f, 0f, 1f, intArrayOf(0xFFD8D8F0.toInt(), 0x88D8D8F0.toInt(), 0x00D8D8F0), floatArrayOf(0f, .5f, 1f), Shader.TileMode.CLAMP) }
+    private fun fogPuff(c: Canvas, x: Float, y: Float, rx: Float, ry: Float, a: Int) {
+        fogP.alpha = a ushr 24; c.save(); c.translate(x, y); c.scale(rx, ry); c.drawRect(-1f, -1f, 1f, 1f, fogP); c.restore()
+    }
     private val glows = HashMap<Int, RadialGradient>(); private val glowM = Matrix()
     private val glowP = Paint().apply { isAntiAlias = true; xfermode = PorterDuffXfermode(PorterDuff.Mode.SCREEN) }
     private fun glow(c: Canvas, x: Float, y: Float, r: Float, col: Int, a: Float) {
@@ -1142,9 +1147,8 @@ object World {
                     val bh = 22f + b * 6; val y = gT - 30 - b * 26f
                     val bw = 260f; val off = md(t * (10f + b * 6) - cam * (.6f + b * .1f), bw * 2)
                     var x = -off
-                    while (x < ww) { fill.color = al(70 - b * 10) or 0xD8D8F0; c.drawRect(px2(x), px2(y), px2(x + bw), px2(y + bh), fill); x += bw * 2 }
+                    while (x < ww + bw) { fogPuff(c, x + bw / 2, y + bh / 2, bw * .75f, bh * 1.3f, al(80 - b * 10)); x += bw * 2 }
                 }
-                fill.color = al(38) or 0xC0C0E0; c.drawRect(0f, gT - 60, ww, gT + 20, fill)
             }
         }
     }
