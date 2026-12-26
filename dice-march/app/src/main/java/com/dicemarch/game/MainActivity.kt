@@ -925,7 +925,7 @@ class MainActivity : Activity() {
                 else { val (k, c) = Game.plan(i, mul); setBtn(b, Game.fmt(c) + "\n+" + k + " 강화", Game.gold >= c) }
             }
         }
-        row(iconView(crop("h/bolt_idle", 48, 0, 0)), false, null, null, { setWallpaper() }) { t1, t2, _, b ->
+        row(iconView(crop("h/bolt_pt", 48, 0, 0)), false, null, null, { setWallpaper() }) { t1, t2, _, b ->
             t1.text = "배경화면으로 쓰기"; t2.text = "홈 화면에서 계속 걸어가며 싸워요"; setBtn(b, "설정", true, col = 0xFF263650.toInt())
         }
     }
@@ -938,6 +938,7 @@ class MainActivity : Activity() {
         return heroIconCache.getOrPut(key + (if (skin > 0) "_s" + skin else "")) {
             // 얼굴 그림은 빛·날개 없는 깔끔한 쪽으로: 전설(큰 칸)은 초상화 그림을 써요
             if (skin == 3) Sprites["h/" + h.id + "_s3_pt"]?.let { return@getOrPut BitmapDrawable(resources, it).apply { paint.isFilterBitmap = false } }
+            if (skin == 0) Sprites["h/" + key + "_pt"]?.let { return@getOrPut BitmapDrawable(resources, it).apply { paint.isFilterBitmap = false } }
             val bm = (if (skin > 0) Sprites["h/" + key + "_s" + skin + "_idle"] ?: Sprites["h/" + h.id + "_s" + skin + "_idle"] else null) ?: Sprites["h/" + key + "_idle"] ?: return@getOrPut null
             val cell = bm.height / 4
             val px = IntArray(cell * cell); bm.getPixels(px, 0, cell, 0, 0, cell, cell)
@@ -1912,7 +1913,7 @@ class MainActivity : Activity() {
             if (System.currentTimeMillis() > Game.freeRefresh) { Game.freeRefresh = System.currentTimeMillis() + 3600_000L; Game.refreshDeals() }
             else if (Game.crystals >= 20) { Game.crystals -= 20; Game.refreshDeals() }
         }
-        row(iconView(crop("h/bolt_idle", 48, 0, 0)), false, null, null, {}) { t1, t2, _, b ->
+        row(iconView(crop("h/bolt_pt", 48, 0, 0)), false, null, null, {}) { t1, t2, _, b ->
             val left = maxOf(0L, Game.dealsUntil - System.currentTimeMillis()) / 1000
             t1.text = "다음 물건까지 " + (left / 3600) + ":" + String.format("%02d:%02d", left / 60 % 60, left % 60)
             t2.text = if (System.currentTimeMillis() > Game.freeRefresh) "무료 새로고침이 있어요" else "무료 새로고침은 1시간마다"

@@ -161,8 +161,8 @@ object World {
             if (Data.isMate(id)) { for (a in listOf("walk", "hit", "death")) l.add("m/" + id.substring(2) + "_" + a); continue }
             for (k in listOf("h/$id", "h/${id}2")) for (a in listOf("idle", "walk", "attack", "hit", "death", "down")) { l.add(k + "_" + a); if (sn > 0) l.add(k + "_s" + sn + "_" + a) }
             for (a in listOf("atk", "proj", "hit", "sk")) l.add("sk/" + id + "_" + a) }
-        for (m in z.n + listOf(z.e, z.b)) for (a in listOf("walk", "hit", "death")) l.add("m/" + m.first + "_" + a)
-        for (n in listOf("far", "mid", "trees", "ground", "blades", "deep")) l.add("bg/" + z.z + "_" + n)
+        for (m in z.n + listOf(z.e, z.b)) for (a in listOf("walk", "attack", "hit", "death")) l.add("m/" + m.first + "_" + a)
+        for (n in listOf("sky", "cloud", "tower", "mist", "far", "mid", "trees", "ground", "blades", "deep")) l.add("bg/" + z.z + "_" + n)
         for (i in 0..2) l.add("bg/cloud_$i")
         l.add("bg/tower"); l.add("bg/tower_lit")
         l.addAll(listOf("e/coin_spin", "e/explosion", "e/hit_spark", "e/glow_spark", "e/xp_gem", "e/coin_burst", "u/steps", "u/coin", "u/gem", "d/gold", "d/xp", "d/hold"))
@@ -791,6 +791,7 @@ object World {
         dR.set(cx - cell * sc / 2, fy - (bc + ext) * sc, cx + cell * sc / 2, fy + ext * sc)
         c.drawBitmap(b, sR, dR, p)
     }
+    private val CELL64 = setOf("hoya", "nyang", "peng", "volt")
     private val auraP = Paint().apply { isFilterBitmap = false }
     /** 영웅 한 칸: (스킨이면) 후광 → 몸 → 반짝이 */
     private fun heroSheet(c: Canvas, id: String, a: String, f: Int, x: Float, y: Float, sc: Float, fx: Boolean = true) {
@@ -800,7 +801,7 @@ object World {
         // 변신 모습의 스킨 그림이 없으면(호야) 변신 전 스킨 그림으로: 산 스킨이 변신하면 사라지던 것 (2026-12-25)
         val skin = if (sn > 0) Sprites[k + "_s" + sn + "_" + a] ?: Sprites["h/" + id + "_s" + sn + "_" + a] else null
         val img = skin ?: base ?: return
-        val bc = (base ?: img).height / 4
+        val bc = if (skin != null) (if (id in CELL64) 64 else 48) else (base ?: img).height / 4   // 스킨은 옛 그림 칸이 기준 (새 기본 그림은 칸 크기가 달라요)
         // 전설: 발밑 마법진 (16장, 납작하게)
         if (skin != null && fx && sn == 3) Sprites["e/mc_" + id]?.let { m -> val mf = ((tod * 10).toInt()) % 16; sR.set(mf * 96, 0, mf * 96 + 96, 48); val mw = 96 * sc * .62f; dR.set(x - mw / 2, y - mw * .25f - 1 * sc, x + mw / 2, y + mw * .25f - 1 * sc); auraP.alpha = 230; c.drawBitmap(m, sR, dR, auraP) }
         sheetExt(c, img, f, x, y, sc, bc, pix)
@@ -919,6 +920,7 @@ object World {
                 }
                 continue
             }
+            GLOW[s.h.id]?.let { glow(c, s.x, s.y, 90f, it, .6f) }
             val pm = skm(s.h.id, "proj")
             if (pm != null) {
                 val ang = Math.toDegrees(atan2((ln - 48 - s.y).toDouble(), (s.m.wx - cam - s.x).toDouble())).toFloat()
@@ -1022,7 +1024,51 @@ object World {
     private val CLOUD = mapOf("grass" to 0xFF8090A8.toInt(), "moss" to 0xFF60706A.toInt(), "sand" to 0xFFD0909A.toInt(), "snow" to 0xFF8A9CC0.toInt(), "lava" to 0xFFA05048.toInt(), "grave" to 0xFF706888.toInt())
     private val towerP = Paint().apply { isFilterBitmap = false }
     private var skyShader: LinearGradient? = null; private var skyKey = ""
+    /** 촘촘한 새 배경(bghd.py)이 있는 지역인지 */
+    private fun hd() = bg("sky") != null
+    /** 땅 윗선. 새 배경은 풀밭이 깊어서 영웅이 풀밭 안쪽에 서요 */
+    private fun gTop() = lane() - (if (hd()) 20 else 6)
+    // 둥근 빛: 색마다 그라데이션 하나를 만들어 두고 옮겨 가며 써요
+    private val glows = HashMap<Int, RadialGradient>(); private val glowM = Matrix()
+    private val glowP = Paint().apply { isAntiAlias = true; xfermode = PorterDuffXfermode(PorterDuff.Mode.SCREEN) }
+    private fun glow(c: Canvas, x: Float, y: Float, r: Float, col: Int, a: Float) {
+        val g = glows.getOrPut(col) { val k = col and 0xFFFFFF; RadialGradient(0f, 0f, 1f, intArrayOf(0xFF000000.toInt() or k, 0x77000000 or k, 0x26000000 or k, k), floatArrayOf(0f, .28f, .6f, 1f), Shader.TileMode.CLAMP) }
+        glowM.setScale(r, r); glowM.postTranslate(x, y); g.setLocalMatrix(glowM)
+        glowP.shader = g; glowP.alpha = (a * 255).toInt().coerceIn(0, 255); c.drawCircle(x, y, r, glowP)
+    }
+    private val GLOW = mapOf("rumi" to 0xFF963C, "serin" to 0x78C8FF)
+    private fun drawBgHd(c: Canvas) {
+        val gt = px2(gTop()); val sky = bg("sky") ?: return
+        val sw = sky.width * 2f; val sh = sky.height * 2f; val sy = gt - sh
+        if (sy > 0) { fill.color = sky.getPixel(2, 0) or 0xFF000000.toInt(); c.drawRect(0f, 0f, ww, sy + 1, fill) }
+        dR.set(0f, sy, sw, gt); c.drawBitmap(sky, null, dR, bgP)
+        if (ww > sw) { c.save(); c.scale(-1f, 1f, sw, 0f); c.drawBitmap(sky, null, dR, bgP); c.restore() }   // 넓은 화면은 거울처럼 이어서
+        fun at(n: String, par: Float, dy: Float, drift: Float = 0f) { bg(n)?.let { val w = it.width * 2f; val h = it.height * 2f; var x = -(((cam * par + drift) % w + w) % w)
+            while (x < ww) { val q = px2(x); dR.set(q, dy, q + w, dy + h); c.drawBitmap(it, null, dR, bgP); x += w } } }
+        fun hOf(n: String) = (bg(n)?.height ?: 0) * 2f
+        at("cloud", .06f, gt - hOf("cloud"), tod * 5)
+        at("far", .08f, gt - hOf("far"))
+        bg("tower")?.let { t -> val tx = px2(ww * .72f); val th = t.height * 2f; dR.set(tx, gt - th, tx + t.width * 2f, gt); c.drawBitmap(t, null, dR, bgP); glow(c, tx + t.width, gt - th + 10, 56f + 6 * sin(tod * 3), 0xFFBE5A, .42f) }
+        at("mid", .28f, gt - hOf("mid") + 4)
+        at("mist", .4f, gt - 112, tod * 14)
+        at("trees", .55f, gt - hOf("trees") + 8)
+        at("mist", .7f, gt - 96, 600 - tod * 9)
+        at("ground", 1f, gt)
+        val gb = gt + hOf("ground"); if (gb < wh) { fill.color = Color.BLACK; c.drawRect(0f, gb - 1, ww, wh + 10, fill) }
+        // 아래로 갈수록 어둡게: 전투 줄만 또렷하게
+        fill.shader = LinearGradient(0f, gt + 180, 0f, gt + 180 + (if (wallpaper) 840 else 420), 0x00000000, 0xE6000000.toInt(), Shader.TileMode.CLAMP); c.drawRect(0f, gt + 180, ww, wh + 10, fill); fill.shader = null
+    }
+    /** 반딧불이: 풀밭 위를 천천히 떠다녀요 */
+    private fun drawFireflies(c: Canvas) {
+        val gt = gTop()
+        for (i in 0 until 16) {
+            val x = (((hsh(i, 51) * ww - cam * .8f + sin(tod * 1.1f + i) * 28) % ww) + ww) % ww; val y = gt - 16 - hsh(i, 52) * 144 + sin(tod * 1.5f + i * 2) * 16
+            val q = .5f + .5f * sin(tod * 2.4f + i * 3); if (q < .25f) continue
+            glow(c, x, y, 16f, 0xD2FF78, q * .7f); fill.color = ((q * 255).toInt() shl 24) or 0xF0FFAA; c.drawRect(px2(x), px2(y), px2(x) + 2, px2(y) + 2, fill)
+        }
+    }
     private fun drawBg(c: Canvas) {
+        if (hd()) { drawBgHd(c); return }
         val gTop = lane() - 6; val z = zone().z
         val key = z + "_" + gTop.toInt()
         if (skyKey != key) {
@@ -1176,7 +1222,7 @@ object World {
             }
         }
     }
-    private fun drawBlades(c: Canvas) { bg("blades")?.let { tileX(c, it, 1f, lane() - 6 - it.height * 2f + 2) } }
+    private fun drawBlades(c: Canvas) { bg("blades")?.let { tileX(c, it, 1f, if (hd()) px2(gTop()) - it.height * 2f + 20 else lane() - 6 - it.height * 2f + 2) }; if (hd()) drawFireflies(c) }
 
     private fun shadow(c: Canvas, x: Float, y: Float, w: Float) { fill.color = 0x59000000; dR.set(x - w, y - 2 - w * .32f, x + w, y - 2 + w * .32f); c.drawOval(dR, fill) }
 
@@ -1231,19 +1277,23 @@ object World {
         }
     }
 
+    private val GX = floatArrayOf(22f, 22f, 40f, 52f, 52f, 40f); private val GY = floatArrayOf(98f, 102f, 88f, 88f, 88f, 84f)
     private fun drawHero(c: Canvas, i: Int, id: String, x: Float, y: Float) {
         val s = acts[i]; val sc = 2f; if (!dead) shadow(c, x, y, 24f)
         if (dead) { drawFallen(c, i, id, x, y, sc); return }
-        if (hitFlash > 0 && i == 0 && Game.optRed) { sheet(c, hs(id, "hit"), 0, 2, x, y, sc); return }
+        if (hitFlash > 0 && i == 0 && Game.optRed) { if ((Game.skinOn[id] ?: 0) > 0) heroSheet(c, id, "idle", 0, x, y, sc) else sheet(c, hs(id, "hit"), 0, 2, x, y, sc); return }
         val a = when (s.st) { "atk" -> "attack"; "walk" -> "walk"; else -> "idle" }
         val fps = when (a) { "attack" -> 22f; "walk" -> 16f; else -> 6f }
         val img = hs(id, a)
         heroSheet(c, id, a, if (a == "attack") min(frames(img) - 1, (s.t * fps).toInt()) else (s.t * fps).toInt() % frames(img), x, y, sc)
+        // 지팡이 끝 빛 (새 그림 영웅): 공격할 때는 지팡이를 따라가며 밝아져요
+        GLOW[id]?.takeIf { (Game.skinOn[id] ?: 0) == 0 }?.let { gc ->
+            val f = (s.t * fps).toInt(); if (a == "attack" && f in 1..6) glow(c, x + GX[f - 1], y - GY[f - 1], 60f, gc, .5f) else glow(c, x + 26, y - 84, 42f + 3 * sin(tod * 7 + i), gc, .34f) }
         // RPG 머리 위 표시: 레벨·이름 + 작은 체력바 (화면 크기 기준으로 일정하게)
         val h = H(id)
         val w = Dice.awOf(id)
         val awCol = intArrayOf(0xFF8FC4FF.toInt(), 0xFF7EE08A.toInt(), 0xFFC9A2FF.toInt(), 0xFFFF9A6E.toInt(), 0xFFFFE9A0.toInt())
-        val u = 1f / Z; val top = y - 78 - (if (Game.party.size > 3) (if (i == 0) 12 else 0) else i * 22)  // 이름이 안 겹치게 계단식 (4명부터는 대표 이름만)
+        val u = 1f / Z; val top = y - (if (Sprites["h/" + id + "_pt"] != null && (Game.skinOn[id] ?: 0) == 0) 98 else 78) - (if (Game.party.size > 3) (if (i == 0) 12 else 0) else i * 22)  // 이름이 안 겹치게 계단식 (4명부터는 대표 이름만)
         val hp = max(0.0, heroHp / Game.maxHp()).toFloat(); val bw = 22 * u
         fill.color = 0xCC000000.toInt(); c.drawRect(x - bw / 2 - u, top - u, x + bw / 2 + u, top + 3 * u, fill)
         fill.color = if (hp > .35f) 0xFF5FE07A.toInt() else 0xFFFF5A4E.toInt(); c.drawRect(x - bw / 2, top, x - bw / 2 + bw * hp, top + 2 * u, fill)
@@ -1261,7 +1311,13 @@ object World {
         shadow(c, x, y, d * .3f)
         if (m.kind == 'b') { addP.alpha = ((.25f + .1f * sin(tod * 4)) * 255).toInt(); cellAt(c, Sprites["e/glow_spark"], 32, 0, 0, x, y - d * .55f, d * 1.1f, addP); addP.alpha = 255 }
         if (m.ht > 0) sheet(c, Sprites["m/" + m.k + "_hit"], 0, 1, x, y, m.sc)
-        else sheet(c, w, if (m.frz > 0) 0 else (m.t * 7).toInt() % frames(w), 1, x, y, m.sc)
+        else {
+            // 새 그림 몬스터는 공격 동작이 따로 있어요: 치기 직전에 힘을 모으고(0~2칸) 달려들며 내리쳐요(3~7칸)
+            val at = if (m.frz > 0) null else Sprites["m/" + m.k + "_attack"]
+            if (at != null && m.lunge > 0) sheet(c, at, 3 + ((.16f - m.lunge) / .16f * 5).toInt(), 1, x, y, m.sc)
+            else if (at != null && m.cd < .3f) sheet(c, at, ((.3f - m.cd) / .1f).toInt().coerceIn(0, 2), 1, x, y, m.sc)
+            else sheet(c, w, if (m.frz > 0) 0 else (m.t * (if (frames(w) >= 8) 14 else 7)).toInt() % frames(w), 1, x, y, m.sc)
+        }
         if (m.frz > 0) { addP.alpha = 110; cellAt(c, Sprites["e/glow_spark"], 32, 0, 3, x, y - d * .4f, d * .8f, addP); addP.alpha = 255 }
         if (m.psnT > 0) { addP.alpha = 90; cellAt(c, Sprites["e/glow_spark"], 32, 0, 1, x, y - d * .4f, d * .6f, addP); addP.alpha = 255 }
         if ((m.kind != 'b' || wallpaper) && m.hp < m.max) {
@@ -1276,7 +1332,7 @@ object World {
     private var wpStep = -1; private var wpStepAt = -99f
     private fun drawHudWp(c: Canvas) {
         // 홈 화면: 나무 줄 위에 작은 한 줄만 (지역 · 전투 n/10). 골드·피버는 앱에서
-        val gy = (lane() - 6 - (bg("trees")?.height ?: 30) * 2f + 8) * Z - 14; val z = zone()
+        val gy = if (hd()) (gTop() - 240) * Z else (lane() - 6 - (bg("trees")?.height ?: 30) * 2f + 8) * Z - 14; val z = zone()
         val lapW = Game.zone / ZONES.size
         outlined(c, (Game.zone + 1).toString() + "구역 " + z.nm + (if (lapW > 0) " " + (lapW + 1) + "회차" else "") + wxName() + " · 전투 " + (Game.step + 1) + "/10", 12f, gy, 10.5f, 0xFFEDE3CC.toInt(), Paint.Align.LEFT, 3f)
         // 참고 영상처럼 글자는 이 한 줄뿐 (2026-12-22: 진행 칸 10개와 피버 막대는 홈 화면에서 뺌, 앱에는 그대로)

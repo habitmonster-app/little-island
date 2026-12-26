@@ -487,6 +487,7 @@ def slash(im, i):
 def gob(c, p):
     """고블린: 굽은 등, 큰 머리와 귀, 긴 팔, 못 박힌 몽둥이. 영웅보다 낮고 넓은 덩어리"""
     f = Fig(); hx = p["hip"][0] - 3; b = p["hip"][1] - (FY - 20.6); hy = FY - 13 + b * .6; ln = p.get("lean", 0); s = c["skin"]; ch = (hx + 6 + ln * 9, hy - 9 + max(0, ln) * 4)
+    if c.get("cape"): cape(f, (ch[0] - 5, ch[1] - 5), p, c["cape"], "gold", 25, 1.15)
     def lg(q, sx, bk):
         t = (hx + sx + (q[0] - CX) * .8, q[1]); a = (t[0] - 1, t[1] - 3); kn = ik((hx + sx, hy), a, 6.4, 5.6, -1); f.limb((hx + sx, hy), kn, 4.2, 3.2, s, bias=-.34 * bk); f.limb(kn, a, 3, 2.1, s, bias=-.34 * bk)
         f.poly([(t[0] - 3.4, t[1] - 3.4), (t[0] + 2, t[1] - 3.6), (t[0] + 7, t[1] - .8), (t[0] + 7, t[1]), (t[0] - 3.6, t[1])], s, 3 - bk); f.dot(t[0] + 6.6, t[1] - .5, "e8dcc0", 4 - bk); f.dot(t[0] + 4.4, t[1] - .5, "e8dcc0", 3 - bk)
@@ -494,7 +495,7 @@ def gob(c, p):
     for k in (-1, 1): f.dot(bh[0] + 3, bh[1] + k * 1.4, "e8dcc0", 3)
     lg(p["bf"], 3, 1); lg(p["ff"], -2, 0)
     f.limb((hx, hy - 1), ch, 7.2, 8.4, s, bias=-.02); f.ball((hx + 5, hy - 3), 5.4, 6, "dcd690", .4, bias=.05, spec=False)
-    f.poly([(hx - 7.4, hy - 3), (hx + 8, hy - 1), (hx + 8.6, hy + 5), (hx + 5, hy + 3), (hx + 2, hy + 7), (hx - 1.4, hy + 4), (hx - 5, hy + 7), (hx - 8, hy + 3)], "8a4a30", dg(np.sin(X * 1.2) - (X - hx) * .1, [-.6, .2, .9]) + 1); f.limb((hx - 7, hy - 3), (hx + 7.6, hy - 1), 1.3, 1.3, "4a2e20"); f.ball((hx + 4, hy - 1.4), 2.3, 2.3, "e6dfc8", bias=.1); f.dot(hx + 3.4, hy - 1.6, "120e1a", 0); f.dot(hx + 5, hy - 1.6, "120e1a", 0)
+    f.poly([(hx - 7.4, hy - 3), (hx + 8, hy - 1), (hx + 8.6, hy + 5), (hx + 5, hy + 3), (hx + 2, hy + 7), (hx - 1.4, hy + 4), (hx - 5, hy + 7), (hx - 8, hy + 3)], "8a4a30", dg(np.sin(X * 1.2) - (X - hx) * .1, [-.6, .2, .9]) + 1); c.get("robe") and (skirt(f, hx + 1, hy - 1, p, c["robe"], "gold", FY - hy - 3, 1.0), f.ball((hx + 3, hy - 7), 8.4, 8, c["robe"], .3, spec=False)); f.limb((hx - 7, hy - 3), (hx + 7.6, hy - 1), 1.3, 1.3, "4a2e20"); f.ball((hx + 4, hy - 1.4), 2.3, 2.3, "e6dfc8", bias=.1); f.dot(hx + 3.4, hy - 1.6, "120e1a", 0); f.dot(hx + 5, hy - 1.6, "120e1a", 0)
     q = Loc(f, (ch[0] + 9, ch[1] - 6), p.get("tilt", 0) + ln * .2)
     q.poly([(0, -2), (4, -7), (10, -13), (8, -5)], s, 1); q.limb((-6, 4), (-1, 2), 5, 5, s, bias=-.25)
     q.ball(0, 0, 8.8, 7.8, s, bias=.1); q.ball(3.4, 4.2, 6.6, 4.2, s, bias=.04)
@@ -504,10 +505,22 @@ def gob(c, p):
     q.poly([(.4, 4.8), (9.4, 5.4), (7.6, 8), (2.4, 7.6)], "3a0c14", 1); [q.poly([(x, 5), (x + 1.8, 5), (x + .9, 7)], "f2ead2", 5) for x in (3, 6)]; q.poly([(1.4, 7.8), (2.6, 3.4), (4, 7.8)], "f2ead2", 4)
     for (x, y) in ((-3, -5), (-5, -3), (-1, -6)): q.dot(x, y, s, 1, 1); q.dot(x - .7, y - .7, s, 5, 1)
     fs = (ch[0] - 3, ch[1] + 1); fh = (p["fh"][0] + 2, p["fh"][1] + 8); fe = ik(fs, fh, 7.6, 7.4, 1); w = Loc(f, fh, p["sw"])
-    w.limb((-4, 0), (6, 0), 1.3, 1.7, "7a4a2c"); w.limb((6, 0), (15, 0), 2.4, 4.2, "7a4a2c", bias=.08); w.limb((8.4, -3), (8.4, 3), .9, .9, "steel")
-    for (x, y) in ((11, -4.6), (15.4, -4.6), (19, -1), (18, 3.4), (12.6, 4.8)): w.poly([(x - 1.3, y * .7), (x + 1.3, y * .7), (x + (.6 if x > 17 else 0), y * 1.45)], "steel", 4)
+    if c.get("band"): q.limb((-6.6, -3.6), (5.4, -4.6), 1.3, 1.2, c["band"], bias=.15); q.limb((-6.6, -3.4), (-13 + math.sin(p["wave"]), 1), 1.4, .6, c["band"])
+    if c.get("skullhat"): q.ball(.6, -5.6, 5.4, 4.2, "e6dfc8", bias=.1); q.ball(3.2, -4.6, 1.5, 1.5, "120e1a", bias=-.5); [q.limb((-2 - k_ * 2, -8), (-6 - k_ * 3, -14 + k_ * 3), 1.4, .7, m_, bias=.15) for k_, m_ in enumerate(("c8382c", "4a90e0"))]
+    if c.get("crown"): crown(q, -8.4, w=5.4)
+    if c.get("wpn"): WP[c["wpn"]](w, dict(c, wood="7a4a2c"), p)
+    else:
+        w.limb((-4, 0), (6, 0), 1.3, 1.7, "7a4a2c"); w.limb((6, 0), (15, 0), 2.4, 4.2, "7a4a2c", bias=.08); w.limb((8.4, -3), (8.4, 3), .9, .9, "steel")
+        for (x, y) in ((11, -4.6), (15.4, -4.6), (19, -1), (18, 3.4), (12.6, 4.8)): w.poly([(x - 1.3, y * .7), (x + 1.3, y * .7), (x + (.6 if x > 17 else 0), y * 1.45)], "steel", 4)
     f.limb(fs, fe, 3.4, 2.7, s, bias=.05); f.limb(fe, fh, 2.9, 2.7, s, bias=.05); mid = ((fe[0] + fh[0]) / 2, (fe[1] + fh[1]) / 2); f.ball(mid, 3.1, 3, "leather"); [f.line((mid[0] - 2 + k_, mid[1] - 2.4), (mid[0] - 1 + k_, mid[1] + 2.4), "leather", 1, ("leather",)) for k_ in (0, 2)]; f.line((fs[0], fs[1] + 1), (fe[0] + 1, fe[1] - 1), s, 4.5, (s,)); f.ball(fh, 3.2, 3, s, bias=.12)
     f.ball((fs[0] - .4, fs[1] - 1.4), 5.4, 4.4, "8a5a34", .2); [f.poly([(fs[0] + x - 1.6, fs[1] - 4), (fs[0] + x + 1.6, fs[1] - 4), (fs[0] + x - 1.4, fs[1] - 10 + abs(x))], "e8dcc0", 4) for x in (-3, 1.4)]
+    return f
+def slime(c, p):
+    """슬라임: 말랑한 젤리. 통통 튀고, 속이 비쳐 보여요"""
+    f = Fig(); w = p["wave"]; k = p.get("pounce", 0); run = p.get("run"); j = max(0, math.sin(w)) if run else 0; sq = (math.cos(w) * .16 if run else math.sin(w) * .07) + k * .18; rx, ry = 13.5 * (1 - sq), 13 * (1 + sq * 1.2); x, y = CX + k * 8, FY - j * 5; s = c["skin"]
+    f.ball((x, y - ry * .62), rx, ry, s, clip=Y < y, bias=.04); f.limb((x - rx + 2.4, y - 1.8), (x + rx - 2.4, y - 1.8), 2, 2, s, bias=-.12, ao=0)
+    e = ((X - x + 1) / (rx * .72)) ** 2 + ((Y - y + ry * .42) / (ry * .5)) ** 2 < 1; f.lv[e & f.a] = np.maximum(1, f.lv[e & f.a] - .8); f.ball((x - 3, y - ry * .5), 2, 1.6, s, bias=.5, ao=0); f.ball((x - 6, y - ry * .3), 1.1, 1, s, bias=.6, ao=0); f.ball((x - rx * .4, y - ry * 1.18), 3.4, 1.7, "ffffff", -.5, bias=.6, ao=0)
+    ey = y - ry * .66; f.ball((x + rx * .28, ey), 1.7, 2.5, "14202a", bias=-.7, spec=False, ao=0); f.ball((x + rx * .68, ey), 1.5, 2.4, "14202a", bias=-.7, spec=False, ao=0); f.dot(x + rx * .28 - .8, ey - 1.6, "ffffff", 5, 1); f.dot(x + rx * .68 - .8, ey - 1.6, "ffffff", 5, 1); f.limb((x + rx * .4, ey + 4.6), (x + rx * .62, ey + 4.4), .9 + k, .9 + k, "14202a", bias=-.5, ao=0)
     return f
 def wolf(c, p):
     """늑대: 솟은 어깨 갈기, 낮게 깐 머리, 빛나는 눈. 공격할 때 앞으로 덮쳐요"""
@@ -528,18 +541,25 @@ def wolf(c, p):
     q.line((1, -2.6), (5.4, -.8), d, 0); q.line((2, -1), (4.4, -.2), "ff5a2a", 4); q.dot(3, -.8, "ffd24a", 5); q.line((-1, 2), (1, 5), "c9c6d2", 3)
     return f
 def mon_pose(kind, k, i):
-    c = dict(wp="club"); p = dict(idle=idle, walk=walk, attack=attack)[k](i, c)
-    if kind == "goblin" and k != "attack": p["fh"] = (CX + 3 + (p["fh"][0] - CX - 7) * .8, FY - 23 + (p["hip"][1] - FY + 20) * .6); p["sw"] = .12 + math.sin(p["wave"]) * .08; p["bh"] = (p["bh"][0], p["bh"][1] - 4)   # 몽둥이는 낮게: 얼굴을 안 가리게
-    if kind == "wolf":
+    c = dict(wp="club"); p = dict(idle=idle, walk=walk, attack=attack)[k](i, dict(c, atk=MON[kind].get("atk", "slash")))
+    if kind.startswith("goblin") and MON[kind].get("wpn") == "staff" and k != "attack": p["fh"] = (CX + 13, FY - 27 + (p["hip"][1] - FY + 20) * .6); p["sw"] = -1.4 + math.sin(p["wave"]) * .05
+    elif kind.startswith("goblin") and k != "attack": p["fh"] = (CX + 3 + (p["fh"][0] - CX - 7) * .8, FY - 23 + (p["hip"][1] - FY + 20) * .6); p["sw"] = .12 + math.sin(p["wave"]) * .08; p["bh"] = (p["bh"][0], p["bh"][1] - 4)   # 몽둥이는 낮게: 얼굴을 안 가리게
+    if kind == "wolf" or "slime" in kind:
         p["run"] = k == "walk"
         if k == "attack": p["pounce"] = [-.3, -.5, -.4, .7, 1, .8, .3, 0][i]; p["hip"] = (CX - 4 + max(0, p["pounce"]) * 8, FY - 20.6 + (2 if i < 3 else 0))
         p["wave"] = p["wave"] if k != "attack" else i * .5
     return p
-MON = {"goblin": dict(make=gob, skin="a3c23c"), "wolf": dict(make=wolf, skin="6f7690", dark="3a3d56")}
+MON = {"goblin": dict(make=gob, skin="a3c23c"), "wolf": dict(make=wolf, skin="6f7690", dark="3a3d56"), "slime": dict(make=slime, skin="58c85a"), "blue_slime": dict(make=slime, skin="4a9cf0"),
+ "goblin_spear": dict(make=gob, skin="93b83c", band="c8382c", wpn="staff", tip="spear", tipc="steel", atk="thrust"),
+ "goblin_shaman": dict(make=gob, skin="8cae3e", robe="6a3a9a", skullhat=1, wpn="staff", tip="skull", tipc="8af06a", atk="cast"),
+ "goblin_king": dict(make=gob, skin="a3c23c", crown=1, cape="2a5ab8", wpn="sword")}
 # ================= 영웅마다 =================
 H = {
  "bolt": dict(head="paladin", torso="gold", arm="mail", fore="steel", glove="gold", thigh="mail", shin="gold", boot="gold", knee="gold", pad="gold", plate=1, belt="leather", collar="gold", cape="cape", wp="sword"),
  "rumi": dict(head="wizard", hat="c8382c", band="gold", hair="e0762a", fem=1, torso="b8302a", arm="b8302a", fore="b8302a", glove="skin", sleeve=1, thigh="mail", shin="leather", boot="leather", robe="c8382c", robetrim="gold", front="ffc04a", belt="leather", pouch="6a4a8a", mantle="8a2028", w=.88, wp="staff", tip="flame", tipc="ff9a2e", atk="cast"),
+ "bolt2": dict(head="paladin", helm="steel", horn=1, plume="5a9af0", torso="steel", arm="mail", fore="gold", glove="gold", thigh="mail", shin="steel", boot="gold", knee="gold", pad="gold", plate=1, belt="leather", collar="gold", cape="e8ecf8", wings=("feather", "f4f0dc"), tab="2a5ab8", wp="sword", blade="8fd8ff"),
+ "rumi2": dict(head="wizard", hat="e8a82c", band="c8382c", hair="e0762a", fem=1, torso="c8382c", arm="c8382c", fore="e8a82c", glove="skin", sleeve=1, thigh="mail", shin="leather", boot="gold", robe="e8a82c", robetrim="fff0b0", front="c8382c", belt="leather", pouch="c8382c", mantle="c8382c", w=.88, wings=("flame", "ff8a2e"), wp="staff", tip="flame", tipc="ff9a2e", wood="c89038", atk="cast"),
+ "serin2": dict(head="hood", hood="e8f4ff", trim="5a9ad8", hair="9ccdf2", fem=1, crown=-7, crownm="8adcff", torso="b8dcf8", arm="e8f4ff", fore="b8dcf8", glove="skin", sleeve=1, thigh="mail", shin="6a8ab8", boot="6a8ab8", robe="cfe8fa", robetrim="8adcff", front="ffffff", belt="5a86c0", pouch="8adcff", fur="ffffff", cape="4a86d8", capehem="ffffff", capel=29, w=.88, wings=("ice", "9adcff"), wp="staff", tip="ice", tipc="6ad0ff", wood="8a9cc0", atk="cast"),
  "serin": dict(head="hood", hood="d4e4f6", trim="5a9ad8", hair="9ccdf2", band="gold", fem=1, torso="8fc0e8", arm="dfeaf6", fore="8fc0e8", glove="skin", sleeve=1, thigh="mail", shin="6a8ab8", boot="6a8ab8", robe="a8d0ee", robetrim="ffffff", front="eef6fc", belt="5a86c0", pouch="e8eef8", fur="ffffff", cape="7ab0e0", capehem="ffffff", capel=29, w=.88, wp="staff", tip="ice", tipc="6ad0ff", wood="8a9cc0", atk="cast"),
 }
 def draw(id, k, i):
@@ -547,10 +567,46 @@ def draw(id, k, i):
     c = H[id]; p = dict(idle=idle, walk=walk, attack=attack)[k](i, c); im = (c.get("make") or human)(c, p).out()
     return slash(im, i) if k == "attack" and c.get("atk", "slash") == "slash" else im
 N = dict(idle=4, walk=8, attack=8)
+# ================= 게임 시트로 내보내기 =================
+# 칸 = 72칸 좌표를 K 배로 그린 뒤 아래 여백 3칸을 맞춘 정사각. 4줄(앞·왼·오·뒤) 가운데 왼쪽 줄만 뒤집고 나머지는 오른쪽 모습
+# hit 2칸(번쩍) · death 6칸(넘어지며 부서짐) · down 10칸(뒤로 쓰러짐, 발 위치는 down.json)
+def cellof(im, C):
+    o = Image.new("RGBA", (C, C)); o.alpha_composite(im, ((C - S) // 2 if C >= S else 0, 0) if C - S < 2 else ((C - S) // 2, C - 3 - round(FY * K))); return o
+def tint(im, k, c=(255, 255, 255)):
+    a = np.array(im).astype(float); a[..., :3] = a[..., :3] * (1 - k) + np.array(c) * k; return Image.fromarray(a.astype(np.uint8))
+def spin(im, deg, C, foot, lift=0, dx=0):
+    """발을 축으로 돌리기: 4배로 키워 돌린 뒤 가운데 점만 골라 도트를 살려요"""
+    q = 4; fx, fy = CX * K, FY * K; big = Image.new("RGBA", (C * q, C * q)); s4 = im.resize((im.width * q, im.height * q), 0); big.paste(s4, (int((C / 2 + dx - fx) * q), int((foot - fy) * q)))
+    big = big.rotate(-deg, 0, center=((C / 2 + dx) * q, foot * q)); return Image.fromarray(np.array(big)[q // 2::q, q // 2::q]).transform((C, C), Image.AFFINE, (1, 0, 0, 0, 1, lift))
+def crumble(im, k, seed=5):
+    a = np.array(im); a[..., 3][np.random.RandomState(seed).rand(*a.shape[:2]) < k] = 0; return Image.fromarray(a)
+def save(fs, p, rows=4):
+    C = fs[0].width; o = Image.new("RGBA", (C * len(fs), C * rows))
+    for i, f in enumerate(fs):
+        for r in range(rows): o.paste(f.transpose(0) if (r == 1 and rows == 4) else f, (i * C, r * C))
+    o.save(p)
+def export(a_dir, ids, C=None):
+    import json
+    C = C or S + 1; dj = os.path.join(a_dir, "h", "down.json"); down = json.load(open(dj))
+    for id in ids:
+        mon = id in MON; d = os.path.join(a_dir, "m" if mon else "h", id + "_"); fr = {k: [draw(id, k, i) for i in range(n)] for k, n in N.items()}
+        for k in N:
+            if not (mon and k == "idle"): save([cellof(f, C) for f in fr[k]], d + k + ".png")
+        hurt = fr["idle"][0]; hz = [tint(hurt, .7), tint(hurt, .35, (255, 120, 100))]; save([cellof(spin(f, -7, C, C - 3), C) if f.width == C else spin(f, -7, C, C - 3) for f in hz], d + "hit.png")
+        sg = [(-4, .0, .75), (-16, .0, .3), (-38, .12, .1), (-62, .35, 0), (-80, .62, 0), (-88, .85, 0)]; save([crumble(tint(spin(hurt, a, C, C - 3, 0, 6 * -a / 88), w), k) for a, k, w in sg], d + "death.png")
+        if not mon:
+            D = int(C * 1.9); foot = int(D * .62); save([spin(hurt, a, D, foot, 9 * K * min(1, -a / 88), 0) for a in (0, -8, -22, -44, -68, -88, -95, -90, -86, -88)], d + "down.png", 1); down[id] = round((foot + 1) / D, 3)
+    json.dump(down, open(dj, "w"))
+def portrait(id, p):
+    """메뉴용 얼굴 그림 48x48: 촘촘한 도트(K 1.25 이상)로 그린 상반신"""
+    im = draw(id, "idle", 0); bb = np.argwhere(np.array(im)[..., 3] > 0); top = bb[:, 0].min(); x = int(CX * K) - 22; y = max(0, min(top - 2, S - 48)); im.crop((x, y, x + 48, y + 48)).save(p)
 if __name__ == "__main__":
-    for id in sys.argv[2:] or [*H, *MON]:
-        for k, n in N.items():
-            o = Image.new("RGBA", (S * n, S * 4))
-            for i in range(n):
-                f = draw(id, k, i); [o.paste(f, (i * S, r * S)) for r in range(4)]
-            o.save(os.path.join(sys.argv[1], "%s_%s.png" % (id, k)))
+    # python3 heropix.py <폴더> [id...] : 한 줄 시트(미리보기)   /   --game <assets/a> <칸 크기|0> id... : 게임 시트   /   --pt <assets/a> id... : 얼굴 그림
+    if sys.argv[1] == "--game": export(sys.argv[2], sys.argv[4:], int(sys.argv[3]) or None)
+    elif sys.argv[1] == "--pt": [portrait(id, os.path.join(sys.argv[2], "h", id + "_pt.png")) for id in sys.argv[3:]]
+    else:
+        for id in sys.argv[2:] or [*H, *MON]:
+            for k, n in N.items():
+                o = Image.new("RGBA", (S * n, S))
+                for i in range(n): o.paste(draw(id, k, i), (i * S, 0))
+                o.save(os.path.join(sys.argv[1], "%s_%s.png" % (id, k)))

@@ -1,5 +1,6 @@
 # 다이스 원정대 촘촘한 배경 (1080 화면에서 도트 2px, 화면 540x1170). 지금은 1구역 초원의 밤만 있어요.
-# 사용: python3 bghd.py <출력 폴더>  → sky, tower, cloud, far, mid, trees, ground, blades .png
+# 사용: python3 bghd.py <출력 폴더>  → sky, tower, cloud, far, mid, trees, ground, blades, mist .png
+#       python3 bghd.py --game <assets/a/bg>  → grass_*.png 로 게임에 바로 저장 (bgpix.py 를 다시 돌리면 1구역이 옛 그림으로 덮이니 그 뒤에 한 번 더 돌려요)
 # 빛은 왼쪽 위 달에서 와요. 잎은 덩어리마다 작은 잎 조각을 뒤에서 앞으로 겹쳐 찍어요.
 import sys, os, math
 import numpy as np
@@ -143,4 +144,16 @@ def main(O):
         X = rs.randint(GW); h = rs.randint(3, 6); c.put(np.full(h, X), 25 - np.arange(h), pal(LG, np.full(h, 2.5))); p = [ramp("8a4a8a d88ad0 ffd0f4"), ramp("a08030 f0d060 fff8c0"), ramp("4a6ab0 8ab4f0 e0f0ff")][i % 3]
         for (a, b, l) in ((0, 0, 2), (-1, 0, 1), (1, 0, .5), (0, -1, 1.6), (0, 1, .4)): c.put(np.array([X + a]), np.array([25 - h + b]), pal(p, np.array([l])))
     c.save(P("blades"))
-if __name__ == "__main__": main(sys.argv[1])
+    # 바닥 안개 띠
+    rs = np.random.RandomState(4); fy, fx = np.mgrid[0:60, 0:720]; g = np.zeros((60, 720))
+    for k in range(1, 6): g += np.sin(fx / 720 * 2 * math.pi * k * 2 + rs.rand() * 6 + fy * .05 * k) / k
+    fa = np.round(np.clip(.5 + g * .22, 0, 1) * np.sin(fy / 60 * math.pi).clip(0) ** 1.5 * .34 * 14) / 14
+    Image.fromarray(np.dstack([np.full((60, 720), v) for v in (150, 190, 205)] + [fa * 255]).astype(np.uint8), "RGBA").save(P("mist"))
+if __name__ == "__main__":
+    if sys.argv[1] == "--game":
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            main(d)
+            for n in ("sky", "tower", "cloud", "far", "mid", "trees", "ground", "blades", "mist"):
+                im = Image.open(os.path.join(d, n + ".png")); (im.crop((0, 0, W, GT)) if n == "sky" else im).save(os.path.join(sys.argv[2], "grass_" + n + ".png"))
+    else: main(sys.argv[1])
