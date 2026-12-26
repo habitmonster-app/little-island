@@ -51,8 +51,9 @@ def peaks(c, layers):
     for (seed, base, amp, R, snow, hz) in layers:
         q = np.random.RandomState(seed); pk = []; X = 0; w, h = c.w, c.h
         while X < w: pk.append((X, base - amp * q.uniform(.2, 1), q.uniform(.7, 1.05))); X += q.uniform(34, 70)
-        yy, xx = grid(w, h); ho = np.full((h, w), 999.); side = np.zeros((h, w)); py_ = np.zeros((h, w)); nn = noise(w, h, 70, 24, q)
-        for (px, py, sl) in pk: dx = (xx - px + w / 2) % w - w / 2; top = py + np.abs(dx) * sl + (nn - .5) * 13; b = top < ho; ho = np.where(b, top, ho); py_ = np.where(b, py, py_); side = np.where(b, np.where(dx + (nn - .5) * 26 + (yy - py) * .25 < 0, 2.8, 1.5), side)
+        yy, xx = grid(w, h); ho = np.full((h, w), 999.); h2 = ho.copy(); side = np.zeros((h, w)); py_ = np.zeros((h, w)); nn = noise(w, h, 70, 24, q)
+        for (px, py, sl) in pk: dx = (xx - px + w / 2) % w - w / 2; top = py + np.abs(dx) * sl + (nn - .5) * 13; b = top < ho; h2 = np.where(b, ho, np.minimum(h2, top)); ho = np.where(b, top, ho); py_ = np.where(b, py, py_); side = np.where(b, np.where(dx + (nn - .5) * 26 + (yy - py) * .25 < 0, 2.8, 1.5), side)
+        side = 2.1 + (side - 2.1) * np.clip((h2 - ho) / 20, 0, 1)   # 두 봉우리가 만나는 골짜기는 세로 줄이 안 생기게 부드럽게
         e = yy > ho; col = pal(R, side + (nn - .5) * 1.3 + ((yy - ho) < 2) * .6)
         if snow is not None: sn = (yy - py_) < 30 + np.sin(xx * .5) * 6 + (nn - .5) * 26; col = np.where(sn[..., None], pal(snow, side + 1.2 + (nn - .5)), col)
         k = (.18 + np.clip((yy - base + 10) / 60, 0, 1) * .62)[..., None]; col = col * (1 - k) + hx(hz) * k; fill(c, e, col)

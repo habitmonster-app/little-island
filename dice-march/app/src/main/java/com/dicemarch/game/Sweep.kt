@@ -46,16 +46,16 @@ object Sweep {
         val hs = Data.heroes
         for ((i, h) in hs.withIndex()) {
             val p = hs[(i + 1) % hs.size].id
-            segs.add(Seg(h.id + "_기본", listOf(h.id, p), false, 0, i % 6))
-            segs.add(Seg(h.id + "_변신_전설스킨", listOf(h.id, p), true, 3, 6 + (i + 3) % 6, if (i % 5 == 0) "bounty" else if (i % 5 == 2) "die" else ""))
-            segs.add(Seg(h.id + "_스킨1", listOf(p, h.id), false, 1, (i + 2) % 6))
+            segs.add(Seg(h.id + "_기본", listOf(h.id, p), false, 0, i % 12))
+            segs.add(Seg(h.id + "_변신_전설스킨", listOf(h.id, p), true, 3, (i + 3) % 12, if (i % 5 == 0) "bounty" else if (i % 5 == 2) "die" else ""))
+            segs.add(Seg(h.id + "_스킨1", listOf(p, h.id), false, 1, (i + 7) % 12))
         }
         val ms = Data.mates
         var k = 0
         while (k < ms.size) {
             val g = ms.subList(k, min(k + 3, ms.size)).map { it.id }
             val zi = Data.mates[k].cls.let { c -> World.ZONES.indexOfFirst { c.startsWith(it.nm) } }.coerceAtLeast(0)
-            segs.add(Seg("동료_" + g.joinToString("+") { it.removePrefix("m_") }, listOf(hs[k % hs.size].id, hs[(k + 7) % hs.size].id) + g, k % 2 == 0, 0, zi + (if (k % 2 == 0) 6 else 0)))
+            segs.add(Seg("동료_" + g.joinToString("+") { it.removePrefix("m_") }, listOf(hs[k % hs.size].id, hs[(k + 7) % hs.size].id) + g, k % 2 == 0, 0, zi + (if (k % 2 == 0) World.ZONES.size else 0)))
             k += 3
         }
         if (only != null && only != "1") segs.retainAll { s -> only.split(",").any { s.name.startsWith(it) } }
