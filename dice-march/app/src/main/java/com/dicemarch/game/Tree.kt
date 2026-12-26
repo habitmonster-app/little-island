@@ -72,7 +72,7 @@ object Tree {
 
     /** 정수 얻기: 얼마나 멀리 왔는지에 따라 조금씩 늘어요 */
     fun gain(c: String, n: Double) { val k = n * (1 + Game.zone / 4.0); ess[c] = has(c) + k; ver++ }
-    val ZONE_C = listOf("green", "green", "yellow", "blue", "red", "purple") // 초원 독숲 사막 서리 용암 묘지
+    val ZONE_C = listOf("green", "green", "yellow", "blue", "red", "purple", "purple", "blue", "yellow", "green", "red", "yellow") // 초원 독숲 사막 서리 용암 묘지 / 수정 해안 구름 늪 그림자 탑
 
     // ---------- 목표 보상 ----------
     var goalN = 0

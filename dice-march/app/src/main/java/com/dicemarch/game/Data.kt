@@ -27,7 +27,7 @@ object Data {
     val slots = ArrayList<Pair<String, String>>()
     var enh = DoubleArray(10) { 1.0 }
     val bosses = HashMap<String, BossSkill>()
-    /** 몬스터 동료: 일반 몬스터 36종이 영웅과 같은 틀(Hero)로 들어와요. id 는 "m_" + 몬스터 이름. 영웅 목록(heroes)에는 안 넣어요 */
+    /** 몬스터 동료: 일반 몬스터 72종(1~12구역)이 영웅과 같은 틀(Hero)로 들어와요. id 는 "m_" + 몬스터 이름. 영웅 목록(heroes)에는 안 넣어요 */
     val mates = ArrayList<Hero>()
     class MateAtk(val st: Char, val nm: String, val desc: String, val mul: Double, val hits: Int, val psn: Double, val frz: Float, val splash: Double, val col: Int)
     val mateAtk = HashMap<String, MateAtk>()
@@ -104,13 +104,50 @@ object Data {
         A("ghoul", 'd', "두 번 할퀴기", "달려들어 빠르게 두 번 할퀴어요.", .55, hits = 2)
         A("wraith", 'o', "원혼 구슬", "원혼 구슬을 쏴요. 한 마리에게 세요.", 1.1, col = 0xFFC9A2FF.toInt())
         A("tombstone", 't', "묘비 조각", "묘비 조각을 던져요. 옆의 적도 많이 맞아요.", .8, splash = .6, col = 0xFF8C8C9A.toInt())
+        // 7~12구역 몬스터 (2026-12-27). 적으로 나올 때도 이 기술을 써요 (World.enemySkill)
+        A("crystal_slime", 'd', "수정 박치기", "단단한 몸으로 부딪쳐 적을 잠깐 굳게 해요.", .9, frz = .3f)
+        A("cave_bat", 'd', "초음파 물기", "날아들어 빠르게 두 번 물어요.", .5, hits = 2)
+        A("kobold", 't', "곡괭이 던지기", "곡괭이를 높이 던져요. 옆의 적도 조금 맞아요.", .9, splash = .4, col = 0xFFB8C8D8.toInt())
+        A("gem_spider", 'n', "보석 가시", "빛나는 가시를 쏴서 적을 잠깐 묶어요.", .85, frz = .4f, col = 0xFF8AF0FF.toInt())
+        A("crystal_ant", 'n', "수정 조각", "수정 조각을 곧게 쏴요. 한 마리에게 세요.", 1.1, col = 0xFFC9A2FF.toInt())
+        A("crystal_golem", 't', "수정 바위", "수정 바위를 던져요. 옆의 적도 많이 맞아요.", .8, splash = .6, col = 0xFFB87AF0.toInt())
+        A("sea_slime", 'd', "물방울 박치기", "부딪친 적을 잠깐 굳게 해요.", .85, frz = .4f)
+        A("sea_crab", 'd', "집게 꼬집기", "집게로 두 번 꼬집어요.", .55, hits = 2)
+        A("jellyfish", 'o', "찌릿 구슬", "전기 구슬로 적을 잠깐 굳게 해요.", .9, frz = .4f, col = 0xFFFFB0F0.toInt())
+        A("fishman", 'n', "작살 던지기", "작살을 곧게 던져 한 마리를 세게 찔러요.", 1.15, col = 0xFFE8F0F4.toInt())
+        A("sea_snake", 'n', "바다 독니", "독니를 날려요. 독이 세요.", .55, psn = .35, col = 0xFF6AD8C8.toInt())
+        A("pirate_skeleton", 't', "폭탄 던지기", "작은 폭탄을 던져요. 옆의 적도 많이 맞아요.", .8, splash = .6, col = 0xFF4A4A5A.toInt())
+        A("cloud_slime", 'd', "몽실 박치기", "구름 몸으로 통 튀어 부딪쳐요.", 1.0)
+        A("harpy", 'd', "깃털 할퀴기", "날아들어 세 번 빠르게 할퀴어요.", .37, hits = 3)
+        A("wind_spirit", 'o', "바람 구슬", "바람 구슬을 쏴요. 한 마리에게 세요.", 1.1, col = 0xFFA8F0F8.toInt())
+        A("storm_moth", 'o', "번개 가루", "번개 가루로 적을 잠깐 굳게 해요.", .85, frz = .4f, col = 0xFFFFE24A.toInt())
+        A("sky_wolf", 'd', "바람 물기", "달려들어 빠르게 두 번 물어요.", .55, hits = 2)
+        A("storm_imp", 'n', "번개 창", "번개 창을 곧게 던져요. 한 마리에게 세요.", 1.15, col = 0xFFFFE24A.toInt())
+        A("bog_slime", 'd', "진흙 박치기", "부딪친 적에게 독을 걸어요.", .75, psn = .2)
+        A("leech", 'd', "피 빨기", "달라붙어 세 번 빨아요.", .37, hits = 3)
+        A("bog_frog", 't', "늪물 뱉기", "늪물을 높이 뱉어요. 옆의 적도 맞고 독에 걸려요.", .6, psn = .2, splash = .4, col = 0xFF9AB84A.toInt())
+        A("plague_rat", 'd', "역병 물기", "물어서 독을 걸어요.", .7, psn = .25)
+        A("swamp_ghoul", 'd', "늪 할퀴기", "달려들어 빠르게 두 번 할퀴어요.", .55, hits = 2)
+        A("will_wisp", 'o', "도깨비 불꽃", "초록 불꽃으로 적을 3초 동안 태워요.", .75, psn = .3, col = 0xFF9AF06A.toInt())
+        A("shadow_goblin", 't', "그림자 돌", "그림자 돌을 던져요. 옆의 적도 조금 맞아요.", .9, splash = .4, col = 0xFF6A5A8A.toInt())
+        A("shadow_wolf", 'd', "그림자 물기", "그림자에서 뛰쳐나와 두 번 물어요.", .55, hits = 2)
+        A("dark_knight", 'd', "암흑 베기", "크게 한 번 베어요. 느리지만 세요.", 1.2)
+        A("gargoyle", 't', "돌 날개 바람", "돌 조각을 날려요. 옆의 적도 많이 맞아요.", .8, splash = .6, col = 0xFF8A8A94.toInt())
+        A("shade", 'o', "망령 구슬", "망령 구슬로 적을 잠깐 굳게 해요.", .9, frz = .4f, col = 0xFFFF6A6A.toInt())
+        A("vampire_bat", 'd', "흡혈", "날아들어 세 번 빠르게 물어요.", .37, hits = 3)
+        A("stone_guard", 'd', "석상 내려치기", "무거운 칼로 크게 내려쳐요.", 1.2)
+        A("living_armor", 'n', "창 찌르기", "창을 곧게 던져 한 마리를 세게 찔러요.", 1.15, col = 0xFFDFEAF4.toInt())
+        A("tower_mage", 'o', "별빛 구슬", "별빛 구슬을 쏴요. 한 마리에게 세요.", 1.1, col = 0xFFFFE27A.toInt())
+        A("gold_slime", 'd', "황금 박치기", "번쩍이는 몸으로 부딪쳐요.", 1.0)
+        A("star_wisp", 'o', "별 조각", "별 조각으로 적을 잠깐 굳게 해요.", .9, frz = .4f, col = 0xFFF8E8A8.toInt())
+        A("rune_bat", 'f', "룬 불덩이", "룬 불덩이를 날려요. 옆의 적도 많이 맞아요.", .8, splash = .6, col = 0xFF8AF0FF.toInt())
         val way = mapOf('d' to "몸으로 부딪치기", 'n' to "침 쏘기", 'o' to "구슬 쏘기", 't' to "높이 던지기", 'f' to "불덩이")
         val bon = listOf("이동 속도 +6%", "공격 속도 +5%", "골드 +15%", "체력 +20%", "피해 +8%", "경험치 +8%")
         for ((zi, z) in World.ZONES.withIndex()) for (m in z.n) {
             val ma = mateAtk[m.first]
             val h = Hero("m_" + m.first, m.second, z.nm + " 몬스터", "", ma?.nm ?: "몸으로 부딪치기", way[ma?.st] ?: "근접", z.c, .6, 1.2, false,
-                if (zi == 3) 120.0 else 100.0, if (zi == 4) 8.0 else 0.0, if (zi == 1) 5.0 else 0.0, 0.0, if (zi == 2) 15.0 else 0.0, if (zi == 5) 8.0 else 0.0, if (zi == 0) 6.0 else 0.0,
-                bon[zi], ma?.nm ?: "몬스터 동료", ma?.desc ?: "",
+                if (z.bt == 3) 120.0 else 100.0, if (z.bt == 4) 8.0 else 0.0, if (z.bt == 1) 5.0 else 0.0, 0.0, if (z.bt == 2) 15.0 else 0.0, if (z.bt == 5) 8.0 else 0.0, if (z.bt == 0) 6.0 else 0.0,
+                bon[z.bt], ma?.nm ?: "몬스터 동료", ma?.desc ?: "",
                 "", "none", 1e18, "", "", 3.0, 1.6, intArrayOf(100, 200, 350, 550, 800), intArrayOf(2000, 4000, 6000), 100 + mates.size)
             mates.add(h); heroById[h.id] = h
         }

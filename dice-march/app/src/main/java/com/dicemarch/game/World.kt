@@ -9,18 +9,28 @@ import kotlin.random.Random
  * 앱 화면과 배경화면이 이 하나를 같이 쓰므로 두 곳에서 동시에 두 번 돌지 않는다.
  */
 object World {
-    class Zone(val z: String, val nm: String, val n: List<Pair<String, String>>, val e: Pair<String, String>, val b: Pair<String, String>, val c: Int)
+    /** bt: 몬스터 동료 보너스 종류 (0 이동 1 공격 속도 2 골드 3 체력 4 피해 5 경험치) */
+    class Zone(val z: String, val nm: String, val n: List<Pair<String, String>>, val e: Pair<String, String>, val b: Pair<String, String>, val c: Int, val bt: Int)
     val ZONES = listOf(
-        Zone("grass", "번개초원", listOf("slime" to "슬라임", "blue_slime" to "파란슬라임", "goblin" to "고블린", "goblin_spear" to "고블린창잡이", "wolf" to "늑대", "goblin_shaman" to "고블린주술사"), "goblin_king" to "고블린왕", "thunder_king" to "뇌신", 4),
-        Zone("moss", "독안개숲", listOf("mushroom" to "버섯", "poison_mushroom" to "독버섯", "spider" to "거미", "toxic_frog" to "독개구리", "moth" to "독나방", "maneater_flower" to "식인꽃"), "spider_queen" to "거미여왕", "elder_treant" to "고대나무정령", 1),
-        Zone("sand", "사막모래", listOf("scorpion" to "전갈", "jackal" to "자칼", "mummy" to "미라", "snake" to "뱀", "soldier_ant" to "병정개미", "rat" to "쥐"), "minotaur_lord" to "미노타우로스대장", "sand_worm" to "모래지렁이", 4),
-        Zone("snow", "서리벌판", listOf("snow_rabbit" to "눈토끼", "snowman" to "눈사람", "frost_wolf" to "서리늑대", "ice_golem" to "얼음골렘", "penguin" to "펭귄", "yeti" to "예티"), "frost_giant" to "서리거인", "frost_empress" to "서리여제", 3),
-        Zone("lava", "용암바위", listOf("fire_slime" to "불슬라임", "lava_crab" to "용암게", "magma_blob" to "용암덩어리", "salamander" to "불도롱뇽", "imp" to "임프", "hellhound" to "지옥견"), "magma_titan" to "용암거인", "inferno_dragon" to "홍염룡", 0),
-        Zone("grave", "묘지흙", listOf("skeleton" to "해골", "zombie" to "좀비", "ghost" to "유령", "ghoul" to "구울", "wraith" to "원혼", "tombstone" to "묘비귀신"), "lich_king" to "리치왕", "archlich" to "대리치", 2))
+        Zone("grass", "번개초원", listOf("slime" to "슬라임", "blue_slime" to "파란슬라임", "goblin" to "고블린", "goblin_spear" to "고블린창잡이", "wolf" to "늑대", "goblin_shaman" to "고블린주술사"), "goblin_king" to "고블린왕", "thunder_king" to "뇌신", 4, 0),
+        Zone("moss", "독안개숲", listOf("mushroom" to "버섯", "poison_mushroom" to "독버섯", "spider" to "거미", "toxic_frog" to "독개구리", "moth" to "독나방", "maneater_flower" to "식인꽃"), "spider_queen" to "거미여왕", "elder_treant" to "고대나무정령", 1, 1),
+        Zone("sand", "사막모래", listOf("scorpion" to "전갈", "jackal" to "자칼", "mummy" to "미라", "snake" to "뱀", "soldier_ant" to "병정개미", "rat" to "쥐"), "minotaur_lord" to "미노타우로스대장", "sand_worm" to "모래지렁이", 4, 2),
+        Zone("snow", "서리벌판", listOf("snow_rabbit" to "눈토끼", "snowman" to "눈사람", "frost_wolf" to "서리늑대", "ice_golem" to "얼음골렘", "penguin" to "펭귄", "yeti" to "예티"), "frost_giant" to "서리거인", "frost_empress" to "서리여제", 3, 3),
+        Zone("lava", "용암바위", listOf("fire_slime" to "불슬라임", "lava_crab" to "용암게", "magma_blob" to "용암덩어리", "salamander" to "불도롱뇽", "imp" to "임프", "hellhound" to "지옥견"), "magma_titan" to "용암거인", "inferno_dragon" to "홍염룡", 0, 4),
+        Zone("grave", "묘지흙", listOf("skeleton" to "해골", "zombie" to "좀비", "ghost" to "유령", "ghoul" to "구울", "wraith" to "원혼", "tombstone" to "묘비귀신"), "lich_king" to "리치왕", "archlich" to "대리치", 2, 5),
+        // 2026-12-27 7~12구역: 묘지를 지나 탑으로 가는 길. 멀리 보이던 탑이 구역마다 가까워져요 (tools/bgzone2.py, monpix2.py). 12구역 다음은 2회차로 끝없이 이어져요
+        Zone("crystal", "수정협곡", listOf("crystal_slime" to "수정슬라임", "cave_bat" to "동굴박쥐", "kobold" to "코볼트광부", "gem_spider" to "보석거미", "crystal_ant" to "수정개미", "crystal_golem" to "수정골렘"), "kobold_chief" to "코볼트족장", "cyclops" to "외눈거인", 2, 4),
+        Zone("coast", "폭풍해안", listOf("sea_slime" to "바다슬라임", "sea_crab" to "파도게", "jellyfish" to "해파리", "fishman" to "어인", "sea_snake" to "바다뱀", "pirate_skeleton" to "해골해적"), "fishman_king" to "어인왕", "dragon_king" to "용왕", 3, 3),
+        Zone("cloud", "구름다리", listOf("cloud_slime" to "구름슬라임", "harpy" to "하피", "wind_spirit" to "바람정령", "storm_moth" to "번개나방", "sky_wolf" to "하늘늑대", "storm_imp" to "번개도깨비"), "harpy_queen" to "하피여왕", "titan" to "하늘거인", 4, 0),
+        Zone("swamp", "역병늪", listOf("bog_slime" to "늪슬라임", "leech" to "거머리", "bog_frog" to "늪두꺼비", "plague_rat" to "역병쥐", "swamp_ghoul" to "늪구울", "will_wisp" to "도깨비불"), "venom_wyrm" to "독룡지렁이", "plague_lord" to "역병군주", 1, 1),
+        Zone("shadow", "그림자성", listOf("shadow_goblin" to "그림자고블린", "shadow_wolf" to "그림자늑대", "dark_knight" to "암흑기사", "gargoyle" to "가고일", "shade" to "그림자망령", "vampire_bat" to "흡혈박쥐"), "demon_overlord" to "마왕군주", "dark_emperor" to "암흑황제", 0, 5),
+        Zone("spire", "탑의 문턱", listOf("stone_guard" to "석상병사", "living_armor" to "살아있는갑옷", "tower_mage" to "탑의마법사", "gold_slime" to "황금슬라임", "star_wisp" to "별빛정령", "rune_bat" to "룬박쥐"), "bone_dragon" to "뼈용", "tower_keeper" to "탑의 문지기", 4, 2))
 
     class Mon(val k: String, val nm: String, val kind: Char, var hp: Double, val max: Double, val atk: Double, val gold: Double, val xp: Double, var wx: Float, val sc: Float) {
         var ht = 0f; var dead = false; var dt = 0f; var cd = 1.2f + Random.nextFloat() * .4f; var lunge = 0f; var t = Random.nextFloat() * 3
         val oy = Random.nextFloat() * 4 - 2; var psnT = 0f; var psnD = 0.0; var frz = 0f; var mark = 0f; var skT = 6f; var warn = 0f; var bounty = false
+        /** 보통 몬스터 기술 (2026-12-27): sw 기술 직전 힘 모으기, esT 다음 기술까지 */
+        var sw = 0f; var esT = 2.5f + Random.nextFloat() * 3.5f
     }
     class Fx(val n: String, val cell: Int, val fr: Int, val fps: Float, val row: Int, val x: Float, val y: Float, val sc: Float, val add: Boolean) { var t = 0f }
     class Coin(var x: Float, var y: Float, var vx: Float, var vy: Float, var t: Float, val v: Double, val kind: Int) // 0 골드 1 경험치 2 결정
@@ -280,7 +290,7 @@ object World {
         if (Random.nextDouble() < Tree.f("r3")) later(.05f) { boom(0, sx, y - 30, 1.2f); mons.filter { !it.dead && abs(it.wx - m.wx) < 90 }.forEach { t -> hit(t, Game.heroHit(H(Game.party[0])) * 1.5, 0, false) } }
         // 피버 게이지 · 정수
         addFever(when (m.kind) { 'b' -> 8.0; 'e' -> 4.0; else -> .8 })
-        if (m.kind != 'n') { val c = Tree.ZONE_C[Game.zone % 6]; val a = if (m.kind == 'b') 3.0 else 1.0; Tree.gain(c, a); Tree.add("ess", a) }
+        if (m.kind != 'n') { val c = Tree.ZONE_C[Game.zone % ZONES.size]; val a = if (m.kind == 'b') 3.0 else 1.0; Tree.gain(c, a); Tree.add("ess", a) }
         if (m.kind == 'e' && Random.nextDouble() < Tree.f("s2")) later(1f) { rollNow() }
         if (m.bounty) {
             bountyT = 0f; Daily.bountyWin()
@@ -292,7 +302,9 @@ object World {
             bump("boss", 1.0); Tree.add("boss")
             Game.zone++; Game.step = 0; boneUsed = false
             banner("보스 처치!", 0xFFFFD76A.toInt())
-            later(.9f) { fade = 1f; keepArt(); banner(zone().nm + " 도착", 0xFFBFE6FF.toInt()) }
+            // 12구역 문지기를 넘으면 끝이 아니라 다음 회차: 처음 길을 더 센 적들과 다시 걸어요 (방치형이라 끝없이 이어져요)
+            val lapUp = Game.zone % ZONES.size == 0
+            later(.9f) { fade = 1f; keepArt(); banner(if (lapUp) "탑의 문을 지나 " + (Game.zone / ZONES.size + 1) + "회차 · 적이 더 강해져요" else zone().nm + " 도착", 0xFFBFE6FF.toInt()) }
             later(3.2f) { rollNow() }
         } else {
             groupLeft--
@@ -519,6 +531,39 @@ object World {
         later(3.1f) { mons.clear(); Game.step = 0; heroHp = Game.maxHp(); dead = false; spawnT = 1f; boneUsed = false; noHitT = 0f }
     }
 
+    /** 적 몬스터가 쏜 기술 (동료일 때와 같은 기술: Data.mateAtk) */
+    private class EShot(val src: Mon, val ma: Data.MateAtk, val x0: Float, val y0: Float, val tx: Float, val ty: Float, val T: Float, val dmg: Double) { var x = x0; var y = y0; var t = 0f; val tr = ArrayList<FloatArray>() }
+    private val eshots = ArrayList<EShot>()
+    /** 보통 몬스터 기술: 부딪치기(d)는 달려들어 여러 번, 나머지는 날아가는 탄. 기술은 평소 한 번 공격보다 1.3배쯤 세요 */
+    private fun enemySkill(m: Mon, ma: Data.MateAtk, sx: Float, ln: Float, hx: Float) {
+        if (dead || m.dead) return
+        val dmg = m.atk * ma.mul * max(1, ma.hits) * 1.3 * (1 + ma.splash * .3 + ma.psn)
+        if (ma.st == 'd') {
+            val n = max(1, ma.hits)
+            for (i in 0 until n) later(i * .16f) { if (!m.dead && !dead) { m.lunge = .16f; hurt(m, dmg / n); addFx("hit_spark", 48, 5, 25f, 4, hx + 20, ln - 34, 1.1f, true) } }
+            return
+        }
+        val w = Sprites["m/" + m.k + "_walk"]; val my = ln - (if (w != null) w.height / 4 * m.sc * .45f else 30f)
+        val T = when (ma.st) { 'n' -> .32f; 't' -> .7f; 'f' -> .55f; else -> .48f } * ((sx - hx) / 260f).coerceIn(.6f, 1.6f)
+        eshots.add(EShot(m, ma, sx - 10, my, hx + 14, ln - 40, T, dmg))
+    }
+    private fun drawEShots(c: Canvas) {
+        val u = 2f
+        for (e in eshots) {
+            val ma = e.ma
+            when (ma.st) {
+                'n' -> { val ang = Math.toDegrees(atan2((e.ty - e.y0).toDouble(), (e.tx - e.x0).toDouble())).toFloat()
+                    c.save(); c.rotate(ang, e.x, e.y); fill.color = 0xFF140B05.toInt(); c.drawRect(e.x - 9 * u, e.y - 1.5f * u, e.x + 5 * u, e.y + 1.5f * u, fill)
+                    fill.color = ma.col; c.drawRect(e.x - 8 * u, e.y - .5f * u, e.x + 4 * u, e.y + .5f * u, fill); fill.color = 0xFFFFFFFF.toInt(); c.drawRect(e.x + 2 * u, e.y - .5f * u, e.x + 4 * u, e.y + .5f * u, fill); c.restore() }
+                't' -> { c.save(); c.rotate(-tod * 540 % 360, e.x, e.y); fill.color = 0xFF140B05.toInt(); c.drawRect(e.x - 4 * u, e.y - 4 * u, e.x + 4 * u, e.y + 4 * u, fill)
+                    fill.color = ma.col; c.drawRect(e.x - 3 * u, e.y - 3 * u, e.x + 3 * u, e.y + 3 * u, fill); fill.color = 0x66FFFFFF; c.drawRect(e.x - 3 * u, e.y - 3 * u, e.x, e.y - u, fill); c.restore() }
+                else -> { val big = ma.st == 'f'
+                    e.tr.forEachIndexed { i, p -> fill.color = ma.col; fill.alpha = (150 - i * 25).coerceAtLeast(0); val r = ((if (big) 5 else 3) - i * .6f).coerceAtLeast(.5f) * u; c.drawRect(p[0] - r, p[1] - r, p[0] + r, p[1] + r, fill) }; fill.alpha = 255
+                    glow(c, e.x, e.y, if (big) 40f else 28f, ma.col, .7f)
+                    val r = (if (big) 4 else 3) * u; fill.color = ma.col; c.drawRect(e.x - r, e.y - r, e.x + r, e.y + r, fill); fill.color = 0xFFFFFFFF.toInt(); c.drawRect(e.x - r / 2, e.y - r / 2, e.x + r / 2, e.y + r / 2, fill) }
+            }
+        }
+    }
     /** 파티가 맞음 (보스 기술 포함). 특성: 연막, 얼음 방패, 눈덩이, 반격, 불사조 */
     private fun hurt(src: Mon?, d0: Double) {
         if (dead) return
@@ -718,13 +763,21 @@ object World {
                 m.cd -= dt * (if (has("pori")) .8f else 1f)
                 if (m.cd <= 0) { m.cd = if (m.kind == 'b') 1.6f else 1.4f; m.lunge = .16f; hurt(m, m.atk * (.85 + Random.nextDouble() * .3)); if (m.kind == 'b') shake = .25f }
             }
-            if (m.kind == 'b' && !dead && sx < ww) {
+            if (m.kind == 'n' && !dead && sx < ww - 30 && m.frz <= 0) Data.mateAtk[m.k]?.let { ma ->
+                if (m.sw > 0) { m.sw -= dt; if (m.sw <= 0) enemySkill(m, ma, sx, ln, hx) }
+                else { m.esT -= dt; if (m.esT <= 0 && (ma.st != 'd' || front == null)) { m.sw = .55f; m.esT = 5.5f + Random.nextFloat() * 3f; num(sx, ln - 74, ma.nm, ma.col.takeIf { it != 0xFFFFFFFF.toInt() } ?: 0xFFFFD9A0.toInt(), false) } }
+            }
+            if (m.kind != 'n' && !dead && sx < ww) {
                 val bs = Data.bosses[m.k]
                 m.skT -= dt
                 if (bs != null && m.skT <= 0 && m.warn <= 0) { m.warn = 1.2f; num(sx, ln - 150, bs.nm + "!", 0xFFFF7A6E.toInt(), true) }
                 if (m.warn > 0) { m.warn -= dt; if (m.warn <= 0) { m.skT = max(4.0, bs?.every ?: 6.0).toFloat(); shake = .5f; boom(0, hx, ln - 20, 1.6f); hurt(m, m.atk * (bs?.mul ?: 1.0) * 2.2) } }
             }
         }
+        val ei = eshots.iterator()
+        while (ei.hasNext()) { val e = ei.next(); e.t += dt; val u = min(1f, e.t / e.T); e.x = e.x0 + (e.tx - e.x0) * u; e.y = e.y0 + (e.ty - e.y0) * u - (if (e.ma.st == 't') sin(u * PI.toFloat()) * 70 else 0f)
+            e.tr.add(0, floatArrayOf(e.x, e.y)); if (e.tr.size > 5) e.tr.removeAt(5)
+            if (u >= 1f) { ei.remove(); if (!dead) { addFx("hit_spark", 48, 5, 25f, 4, e.x, e.y, 1.3f, true); hurt(e.src, e.dmg); if (e.ma.splash > 0) shake = max(shake, .15f) } } }
         mons.removeAll { (it.dead && it.dt > .6f) || it.wx - cam < -200 }
         fx.removeAll { it.t += dt; it.t * it.fps >= it.fr }
         sfx.removeAll { it.t += dt; it.t * it.m.fps >= it.m.n }
@@ -947,6 +1000,7 @@ object World {
             if (flat) c.restore()
             skP.alpha = 255
         }
+        drawEShots(c)
         drawPromos(c)
         if (Game.optSkill) Cast.draw(c) { gx, gy, sz, col, al ->
             fill.shader = RadialGradient(gx, gy, max(1f, sz / 2), (col and 0x00FFFFFF) or (((al * .55f).coerceIn(0f, 1f) * 255).toInt() shl 24), col and 0x00FFFFFF, Shader.TileMode.CLAMP)
@@ -1070,7 +1124,9 @@ object World {
     private val WX = mapOf(
         "grass" to listOf("clear", "wind", "rain", "storm"), "moss" to listOf("spore", "rain", "fog"),
         "sand" to listOf("clear", "sand", "wind"), "snow" to listOf("snow", "blizzard", "snow"),
-        "lava" to listOf("ash", "ash", "ember"), "grave" to listOf("fog", "rain", "storm"))
+        "lava" to listOf("ash", "ash", "ember"), "grave" to listOf("fog", "rain", "storm"),
+        "crystal" to listOf("clear", "fog", "snow"), "coast" to listOf("rain", "storm", "wind"), "cloud" to listOf("clear", "wind", "snow"),
+        "swamp" to listOf("fog", "spore", "rain"), "shadow" to listOf("fog", "ash", "storm"), "spire" to listOf("clear", "wind", "ember"))
     private val WXNM = mapOf("clear" to "맑음", "wind" to "바람", "rain" to "비", "storm" to "폭풍우", "spore" to "독포자", "fog" to "안개", "sand" to "모래바람", "snow" to "눈", "blizzard" to "눈보라", "ash" to "화산재", "ember" to "불티")
     private fun wxNow(): Pair<String, Float> {
         forceWx?.let { return Pair(it, 1f) }
@@ -1164,7 +1220,7 @@ object World {
             }
         }
     }
-    private fun drawBlades(c: Canvas) { bg("blades")?.let { tileBg(c, it, 1f, px2(gTop()) - it.height * 2f + 20) }; if (zone().z == "grass" || zone().z == "moss") drawFireflies(c) }
+    private fun drawBlades(c: Canvas) { bg("blades")?.let { tileBg(c, it, 1f, px2(gTop()) - it.height * 2f + 20) }; if (zone().z == "grass" || zone().z == "moss" || zone().z == "swamp") drawFireflies(c) }
 
     private fun shadow(c: Canvas, x: Float, y: Float, w: Float) { fill.color = 0x59000000; dR.set(x - w, y - 2 - w * .32f, x + w, y - 2 + w * .32f); c.drawOval(dR, fill) }
 
@@ -1257,9 +1313,11 @@ object World {
             // 새 그림 몬스터는 공격 동작이 따로 있어요: 치기 직전에 힘을 모으고(0~2칸) 달려들며 내리쳐요(3~7칸)
             val at = if (m.frz > 0) null else Sprites["m/" + m.k + "_attack"]
             if (at != null && m.lunge > 0) sheet(c, at, 3 + ((.16f - m.lunge) / .16f * 5).toInt(), 1, x, y, m.sc)
+            else if (at != null && m.sw > 0) sheet(c, at, ((.55f - m.sw) / .18f).toInt().coerceIn(0, 2), 1, x, y, m.sc)
             else if (at != null && m.cd < .3f) sheet(c, at, ((.3f - m.cd) / .1f).toInt().coerceIn(0, 2), 1, x, y, m.sc)
             else sheet(c, w, if (m.frz > 0) 0 else (m.t * (if (frames(w) >= 8) 14 else 7)).toInt() % frames(w), 1, x, y, m.sc)
         }
+        if (m.sw > 0) Data.mateAtk[m.k]?.let { glow(c, x, y - d * .45f, d * .7f, it.col.takeIf { k -> k != 0xFFFFFFFF.toInt() } ?: 0xFFFFD9A0.toInt(), .35f + .3f * sin(tod * 24)) }
         if (m.frz > 0) { addP.alpha = 110; cellAt(c, Sprites["e/glow_spark"], 32, 0, 3, x, y - d * .4f, d * .8f, addP); addP.alpha = 255 }
         if (m.psnT > 0) { addP.alpha = 90; cellAt(c, Sprites["e/glow_spark"], 32, 0, 1, x, y - d * .4f, d * .6f, addP); addP.alpha = 255 }
         if ((m.kind != 'b' || wallpaper) && m.hp < m.max) {
