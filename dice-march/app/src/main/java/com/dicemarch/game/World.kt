@@ -158,7 +158,7 @@ object World {
     fun warmList(): List<String> {
         val l = ArrayList<String>(); val z = zone()
         for (id in Game.party) { val sn = Game.skinOn[id] ?: 0
-            if (Data.isMate(id)) { for (a in listOf("walk", "hit", "death")) l.add("m/" + id.substring(2) + "_" + a); continue }
+            if (Data.isMate(id)) { for (a in listOf("walk", "attack", "hit", "death")) l.add("m/" + id.substring(2) + "_" + a); continue }
             for (k in listOf("h/$id", "h/${id}2")) for (a in listOf("idle", "walk", "attack", "hit", "death", "down")) { l.add(k + "_" + a); if (sn > 0) l.add(k + "_s" + sn + "_" + a) }
             for (a in listOf("atk", "proj", "hit", "sk")) l.add("sk/" + id + "_" + a) }
         for (m in z.n + listOf(z.e, z.b)) for (a in listOf("walk", "attack", "hit", "death")) l.add("m/" + m.first + "_" + a)

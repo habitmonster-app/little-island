@@ -151,6 +151,7 @@ class MainActivity : Activity() {
         intent?.getStringExtra("offline")?.toLongOrNull()?.let { m -> ui.postDelayed({ OfflineDice.show(this, Game.gps * m * 60 * .5 + 1234, m, intent.getStringExtra("offroll") == "1") }, 1500) }
         intent?.getStringExtra("cast")?.toFloatOrNull()?.let { World.castEvery = it }
         intent?.getStringExtra("zone")?.toIntOrNull()?.let { Game.zone = it; Game.step = 1; World.keepArt() }
+        if (intent?.getStringExtra("mates") == "1") { Data.mates.forEach { Game.owned.add(it.id); Game.book[it.id.substring(2)] = 130 } }   // 시험용: 몬스터 동료를 모두 얻은 상태
         intent?.getStringExtra("gh")?.let { Game.owned.add(it); Game.gearHero = it }
         intent?.getStringExtra("party")?.let { pv -> val ids = pv.split(","); Game.party.clear(); Game.party.addAll(ids); Game.owned.addAll(ids); ids.forEach { Game.promo[it] = 5; if (intent?.getStringExtra("tf") == "1") Game.tf.add(it) else Game.tf.remove(it) }; Game.step = 1; World.heroHp = Game.maxHp(); World.keepArt() }
         intent?.getStringExtra("skin")?.let { sv -> val n = (sv.toIntOrNull() ?: 1).coerceIn(1, 3); for (id in Game.party) { Game.skinOwned.add(id + ":" + n); Game.skinOn[id] = n } }
@@ -1063,6 +1064,8 @@ class MainActivity : Activity() {
                     val tx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(8f), 0, dpi(4f), 0) }
                     tx.addView(tv(14.5f, if (n > 0) 0xFFE8E2D4.toInt() else 0xFF8E95A3.toInt()).apply { text = (if (n > 0) nm else "???") + (if (kind == 'b') " · 보스" else if (kind == 'e') " · 정예" else "") })
                     tx.addView(tv(11.5f, 0xFFB4B9C4.toInt()).apply { text = if (g >= 3) "잡은 수 " + n + " · 보상을 모두 받았어요" else "잡은 수 " + n + " / " + Game.BOOK_NEED[kind]!![g] + " · 보상 결정 " + Game.BOOK_CRY[kind]!![g] })
+                    if (kind == 'n' && n > 0) { val own = Game.owned.contains("m_" + k)
+                        tx.addView(tv(11.5f, if (own) 0xFF7EE08A.toInt() else if (n >= Game.MATE_NEED) 0xFFE6CF9A.toInt() else 0xFF8E95A3.toInt()).apply { text = if (own) "동료가 됐어요" else if (n >= Game.MATE_NEED) "동료 도전 중 · 잡을 때마다 1%" else "동료 도전까지 " + (Game.MATE_NEED - n) + "마리" }) }
                     r.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
                     r.addView(tv(13f, if (can) Color.WHITE else 0xFFB8A890.toInt()).apply { text = if (g >= 3) "완료" else if (can) "받기" else (g + 1).toString() + "단계"; gravity = Gravity.CENTER; background = pill(if (can) 0xFF574878.toInt() else 0xFF2E333C.toInt()); setPadding(dpi(11f), dpi(8f), dpi(11f), dpi(9f)); setOnClickListener { if (can) got(Game.bookClaim(k, kind)) } })
                     b.gap(r, 5f)
@@ -1439,6 +1442,34 @@ class MainActivity : Activity() {
     private var pfBox: FrameLayout? = null
     /** 전투 화면 왼쪽 위의 내 초상화 + 테두리 */
     private fun updPf() { val b = pfBox ?: return; b.removeAllViews(); b.addView(framed(Data.heroById[Game.pfId()]?.let { heroIcon(it) }, Game.pfFrame), FrameLayout.LayoutParams(-1, -1)) }
+    /** 장비 화면 가운데: 머리부터 발끝까지 보이는 영웅·몬스터 동료가 숨 쉬며 서 있어요 (변신·스킨 모습 그대로) */
+    inner class StandView(c: Context, private val hid: String) : View(c) {
+        private val px = android.graphics.Paint().apply { isFilterBitmap = false; isAntiAlias = false }
+        private val sh = android.graphics.Paint().apply { color = 0x66000000 }
+        private val slot = nine(R.drawable.pix_slot)
+        private val src = android.graphics.Rect(); private val dst = android.graphics.RectF(); private val box = android.graphics.Rect()
+        private val bm: Bitmap? = run {
+            val k = "h/" + hid + (if (Game.tf.contains(hid)) "2" else ""); val sn = Game.skinOn[hid] ?: 0
+            (if (sn > 0) Sprites[k + "_s" + sn + "_idle"] ?: Sprites["h/" + hid + "_s" + sn + "_idle"] else null) ?: Sprites[k + "_idle"]
+        }
+        private val cell = max(1, (bm?.height ?: 4) / 4); private val n = max(1, (bm?.width ?: 1) / cell)
+        init {   // 모든 장면을 합친 그림 범위: 숨 쉬는 동안 크기가 흔들리지 않게
+            box.set(cell, cell, 0, 0)
+            bm?.let { b -> val p = IntArray(cell * cell)
+                for (f in 0 until n) { b.getPixels(p, 0, cell, f * cell, 2 * cell, cell, cell)
+                    for (y in 0 until cell) for (x in 0 until cell) if ((p[y * cell + x] ushr 24) > 24) { box.left = min(box.left, x); box.top = min(box.top, y); box.right = max(box.right, x + 1); box.bottom = max(box.bottom, y + 1) } } }
+        }
+        override fun onDraw(c: Canvas) {
+            slot.setBounds(0, 0, width, height); slot.draw(c)
+            val b = bm ?: return; if (box.width() <= 0) return
+            val u = max(1f, kotlin.math.floor(min((width - dp(10f)) / box.width(), (height - dp(16f)) / box.height())))   // 도트가 고르게 정수 배로
+            val f = (SystemClock.uptimeMillis() / 170 % n).toInt(); val w = box.width() * u; val h = box.height() * u
+            val x = (width - w) / 2; val y = height - dp(9f) - h
+            dst.set(width / 2 - w * .4f, y + h - dp(3f), width / 2 + w * .4f, y + h + dp(3f)); c.drawOval(dst, sh)
+            src.set(f * cell + box.left, 2 * cell + box.top, f * cell + box.right, 2 * cell + box.bottom); dst.set(x, y, x + w, y + h); c.drawBitmap(b, src, dst, px)
+            postInvalidateDelayed(85)
+        }
+    }
     /** 옷장 위의 큰 미리보기: 고른 스킨이 걷고 공격해요 (기본 모습 / 승급 변신 모습) */
     inner class SkinPrev(c: Context) : View(c) {
         var hid = "bolt"; var sn = 1
@@ -1766,7 +1797,7 @@ class MainActivity : Activity() {
         val pic = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         fun arrow(t: String, d: Int) = TextView(this).apply { text = t; typeface = Sprites.title; textSize = 20f; gravity = Gravity.CENTER; setTextColor(0xFFE6CF9A.toInt()); setShadowLayer(1f, 2f, 2f, 0xFF140B05.toInt()); alpha = if (who.size > 1) 1f else .3f; setOnClickListener { go(d) } }
         pic.addView(arrow("◀", -1), LinearLayout.LayoutParams(dpi(30f), dpi(60f)))
-        pic.addView(ImageView(this).apply { setImageDrawable(h?.let { heroIcon(it) }); scaleType = ImageView.ScaleType.FIT_CENTER; background = nine(R.drawable.pix_slot) }, LinearLayout.LayoutParams(dpi(84f), dpi(84f)))
+        pic.addView(StandView(this, hid), LinearLayout.LayoutParams(dpi(92f), dpi(104f)))
         pic.addView(arrow("▶", 1), LinearLayout.LayoutParams(dpi(30f), dpi(60f)))
         mid.addView(pic, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dpi(2f) })
         mid.addView(tv(14.5f, 0xFFE8E2D4.toInt()).apply { text = (h?.nm ?: "") + "  " + (who.indexOf(hid) + 1) + "/" + who.size; gravity = Gravity.CENTER; setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(3f) })
