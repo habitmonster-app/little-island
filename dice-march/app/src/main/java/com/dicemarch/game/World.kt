@@ -532,7 +532,7 @@ object World {
     }
 
     /** 적 몬스터가 쏜 기술 (동료일 때와 같은 기술: Data.mateAtk) */
-    private class EShot(val src: Mon, val ma: Data.MateAtk, val x0: Float, val y0: Float, val tx: Float, val ty: Float, val T: Float, val dmg: Double) { var x = x0; var y = y0; var t = 0f; val tr = ArrayList<FloatArray>() }
+    private class EShot(val src: Mon, val ma: Data.MateAtk, val x0: Float, val y0: Float, val tx: Float, val ty: Float, val dur: Float, val dmg: Double) { var x = x0; var y = y0; var t = 0f; val tr = ArrayList<FloatArray>() }
     private val eshots = ArrayList<EShot>()
     /** 보통 몬스터 기술: 부딪치기(d)는 달려들어 여러 번, 나머지는 날아가는 탄. 기술은 평소 한 번 공격보다 1.3배쯤 세요 */
     private fun enemySkill(m: Mon, ma: Data.MateAtk, sx: Float, ln: Float, hx: Float) {
@@ -775,7 +775,7 @@ object World {
             }
         }
         val ei = eshots.iterator()
-        while (ei.hasNext()) { val e = ei.next(); e.t += dt; val u = min(1f, e.t / e.T); e.x = e.x0 + (e.tx - e.x0) * u; e.y = e.y0 + (e.ty - e.y0) * u - (if (e.ma.st == 't') sin(u * PI.toFloat()) * 70 else 0f)
+        while (ei.hasNext()) { val e = ei.next(); e.t += dt; val u = min(1f, e.t / e.dur); e.x = e.x0 + (e.tx - e.x0) * u; e.y = e.y0 + (e.ty - e.y0) * u - (if (e.ma.st == 't') sin(u * PI.toFloat()) * 70 else 0f)
             e.tr.add(0, floatArrayOf(e.x, e.y)); if (e.tr.size > 5) e.tr.removeAt(5)
             if (u >= 1f) { ei.remove(); if (!dead) { addFx("hit_spark", 48, 5, 25f, 4, e.x, e.y, 1.3f, true); hurt(e.src, e.dmg); if (e.ma.splash > 0) shake = max(shake, .15f) } } }
         mons.removeAll { (it.dead && it.dt > .6f) || it.wx - cam < -200 }
