@@ -117,7 +117,7 @@ class MainActivity : Activity() {
         override fun onDraw(c: Canvas) {
             val s = min(width, height) / 390f
             World.vw = width / s; World.vh = height / s; World.fieldH = height / s; World.top = if (wp) 34f else 0f; World.wallpaper = wp
-            World.Z = World.pickZ(.6f, s)  // 참고 영상 속 캐릭터 크기에 맞춤 (2026-12-22, 전에는 .4). 배경화면과 같은 값
+            World.Z = World.pickZ(.47f, s)  // 사용자 2026-12-26: "캐릭이 좀 더 작았으면, 좀 더 멀리서 본다는 느낌" → .6 에서 줄임 (앱만. 배경화면은 .6 그대로)
             Sweep.frame { World.tick(SystemClock.uptimeMillis()); World.render(c, s) }
             postInvalidateOnAnimation()
         }
