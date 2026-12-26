@@ -27,7 +27,7 @@ object Daily {
         check()
         if (n <= 0 || done(i)) return
         prog[i] = minOf(MISSIONS[i].need, prog[i] + n)
-        if (done(i)) { World.toast(null, "오늘의 임무 완료 · " + MISSIONS[i].nm, 0xFFFFD76A.toInt()); Game.shopVer++ }
+        if (done(i)) { World.toast(null, "오늘의 임무 완료 · " + MISSIONS[i].nm, 0xFFE6CF9A.toInt()); Game.shopVer++ }
     }
     fun claim(i: Int): Boolean {
         check()
@@ -41,7 +41,7 @@ object Daily {
         check()
         if (!canAll()) return false
         allGot = true; Game.crystals += ALL_CRY; Game.bless += ALL_BLESS; Game.protect += ALL_PROTECT; Game.stones += ALL_STONE
-        World.banner("오늘의 임무 모두 완료! 결정 +" + ALL_CRY, 0xFFFFD76A.toInt()); Game.shopVer++; Game.invVer++; Game.save()
+        World.banner("오늘의 임무 모두 완료! 결정 +" + ALL_CRY, 0xFFE6CF9A.toInt()); Game.shopVer++; Game.invVer++; Game.save()
         return true
     }
     fun bountyWin() {

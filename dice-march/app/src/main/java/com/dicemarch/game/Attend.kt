@@ -63,7 +63,7 @@ object Attend {
             fill.color = 0xFF1A1210.toInt(); c.drawRect(28 * s, (top + 4) * s, 362 * s, (bot - 4) * s, fill)
             stone.setBounds((24 * s).toInt(), (top * s).toInt(), (366 * s).toInt(), (bot * s).toInt()); stone.draw(c)
             c.save(); c.scale(s, s)
-            text(c, "출석 보상", 195f, top + 50, 30f, 0xFFFFD76A.toInt(), Sprites.title)
+            text(c, "출석 보상", 195f, top + 50, 30f, 0xFFE6CF9A.toInt(), Sprites.title)
             text(c, "매일 한 번 · 7일째는 ★황금 주사위 굴림까지", 195f, top + 76, 13f, 0xFFE8E2FF.toInt())
             val can = Attend.canClaim(); val cur = Game.attDay % 7
             for (i in 0 until 7) {
@@ -74,7 +74,7 @@ object Attend {
                 val now = got < 0 && can && i == cur
                 box(c, if (now || big) gold else card, l, tp, r, b, s)
                 val cx = (l + r) / 2
-                text(c, (i + 1).toString() + "일째", cx, tp + 22, 14f, if (now) 0xFFFFE9A0.toInt() else 0xFFFFF3DC.toInt())
+                text(c, (i + 1).toString() + "일째", cx, tp + 22, 14f, if (now) 0xFFFFE9A0.toInt() else 0xFFE8E2D4.toInt())
                 val dn = if (big) "gold" else "purple_" + (i + 1)
                 if (now) Sprites["d/glow_" + (if (big) "gold" else "purple")]?.let { g -> add.alpha = ((.6f + .3f * sin(t * 5)) * 255).toInt(); dR.set(cx - 44, tp + 48 - 44, cx + 44, tp + 48 + 44); c.drawBitmap(g, null, dR, add) }
                 Sprites["d/$dn"]?.let { bm -> val z = 40f + (if (now) abs(sin(t * 4)) * 4 else 0f); sm.alpha = if (done) 90 else 255; dR.set(cx - (if (big) 60 else 0) - z / 2, tp + 50 - z / 2, cx - (if (big) 60 else 0) + z / 2, tp + 50 + z / 2); c.drawBitmap(bm, null, dR, sm); sm.alpha = 255 }

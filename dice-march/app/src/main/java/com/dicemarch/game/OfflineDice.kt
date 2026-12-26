@@ -94,7 +94,7 @@ object OfflineDice {
             for (i in 0..2) banged[i] = false
             st = 1; t0 = SystemClock.uptimeMillis(); invalidate()
         }
-        fun mcol(m: Double) = when (m) { 4.0 -> 0xFFFF8AE0.toInt(); 3.5 -> 0xFFFF9A3C.toInt(); 3.0 -> 0xFFFFD76A.toInt(); 2.5 -> 0xFF8FE4FF.toInt(); else -> 0xFFE8E2FF.toInt() }
+        fun mcol(m: Double) = when (m) { 4.0 -> 0xFFFF8AE0.toInt(); 3.5 -> 0xFFFF9A3C.toInt(); 3.0 -> 0xFFE6CF9A.toInt(); 2.5 -> 0xFF8FE4FF.toInt(); else -> 0xFFE8E2FF.toInt() }
         val CONF = intArrayOf(0xFFFF5A4E.toInt(), 0xFF5AD86A.toInt(), 0xFFB07AFF.toInt(), 0xFF5AB8FF.toInt(), 0xFFFFD23F.toInt(), 0xFFFFFFFF.toInt(), 0xFFFF8AE0.toInt())
         fun cannon(n: Int) { for (side in 0..1) for (k in 0 until n) { val ang = Math.toRadians((if (side == 0) 60.0 else 120.0) + (Random.nextDouble() - .5) * 50); val sp = 380 + Random.nextFloat() * 420
             conf.add(floatArrayOf(if (side == 0) 20f else 370f, height / (width / 390f) - 40, (cos(ang) * sp).toFloat(), (-sin(ang) * sp).toFloat(), Random.nextInt(CONF.size).toFloat(), Random.nextFloat() * 6.28f, 3 + Random.nextFloat() * 4, 0f)) } }
@@ -119,7 +119,7 @@ object OfflineDice {
             c.save(); c.scale(s, s)
             val now = SystemClock.uptimeMillis(); val dt = if (last == 0L) 0f else min(.05f, (now - last) / 1000f); last = now
             if (shakeT > 0) { shakeT -= dt; val k = shakeK * (shakeT / .28f).coerceAtLeast(0f); if (Game.optShake) c.translate((Random.nextFloat() - .5f) * 14 * k, (Random.nextFloat() - .5f) * 14 * k) }
-            text(c, if (buff) "골드 주사위 보너스" else "다녀오셨어요!", 195f, top + 54, 30f, 0xFFFFD76A.toInt(), Sprites.title)
+            text(c, if (buff) "골드 주사위 보너스" else "다녀오셨어요!", 195f, top + 54, 30f, 0xFFE6CF9A.toInt(), Sprites.title)
             text(c, if (buff) "주사위 3개로 골드 배수가 정해져요" else away.toString() + "분 동안 영웅들이 모은 골드", 195f, top + 82, 14f, 0xFFE8E2FF.toInt())
             if (buff) text(c, if (st == 2) "10분 동안 골드 " + ms(mul) else "10분 동안 골드 ×2 ~ ×4", 195f, top + 122, if (st == 2) 28f else 24f, 0xFFFFD23F.toInt(), Sprites.title)
             else { val shown = if (st == 2) { val k = min(1f, (t - .2f).coerceAtLeast(0f) / 1.1f); gold * (1 + (mul - 1) * (1 - (1 - k) * (1 - k) * (1 - k))) } else gold

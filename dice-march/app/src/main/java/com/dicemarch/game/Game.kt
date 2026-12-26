@@ -529,8 +529,8 @@ object Sprites {
 
     fun init(c: Context) {
         ctx = c
-        try { font = Typeface.createFromAsset(c.assets, "jua.ttf") } catch (e: Exception) { }
-        try { title = Typeface.createFromAsset(c.assets, "bhs.ttf") } catch (e: Exception) { title = font }
+        try { font = Typeface.createFromAsset(c.assets, "body.ttf") } catch (e: Exception) { }
+        try { title = Typeface.createFromAsset(c.assets, "title.ttf") } catch (e: Exception) { title = font }
     }
 
     operator fun get(name: String): Bitmap? {

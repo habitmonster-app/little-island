@@ -162,8 +162,9 @@ object World {
             for (k in listOf("h/$id", "h/${id}2")) for (a in listOf("idle", "walk", "attack", "hit", "death", "down")) { l.add(k + "_" + a); if (sn > 0) l.add(k + "_s" + sn + "_" + a) }
             for (a in listOf("atk", "proj", "hit", "sk")) l.add("sk/" + id + "_" + a) }
         for (m in z.n + listOf(z.e, z.b)) for (a in listOf("walk", "hit", "death")) l.add("m/" + m.first + "_" + a)
-        for (n in listOf("sky", "far", "trees", "ground", "blades", "deep")) l.add("bg/" + z.z + "_" + n)
+        for (n in listOf("far", "mid", "trees", "ground", "blades", "deep")) l.add("bg/" + z.z + "_" + n)
         for (i in 0..2) l.add("bg/cloud_$i")
+        l.add("bg/tower"); l.add("bg/tower_lit")
         l.addAll(listOf("e/coin_spin", "e/explosion", "e/hit_spark", "e/glow_spark", "e/xp_gem", "e/coin_burst", "u/steps", "u/coin", "u/gem", "d/gold", "d/xp", "d/hold"))
         for (c in listOf("red", "yellow", "blue", "purple", "green")) { for (i in 1..6) l.add("d/" + c + "_" + i); l.add("d/glow_$c") }
         return l
@@ -836,7 +837,7 @@ object World {
     }
     private fun outlined(c: Canvas, s: String, x: Float, y: Float, size: Float, col: Int, align: Paint.Align = Paint.Align.CENTER, sw: Float = 4f, tf: Typeface = Sprites.font) {
         txt.typeface = tf; stroke.typeface = tf
-        txt.textSize = size; stroke.textSize = size; stroke.strokeWidth = sw; txt.textAlign = align; stroke.textAlign = align
+        txt.textSize = size; stroke.textSize = size; stroke.strokeWidth = sw * .7f; txt.textAlign = align; stroke.textAlign = align
         stroke.alpha = Color.alpha(col)
         c.drawText(s, x, y, stroke); txt.color = col; c.drawText(s, x, y, txt)
     }
@@ -1008,51 +1009,70 @@ object World {
         var x = -((cam * par) % w) - w
         while (x < ww + w) { dR.set(floor(x), top, floor(x) + w + 1, top + h); c.drawBitmap(b, null, dR, bgP); x += w }
     }
+    // 2026-12-26 "밤의 탑" 배경 (dice-march/tools/bgpix.py): 하늘은 매끈한 그라데이션 + 별, 먼 산 → 먼 탑 → 뒷줄 → 앞줄(제각각) → 땅 윗면 → 땅 속 층
+    // 모든 층이 도트 1칸 = 세상 2단위 (캐릭터와 같은 도트 크기)
+    private val SKY = mapOf(
+        "grass" to intArrayOf(0xFF0C1428.toInt(), 0xFF1C3354.toInt(), 0xFF3E6486.toInt(), 0xFF8A9CB0.toInt()),
+        "moss" to intArrayOf(0xFF0C1416.toInt(), 0xFF1A2A2E.toInt(), 0xFF2E4A48.toInt(), 0xFF5A7A6A.toInt()),
+        "sand" to intArrayOf(0xFF1E1630.toInt(), 0xFF4A2E4A.toInt(), 0xFFA0585A.toInt(), 0xFFE0A070.toInt()),
+        "snow" to intArrayOf(0xFF080E22.toInt(), 0xFF18264A.toInt(), 0xFF3A5080.toInt(), 0xFF8AA0C8.toInt()),
+        "lava" to intArrayOf(0xFF0E080E.toInt(), 0xFF2A0E16.toInt(), 0xFF6A1E1C.toInt(), 0xFFC05A2A.toInt()),
+        "grave" to intArrayOf(0xFF0A0A14.toInt(), 0xFF1A1828.toInt(), 0xFF36304E.toInt(), 0xFF6A6088.toInt()))
+    private val TOWER = mapOf("grass" to 0xFF1C2E44.toInt(), "moss" to 0xFF1A2A2C.toInt(), "sand" to 0xFF5A3446.toInt(), "snow" to 0xFF1E2C4C.toInt(), "lava" to 0xFF3A141A.toInt(), "grave" to 0xFF26223A.toInt())
+    private val CLOUD = mapOf("grass" to 0xFF8090A8.toInt(), "moss" to 0xFF60706A.toInt(), "sand" to 0xFFD0909A.toInt(), "snow" to 0xFF8A9CC0.toInt(), "lava" to 0xFFA05048.toInt(), "grave" to 0xFF706888.toInt())
+    private val towerP = Paint().apply { isFilterBitmap = false }
+    private var skyShader: LinearGradient? = null; private var skyKey = ""
     private fun drawBg(c: Canvas) {
-        val gTop = lane() - 6
-        Sprites["bg/" + zone().z + "_sky"]?.let { dR.set(0f, 0f, ww, gTop + 4); c.drawBitmap(it, null, dR, bgP) }
-        if (cloudZone != zone().z) {
-            cloudZone = zone().z
-            cloudP.colorFilter = when (cloudZone) {
-                "lava" -> PorterDuffColorFilter(0xFF7A4A40.toInt(), PorterDuff.Mode.MULTIPLY)
-                "grave" -> PorterDuffColorFilter(0xFF6A6290.toInt(), PorterDuff.Mode.MULTIPLY)
-                "moss" -> PorterDuffColorFilter(0xFFA8BCA8.toInt(), PorterDuff.Mode.MULTIPLY)
-                "sand" -> PorterDuffColorFilter(0xFFFFF0DC.toInt(), PorterDuff.Mode.MULTIPLY)
-                else -> null
+        val gTop = lane() - 6; val z = zone().z
+        val key = z + "_" + gTop.toInt()
+        if (skyKey != key) {
+            skyKey = key; val k = SKY[z] ?: SKY["grass"]!!
+            skyShader = LinearGradient(0f, 0f, 0f, gTop + 4, k, floatArrayOf(0f, .5f, .85f, 1f), Shader.TileMode.CLAMP)
+            cloudP.colorFilter = PorterDuffColorFilter(CLOUD[z] ?: 0xFF8090A8.toInt(), PorterDuff.Mode.MULTIPLY)
+            towerP.colorFilter = PorterDuffColorFilter(TOWER[z] ?: 0xFF1C2E44.toInt(), PorterDuff.Mode.MULTIPLY)
+        }
+        fill.shader = skyShader; c.drawRect(0f, 0f, ww, gTop + 4, fill); fill.shader = null
+        // 별: 하늘 위쪽 절반에만 드문드문, 천천히 깜빡
+        if (z != "sand") {
+            val n = if (wallpaper) 70 else 34
+            for (i in 0 until n) {
+                val x = px2(hsh(i, 41) * ww); val y = px2(hsh(i, 42) * gTop * .55f)
+                val tw = .55f + .45f * sin(tod * (0.6f + hsh(i, 43)) + i)
+                fill.color = ((tw * (60 + hsh(i, 44) * 150)).toInt().coerceIn(0, 255) shl 24) or 0xE6EBFF
+                c.drawRect(x, y, x + 2, y + 2, fill)
             }
         }
-        // 구름: 배경화면은 하늘이 넓으니 많이, 크기도 섞어서 (정수 배율 2·3)
-        val nc = if (wallpaper) 18 else 7
+        // 구름: 작게, 몇 개만 (아래쪽 가장자리가 밝은 그림)
+        val nc = if (wallpaper) 8 else 4
         for (i in 0 until nc) {
             val b = Sprites["bg/cloud_" + (i % 3)] ?: continue
-            val k = if (!wallpaper) 2f else if (hsh(i, 21) > .7f) 4f else if (hsh(i, 22) > .45f) 3f else 2f
-            val w = b.width * k; val h = b.height * k
+            val w = b.width * 2f; val h = b.height * 2f
             val span = ww + w + 80
-            val x0 = if (wallpaper) hsh(i, 23) * span else i * 211f
+            val x0 = hsh(i, 23) * span
             val x = (((x0 + tod * (3f + (i % 3) * 2f) - cam * .03f) % span) + span) % span - w - 40
-            val y = gTop * (if (wallpaper) .03f + hsh(i, 24) * .8f else .06f + ((i * .37f) % .6f))
-            for (j in 0 until (if (wallpaper && i % 3 == 0) 2 else 1)) {   // 구름 덩어리: 가끔 두 개를 붙여서
-                val xx = floor((x + j * w * .55f) / 2) * 2; val yy = floor((y + j * h * .35f) / 2) * 2
-                dR.set(xx, yy, xx + w, yy + h); c.drawBitmap(b, null, dR, cloudP)
-            }
+            val y = gTop * (if (wallpaper) .05f + hsh(i, 24) * .75f else .06f + hsh(i, 24) * .45f)
+            val xx = floor(x / 2) * 2; val yy = floor(y / 2) * 2
+            dR.set(xx, yy, xx + w, yy + h); c.drawBitmap(b, null, dR, cloudP)
         }
-        bg("far")?.let { tileX(c, it, .12f, gTop - it.height * 3f - 26, 3f) }
-        bg("trees")?.let { tileX(c, it, .45f, gTop - it.height * 3f + 9, 3f) }   // 나무를 캐릭터보다 크게 (참고 영상 비율)
+        bg("far")?.let { tileX(c, it, .08f, gTop - it.height * 2f + 8) }
+        // 먼 탑: 원정대가 가는 곳. 화면 왼쪽 위에 늘 같은 자리 (천천히만 움직여요)
+        Sprites["bg/tower"]?.let { t ->
+            val tx = px2(ww * .2f); val th = t.height * 2f; val ty = gTop - th + 8
+            dR.set(tx, ty, tx + t.width * 2f, ty + th); c.drawBitmap(t, null, dR, towerP)
+            Sprites["bg/tower_lit"]?.let { l -> bgP.alpha = (200 + 55 * sin(tod * 1.3f)).toInt().coerceIn(0, 255); c.drawBitmap(l, null, dR, bgP); bgP.alpha = 255 }
+        }
+        bg("mid")?.let { tileX(c, it, .25f, gTop - it.height * 2f + 8) }
+        bg("trees")?.let { tileX(c, it, .5f, gTop - it.height * 2f + 12) }
         val gr = bg("ground") ?: return
-        tileX(c, gr, 1f, gTop)
-        // 더 깊은 땅: 줄무늬 없는 흙 + 드문 돌멩이, 아래로 갈수록 어둡게
-        val gh = gr.height * 2f; val dp = bg("deep")
-        if (dp != null) {
-            val w = dp.width * 2f; val h = dp.height * 2f; var y = gTop + gh - 8
-            while (y < wh) {
-                var x = -(cam % w) - w
-                while (x < ww + w) { dR.set(floor(x), y, floor(x) + w + 1, y + h + 1); c.drawBitmap(dp, null, dR, bgP); x += w }
-                y += h
-            }
-            tileX(c, gr, 1f, gTop)
+        val gh = gr.height * 2f
+        bg("deep")?.let { dp ->
+            tileX(c, dp, 1f, gTop + gh)
+            val below = gTop + gh + dp.height * 2f
+            if (below < wh) { fill.color = dp.getPixel(0, dp.height - 1) or 0xFF000000.toInt(); c.drawRect(0f, below - 1, ww, wh + 10, fill) }
         }
-        val fd0 = if (wallpaper) gTop + 70 else gTop + 140; val fd1 = fd0 + (wh - gTop) * (if (wallpaper) .42f else .8f)
-        fill.shader = LinearGradient(0f, fd0, 0f, fd1, 0x00000000, (if (wallpaper) 0xFF000000 else 0xF0000000).toInt(), Shader.TileMode.CLAMP); c.drawRect(0f, gTop + 40, ww, wh + 10, fill); fill.shader = null
+        tileX(c, gr, 1f, gTop)
+        val fd0 = if (wallpaper) gTop + 90 else gTop + 140; val fd1 = fd0 + (wh - gTop) * (if (wallpaper) .55f else .8f)
+        fill.shader = LinearGradient(0f, fd0, 0f, fd1, 0x00000000, (if (wallpaper) 0xF2000000 else 0xF0000000).toInt(), Shader.TileMode.CLAMP); c.drawRect(0f, gTop + 40, ww, wh + 10, fill); fill.shader = null
     }
 
     // ---------- 날씨: 지역마다 3분씩 바뀌어요 (도트 입자, 상태 없이 시간으로 계산) ----------
@@ -1256,9 +1276,9 @@ object World {
     private var wpStep = -1; private var wpStepAt = -99f
     private fun drawHudWp(c: Canvas) {
         // 홈 화면: 나무 줄 위에 작은 한 줄만 (지역 · 전투 n/10). 골드·피버는 앱에서
-        val gy = (lane() - 6 - (bg("trees")?.height ?: 30) * 3f) * Z - 14; val z = zone()
+        val gy = (lane() - 6 - (bg("trees")?.height ?: 30) * 2f + 8) * Z - 14; val z = zone()
         val lapW = Game.zone / ZONES.size
-        outlined(c, (Game.zone + 1).toString() + "구역 " + z.nm + (if (lapW > 0) " " + (lapW + 1) + "회차" else "") + wxName() + " · 전투 " + (Game.step + 1) + "/10", 12f, gy, 10.5f, 0xFFFFF3DC.toInt(), Paint.Align.LEFT, 3f)
+        outlined(c, (Game.zone + 1).toString() + "구역 " + z.nm + (if (lapW > 0) " " + (lapW + 1) + "회차" else "") + wxName() + " · 전투 " + (Game.step + 1) + "/10", 12f, gy, 10.5f, 0xFFEDE3CC.toInt(), Paint.Align.LEFT, 3f)
         // 참고 영상처럼 글자는 이 한 줄뿐 (2026-12-22: 진행 칸 10개와 피버 막대는 홈 화면에서 뺌, 앱에는 그대로)
         // 새 전투: "전투 n" 이 잠깐 떠올라요
         if (wpStep != Game.step) { if (wpStep >= 0) wpStepAt = tod; wpStep = Game.step }
@@ -1273,10 +1293,10 @@ object World {
         if (wallpaper) { drawHudWp(c); return }
         val t0 = top
         val z = zone(); val lap = Game.zone / ZONES.size
-        outlined(c, (Game.zone + 1).toString() + "구역 · " + z.nm + (if (lap > 0) " " + (lap + 1) + "회차" else "") + wxName(), 14f, t0 + 26, 15f, 0xFFE8E2FF.toInt(), Paint.Align.LEFT, 3f)
-        outlined(c, "Lv " + Game.hl + " · 영웅 레벨", vw - 14, t0 + 24, 14f, 0xFFBFE6FF.toInt(), Paint.Align.RIGHT, 3f)
+        outlined(c, (Game.zone + 1).toString() + "구역 · " + z.nm + (if (lap > 0) " " + (lap + 1) + "회차" else "") + wxName(), 14f, t0 + 26, 15f, 0xFFE8DCC0.toInt(), Paint.Align.LEFT, 3f, Sprites.title)
+        outlined(c, "영웅 레벨 " + Game.hl, vw - 14, t0 + 24, 13f, 0xFFC4CAD6.toInt(), Paint.Align.RIGHT, 3f)
         fill.color = 0x88000000.toInt(); c.drawRect(vw - 106, t0 + 30, vw - 14, t0 + 35, fill)
-        fill.color = 0xFF6FD3FF.toInt(); c.drawRect(vw - 106, t0 + 30, vw - 106 + 92 * min(1.0, Game.xp / Game.xpNeed()).toFloat(), t0 + 35, fill)
+        fill.color = 0xFFC9A85E.toInt(); c.drawRect(vw - 106, t0 + 30, vw - 106 + 92 * min(1.0, Game.xp / Game.xpNeed()).toFloat(), t0 + 35, fill)
         val now = System.currentTimeMillis(); val bf = ArrayList<String>()
         if (Game.goldBuff > now) bf.add("골드x" + (if (Game.goldBuffMul % 1.0 == 0.0) Game.goldBuffMul.toInt().toString() else Game.goldBuffMul.toString()) + " " + mmss(Game.goldBuff - now))
         if (Game.atkBuff > now) bf.add("힘x2 " + mmss(Game.atkBuff - now))
@@ -1285,15 +1305,15 @@ object World {
         val fon = Dice.feverOn(); val nb = Game.newbie() && !fon   // 막 시작한 사람에겐 피버·결정을 아직 안 보여 줘요
         if (!nb) {
         fill.color = 0x88000000.toInt(); c.drawRect(14f, t0 + 33, 112f, t0 + 39, fill)
-        fill.color = if (fon) Color.HSVToColor(floatArrayOf(40 + 15 * sin(tod * 8), .8f, 1f)) else 0xFFFF9A3C.toInt()
+        fill.color = if (fon) Color.HSVToColor(floatArrayOf(40 + 15 * sin(tod * 8), .8f, 1f)) else 0xFFB86A3A.toInt()
         c.drawRect(14f, t0 + 33, 14f + 98 * (if (fon) (Dice.feverUntil - now) / 30000f else (Dice.fever / 100).toFloat()), t0 + 39, fill)
-        outlined(c, if (fon) "피버! " + mmss(Dice.feverUntil - now) else "피버 " + Dice.fever.toInt() + "%", 14f, t0 + 52, 11f, if (fon) 0xFFFFC94A.toInt() else 0xFFFFB36B.toInt(), Paint.Align.LEFT, 3f)
+        outlined(c, if (fon) "피버! " + mmss(Dice.feverUntil - now) else "피버 " + Dice.fever.toInt() + "%", 14f, t0 + 52, 11f, if (fon) 0xFFFFC94A.toInt() else 0xFFC9946A.toInt(), Paint.Align.LEFT, 3f)
         }
         if (bf.isNotEmpty()) outlined(c, bf.joinToString("  "), vw - 14, t0 + 52, 12f, 0xFFFFB36B.toInt(), Paint.Align.RIGHT, 3f)
         val g = Game.fmt(goldShown)
-        txt.typeface = Sprites.font; txt.textSize = 24f
+        txt.typeface = Sprites.title; txt.textSize = 25f
         val tw = txt.measureText(g); val cx = vw / 2 + 12
-        outlined(c, g, cx, t0 + 78, 24f, 0xFFFFCF4A.toInt(), Paint.Align.CENTER, 4f)
+        outlined(c, g, cx, t0 + 79, 25f, 0xFFF1E2B8.toInt(), Paint.Align.CENTER, 4f, Sprites.title)
         goldX = cx - tw / 2 - 15; goldY = t0 + 69
         // 동전: 3초에 한 번 빙글 돌아요
         val ct = tod % 3f
@@ -1303,10 +1323,10 @@ object World {
         txt.typeface = Sprites.font; txt.textSize = 13f
         val showCry = Game.crystals > 0 || !Game.newbie()
         val w1 = txt.measureText(s1); val w2 = txt.measureText(s2); val lx = vw / 2 - (if (showCry) w1 + 18 + 15 + w2 else w1) / 2
-        outlined(c, s1, lx, t0 + 104, 13f, 0xFFD8D2EC.toInt(), Paint.Align.LEFT, 3f)
+        outlined(c, s1, lx, t0 + 104, 13f, 0xFF9AA3B2.toInt(), Paint.Align.LEFT, 3f)
         if (showCry) {
             Sprites["u/gem"]?.let { b -> dR.set(lx + w1 + 18, t0 + 91, lx + w1 + 18 + 12.7f, t0 + 106); c.drawBitmap(b, null, dR, pix) }
-            outlined(c, s2, lx + w1 + 18 + 15, t0 + 104, 13f, 0xFFD9B8FF.toInt(), Paint.Align.LEFT, 3f)
+            outlined(c, s2, lx + w1 + 18 + 15, t0 + 104, 13f, 0xFFB9A6D8.toInt(), Paint.Align.LEFT, 3f)
         }
         steps(c, vw / 2 - 131.4f, t0 + 137, 1.8f)
         // 장비 획득 알림

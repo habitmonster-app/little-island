@@ -168,9 +168,9 @@ class MainActivity : Activity() {
         gf.addView(GameView(this).also { gameView = it }, FrameLayout.LayoutParams(-1, -1))
         // 설정 톱니 (전투 화면 왼쪽, 피버 표시 아래)
         gf.addView(Button(this).apply { text = "⚙"; textSize = 17f; setTextColor(Color.WHITE); setPadding(0, 0, 0, 0); minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0; stateListAnimator = null
-            background = pill(0xFF7A4E2B.toInt()); setOnClickListener { settings() } }, FrameLayout.LayoutParams(dpi(36f), dpi(36f), Gravity.TOP or Gravity.START).apply { leftMargin = dpi(16f); topMargin = dpi(122f) })
+            background = pill(0xFF2A313D.toInt()); setOnClickListener { settings() } }, FrameLayout.LayoutParams(dpi(36f), dpi(36f), Gravity.TOP or Gravity.START).apply { leftMargin = dpi(16f); topMargin = dpi(122f) })
         gf.addView(Button(this).apply { text = "?"; textSize = 17f; typeface = Sprites.title; setTextColor(Color.WHITE); setPadding(0, 0, 0, 0); minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0; stateListAnimator = null
-            background = pill(0xFF2B6BA8.toInt()); setOnClickListener { help("hud") } }, FrameLayout.LayoutParams(dpi(36f), dpi(36f), Gravity.TOP or Gravity.START).apply { leftMargin = dpi(16f); topMargin = dpi(164f) })
+            background = pill(0xFF2E5578.toInt()); setOnClickListener { help("hud") } }, FrameLayout.LayoutParams(dpi(36f), dpi(36f), Gravity.TOP or Gravity.START).apply { leftMargin = dpi(16f); topMargin = dpi(164f) })
         gf.addView(FrameLayout(this).also { pfBox = it; it.setOnClickListener { profile() } }, FrameLayout.LayoutParams(dpi(84f), dpi(84f), Gravity.TOP or Gravity.START).apply { leftMargin = -dpi(8f); topMargin = dpi(48f) })
         updPf()
         root.addView(gf, LinearLayout.LayoutParams(-1, 0, 60f))
@@ -179,7 +179,7 @@ class MainActivity : Activity() {
         root.addView(pan, LinearLayout.LayoutParams(-1, 0, 40f))
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(4f), dpi(6f), dpi(4f), dpi(6f)); background = tile(R.drawable.pix_beam) }
         // 탭 아이콘도 전부 주사위 (색 = 그 탭의 성격)
-        val tabIcons = mapOf(0 to die("red", 6), 4 to die("gold", 0), 5 to die("purple", 5), 1 to die("blue", 4), 2 to die("green", 3), 3 to die("yellow", 2))
+        val tabIcons = (0..5).associateWith { k -> Sprites["u/tab_$k"]?.let { BitmapDrawable(resources, it) } }   // 2026-12-26 밤의 탑: 주사위 대신 가는 선 아이콘
         for ((i, label) in listOf(0 to "강화", 4 to "주사위", 1 to "영웅", 3 to "상점", 2 to "장비", 5 to "패시브")) {
             val t = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(0, dpi(3f), 0, dpi(2f)) }
             t.addView(ImageView(this).apply { setImageDrawable(tabIcons[i]); scaleType = ImageView.ScaleType.FIT_CENTER }, LinearLayout.LayoutParams(dpi(24f), dpi(24f)))
@@ -188,8 +188,8 @@ class MainActivity : Activity() {
             t.tag = i
             t.setOnClickListener { if (!Game.tabOpen(i)) { toast(Game.tabNeed(i).toString() + "구역 보스를 잡으면 [" + Game.TAB_NAME[i] + "] 메뉴가 열려요"); return@setOnClickListener }; val ch = tab != i; tab = i; paintTabs(); buildList(); scroll.scrollTo(0, 0); if (ch) Ads.maybeInter(this) }
             val fr = FrameLayout(this); fr.addView(t, FrameLayout.LayoutParams(-1, -1))
-            val dot = ImageView(this).apply { setImageDrawable(die("red", 1)); visibility = View.GONE }
-            fr.addView(dot, FrameLayout.LayoutParams(dpi(16f), dpi(16f), Gravity.TOP or Gravity.END).apply { topMargin = dpi(-2f); rightMargin = dpi(-1f) })
+            val dot = ImageView(this).apply { setImageDrawable(round(0xFFC0503A.toInt(), 8f, 0xFF1A0C0C.toInt())); visibility = View.GONE }
+            fr.addView(dot, FrameLayout.LayoutParams(dpi(9f), dpi(9f), Gravity.TOP or Gravity.END).apply { topMargin = dpi(3f); rightMargin = dpi(4f) })
             tabDots[i] = dot
             tabBtns.add(Pair(t, lt)); bar.addView(fr, LinearLayout.LayoutParams(0, dpi(52f), 1f).apply { rightMargin = dpi(3f) })
         }
@@ -203,7 +203,7 @@ class MainActivity : Activity() {
             isVerticalScrollBarEnabled = true; isScrollbarFadingEnabled = false; scrollBarSize = dpi(5f)
             scrollBarStyle = View.SCROLLBARS_INSIDE_OVERLAY
             if (android.os.Build.VERSION.SDK_INT >= 29) {
-                verticalScrollbarThumbDrawable = GradientDrawable().apply { setColor(0xFFE9B04A.toInt()); setStroke(dpi(1f), 0xFF3A2400.toInt()) }
+                verticalScrollbarThumbDrawable = GradientDrawable().apply { setColor(0xFFC9A85E.toInt()); setStroke(dpi(1f), 0xFF3A2400.toInt()) }
                 verticalScrollbarTrackDrawable = GradientDrawable().apply { setColor(0x55000000) }
             }
             setOnScrollChangeListener { _, _, _, _, _ -> updMore() }
@@ -254,7 +254,7 @@ class MainActivity : Activity() {
     private var guideMode = 0   // 0 메뉴(위에서 손가락 + 말풍선), 1 목록 단추(옆에서 손가락), 2 전투 화면 한 곳
     private var guideDlg: android.app.Dialog? = null
     private var tapBase = -1
-    private val GOLD = 0xFFFFD76A.toInt()
+    private val GOLD = 0xFFE6CF9A.toInt()
     /** 안내 한 단계 끝: 다음 단계로 + 보상(한 번만) */
     private fun guideDone(bit: Int, next: Int) {
         Game.guide = next
@@ -286,8 +286,8 @@ class MainActivity : Activity() {
     private fun wallGuide() {
         guideDlg = pixDialog("홈 화면에서도 싸워요", "나중에 할게요") { b, d ->
             b.gap(dCard(dText("배경화면으로 깔면\n홈 화면에서도 영웅들이 싸워요", 16.5f).apply { gravity = Gravity.CENTER }), 0f)
-            b.gap(dOpt("배경화면으로 설정", 0xFF6B4AA8.toInt()) { d.dismiss(); setWallpaper() }, 8f)
-            b.gap(dText("설정(톱니)에서 언제든 할 수 있어요", 12f, 0xFFD6BE98.toInt()).apply { gravity = Gravity.CENTER }, 6f)
+            b.gap(dOpt("배경화면으로 설정", 0xFF574878.toInt()) { d.dismiss(); setWallpaper() }, 8f)
+            b.gap(dText("설정(톱니)에서 언제든 할 수 있어요", 12f, 0xFFAAB0BC.toInt()).apply { gravity = Gravity.CENTER }, 6f)
         }.apply { setOnDismissListener { guideDone(4, 5) } }
     }
     private fun guideTick() {
@@ -334,7 +334,7 @@ class MainActivity : Activity() {
     inner class GuideView(c: Context) : View(c) {
         private val bp = android.graphics.Paint().apply { isFilterBitmap = false }
         private val fill = android.graphics.Paint().apply { isAntiAlias = true }
-        private val tp = android.graphics.Paint().apply { isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER; typeface = Sprites.font; color = 0xFFFFF3DC.toInt() }
+        private val tp = android.graphics.Paint().apply { isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER; typeface = Sprites.font; color = 0xFFE8E2D4.toInt() }
         private val loc = IntArray(2); private val me = IntArray(2); private val r = android.graphics.RectF(); private val vis = android.graphics.Rect(); private val sc = IntArray(2)
         override fun onDraw(c: android.graphics.Canvas) {
             val t = guideTarget ?: return
@@ -349,7 +349,7 @@ class MainActivity : Activity() {
                     val bob = kotlin.math.abs(kotlin.math.sin(android.os.SystemClock.uptimeMillis() / 220.0)).toFloat() * dp(6f) * (if (down) 1 else -1)
                     tp.textSize = dp(15f); val msg = if (down) "▼ 목록을 아래로 내려요" else "▲ 목록을 위로 올려요"; val w = tp.measureText(msg) + dp(26f)
                     fill.style = android.graphics.Paint.Style.FILL; fill.color = 0xE6241710.toInt(); r.set(cx - w / 2, cy - dp(19f) + bob, cx + w / 2, cy + dp(19f) + bob); c.drawRoundRect(r, dp(8f), dp(8f), fill)
-                    fill.style = android.graphics.Paint.Style.STROKE; fill.strokeWidth = dp(2f); fill.color = 0xFFFFD76A.toInt(); c.drawRoundRect(r, dp(8f), dp(8f), fill); fill.style = android.graphics.Paint.Style.FILL
+                    fill.style = android.graphics.Paint.Style.STROKE; fill.strokeWidth = dp(2f); fill.color = 0xFFE6CF9A.toInt(); c.drawRoundRect(r, dp(8f), dp(8f), fill); fill.style = android.graphics.Paint.Style.FILL
                     c.drawText(msg, cx, cy + dp(5.5f) + bob, tp)
                     postInvalidateOnAnimation()
                 }
@@ -360,7 +360,7 @@ class MainActivity : Activity() {
             val fw = dp(36f); val fh = fw * 22f / 18f
             val fb = Sprites["u/finger"]
             if (guideMode != 2) {   // 누를 곳에 금빛 테두리 (숨 쉬듯 깜빡)
-                fill.style = android.graphics.Paint.Style.STROKE; fill.strokeWidth = dp(3f); fill.color = 0xFFFFD76A.toInt()
+                fill.style = android.graphics.Paint.Style.STROKE; fill.strokeWidth = dp(3f); fill.color = 0xFFE6CF9A.toInt()
                 fill.alpha = 150 + (105 * kotlin.math.abs(kotlin.math.sin(android.os.SystemClock.uptimeMillis() / 300.0))).toInt()
                 r.set(l - dp(3f), top0 - dp(3f), l + t.width + dp(3f), top0 + t.height + dp(3f)); c.drawRoundRect(r, dp(8f), dp(8f), fill)
                 fill.alpha = 255; fill.style = android.graphics.Paint.Style.FILL
@@ -381,7 +381,7 @@ class MainActivity : Activity() {
             val bx = (cx - bw / 2).coerceIn(dp(6f), width - bw - dp(6f)); val by = top - fh - dp(8f) - bh - dp(4f)
             r.set(bx, by, bx + bw, by + bh)
             fill.color = 0xFF140B05.toInt(); c.drawRoundRect(r, dp(9f), dp(9f), fill)
-            r.inset(dp(2f), dp(2f)); fill.color = 0xFFE9B04A.toInt(); c.drawRoundRect(r, dp(8f), dp(8f), fill)
+            r.inset(dp(2f), dp(2f)); fill.color = 0xFFC9A85E.toInt(); c.drawRoundRect(r, dp(8f), dp(8f), fill)
             r.inset(dp(2f), dp(2f)); fill.color = 0xFF3A2414.toInt(); c.drawRoundRect(r, dp(6f), dp(6f), fill)
             lines.forEachIndexed { i, ln -> c.drawText(ln, bx + bw / 2, by + dp(22f) + i * dp(19f), tp) }
             postInvalidateOnAnimation()
@@ -401,12 +401,12 @@ class MainActivity : Activity() {
     }
     private fun paintTabs() {
         tabBtns.forEach { (v, lt) -> val on = v.tag == tab
-            v.background = if (on) pill(0xFFE9B04A.toInt()) else pill(0xFF7A4E2B.toInt())
+            v.background = if (on) pill(0xFF4E4532.toInt()) else pill(0xFF222833.toInt())
             val i = v.tag as Int; val open = Game.tabOpen(i)
             lt.text = if (open) Game.TAB_NAME[i] else "🔒" + Game.tabNeed(i) + "구역"
-            lt.setTextColor(if (on) 0xFF3A2400.toInt() else 0xFFF1DFC0.toInt()); v.alpha = if (open) 1f else .6f }
+            lt.setTextColor(if (on) 0xFFF1E2B8.toInt() else 0xFF8A93A3.toInt()); v.alpha = if (open) 1f else .6f }
     }
-    private fun paintMul() { for (b in mulBtns) { val on = b.tag == mul; b.background = if (on) pill(0xFFE9B04A.toInt()) else pill(0xFF7A4E2B.toInt()); b.setTextColor(if (on) 0xFF2A1800.toInt() else 0xFFCFCBE0.toInt()) } }
+    private fun paintMul() { for (b in mulBtns) { val on = b.tag == mul; b.background = if (on) pill(0xFFC9A85E.toInt()) else pill(0xFF2A313D.toInt()); b.setTextColor(if (on) 0xFF2A1800.toInt() else 0xFFCFCBE0.toInt()) } }
     /** 입체 버튼: 아래쪽 진한 턱 + 위가 밝은 그라데이션 */
     private fun lighten(c: Int, k: Float) = Color.rgb(min(255, (Color.red(c) + (255 - Color.red(c)) * k).toInt()), min(255, (Color.green(c) + (255 - Color.green(c)) * k).toInt()), min(255, (Color.blue(c) + (255 - Color.blue(c)) * k).toInt()))
     private fun darken(c: Int, k: Float) = Color.rgb((Color.red(c) * k).toInt(), (Color.green(c) * k).toInt(), (Color.blue(c) * k).toInt())
@@ -699,7 +699,7 @@ class MainActivity : Activity() {
             background = android.graphics.drawable.LayerDrawable(arrayOf(tile(R.drawable.pix_wood), nine(R.drawable.pix_stone))); setPadding(dpi(12f), dpi(10f), dpi(12f), dpi(12f)) }
         val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0, dpi(2f), 0, dpi(6f)) }
         die("gold", 1)?.let { head.addView(ImageView(this).apply { setImageDrawable(it) }, LinearLayout.LayoutParams(dpi(22f), dpi(22f)).apply { rightMargin = dpi(7f) }) }
-        head.addView(TextView(this).apply { text = title; typeface = Sprites.title; textSize = 19f; setTextColor(0xFFFFD76A.toInt()); setShadowLayer(1f, 2f, 2f, 0xFF140B05.toInt()); gravity = Gravity.CENTER })
+        head.addView(TextView(this).apply { text = title; typeface = Sprites.title; textSize = 19f; setTextColor(0xFFE6CF9A.toInt()); setShadowLayer(1f, 2f, 2f, 0xFF140B05.toInt()); gravity = Gravity.CENTER })
         pan.addView(head)
         pan.addView(View(this).apply { background = tile(R.drawable.pix_beam) }, LinearLayout.LayoutParams(-1, dpi(4f)))
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(2f), dpi(8f), dpi(2f), dpi(8f)) }
@@ -715,16 +715,16 @@ class MainActivity : Activity() {
             override fun onLayoutChange(v: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, orr: Int, ob: Int) { sc.scrollTo(0, ry); if (sc.scrollY > 0 || body.height > 0) sc.removeOnLayoutChangeListener(this) } })
         fill(body, d)
         lastRefill = { body.removeAllViews(); fill(body, d) }   // 같은 창 안에서 내용만 다시 그려요 (창을 새로 띄우면 깜박여요)
-        pan.addView(btn(okText, 0, 0xFF2A1800.toInt(), 16f).apply { background = pill(0xFFE9B04A.toInt()); setOnClickListener { d.dismiss() } }, LinearLayout.LayoutParams(-1, dpi(44f)).apply { topMargin = dpi(4f) })
+        pan.addView(btn(okText, 0, 0xFF2A1800.toInt(), 16f).apply { background = pill(0xFFC9A85E.toInt()); setOnClickListener { d.dismiss() } }, LinearLayout.LayoutParams(-1, dpi(44f)).apply { topMargin = dpi(4f) })
         scrim.addView(pan, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER).apply { setMargins(dpi(18f), dpi(24f), dpi(18f), dpi(24f)) })
         d.setContentView(scrim)
         d.show()
         return d
     }
-    private fun dText(t: String, size: Float = 15f, col: Int = 0xFFFFF3DC.toInt()) = TextView(this).apply { text = t; setTextColor(col); textSize = size; typeface = Sprites.font; setLineSpacing(dp(3f), 1f); setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) }
+    private fun dText(t: String, size: Float = 15f, col: Int = 0xFFE8E2D4.toInt()) = TextView(this).apply { text = t; setTextColor(col); textSize = size; typeface = Sprites.font; setLineSpacing(dp(3f), 1f); setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) }
     /** 창 안의 카드 한 장 */
     private fun dCard(v: View, gold: Boolean = false) = FrameLayout(this).apply { background = nine(if (gold) R.drawable.pix_card_gold else R.drawable.pix_card); setPadding(dpi(11f), dpi(9f), dpi(11f), dpi(10f)); addView(v) }
-    private fun dOpt(t: String, col: Int = 0xFF7A4E2B.toInt(), on: () -> Unit) = btn(t, 0, 0xFFFFF3DC.toInt(), 14.5f).apply { background = pill(col); setPadding(dpi(10f), dpi(9f), dpi(10f), dpi(11f)); setOnClickListener { on() } }
+    private fun dOpt(t: String, col: Int = 0xFF2A313D.toInt(), on: () -> Unit) = btn(t, 0, 0xFFE8E2D4.toInt(), 14.5f).apply { background = pill(col); setPadding(dpi(10f), dpi(9f), dpi(10f), dpi(11f)); setOnClickListener { on() } }
     private fun LinearLayout.gap(v: View, top: Float = 6f) = addView(v, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(top) })
     private fun iconView(d: android.graphics.drawable.Drawable?, edge: Int = 0) = ImageView(this).apply {
         setImageDrawable(d); scaleType = ImageView.ScaleType.FIT_CENTER
@@ -740,7 +740,7 @@ class MainActivity : Activity() {
         lastCard = r
         r.addView(ic, LinearLayout.LayoutParams(dpi(44f), dpi(44f)))
         val tx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(9f), 0, dpi(6f), 0) }
-        val t1 = tv(15f, 0xFFFFF3DC.toInt()); val t2 = tv(12.5f, 0xFFD6BE98.toInt())
+        val t1 = tv(15f, 0xFFE8E2D4.toInt()); val t2 = tv(12.5f, 0xFFAAB0BC.toInt())
         t1.setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt())
         // 글씨는 절대 안 잘리게: 길면 줄을 바꿔서 끝까지 보여 줘요
         t1.maxLines = 3; t1.ellipsize = null; t2.maxLines = 6; t2.ellipsize = null; t2.setLineSpacing(0f, .95f); t1.setLineSpacing(0f, .95f)
@@ -748,8 +748,8 @@ class MainActivity : Activity() {
         if (onText != null) tx.setOnClickListener { onText() }
         r.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
         var a: Button? = null
-        if (two) { a = btn("", 0xFF2B3A6B.toInt(), Color.WHITE, 13f); a.setOnClickListener { onA?.invoke(); refresh() }; r.addView(a, LinearLayout.LayoutParams(dpi(56f), dpi(46f)).apply { rightMargin = dpi(5f) }) }
-        val b = btn("", 0xFF3D8C4A.toInt(), Color.WHITE, 14f)
+        if (two) { a = btn("", 0xFF263650.toInt(), Color.WHITE, 13f); a.setOnClickListener { onA?.invoke(); refresh() }; r.addView(a, LinearLayout.LayoutParams(dpi(56f), dpi(46f)).apply { rightMargin = dpi(5f) }) }
+        val b = btn("", 0xFF3F6E58.toInt(), Color.WHITE, 14f)
         b.setOnClickListener { val g0 = Game.gold; val c0 = Game.crystals; onB(); refresh()
             if (Game.gold < g0 - .5) burst.pop(b, false) else if (Game.crystals < c0 - .01) burst.pop(b, true) }
         r.addView(b, LinearLayout.LayoutParams(dpi(92f), dpi(46f)))
@@ -759,17 +759,17 @@ class MainActivity : Activity() {
     private var lastCard: LinearLayout? = null
     private fun header(t: String, btnLabel: String?, on: (() -> Unit)?) {
         val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(2f), dpi(10f), dpi(2f), dpi(4f)) }
-        r.addView(View(this).apply { background = round(0xFFFFC94A.toInt(), 2f) }, LinearLayout.LayoutParams(dpi(4f), dpi(16f)).apply { rightMargin = dpi(7f) })
-        val t1 = tv(14f, 0xFFFFD76A.toInt()); t1.maxLines = 2; t1.ellipsize = null; t1.text = t; t1.setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt())
+        r.addView(View(this).apply { background = round(0xFFC9A85E.toInt(), 0f) }, LinearLayout.LayoutParams(dpi(2f), dpi(16f)).apply { rightMargin = dpi(7f) })
+        val t1 = tv(14f, 0xFFE8DCC0.toInt()); t1.typeface = Sprites.title; t1.maxLines = 2; t1.ellipsize = null; t1.text = t; t1.setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt())
         r.addView(t1, LinearLayout.LayoutParams(0, -2, 1f))
-        if (btnLabel != null) { val b = btn(btnLabel, 0xFF6B2B2B.toInt(), Color.WHITE, 13f); b.setOnClickListener { on?.invoke(); refresh() }; r.addView(b, LinearLayout.LayoutParams(-2, dpi(34f))) }
+        if (btnLabel != null) { val b = btn(btnLabel, 0xFF1A1F27.toInt(), 0xFFE0C483.toInt(), 12.5f); b.background = round(0xFF1A1F27.toInt(), 4f, 0xFF5A4C30.toInt()); b.setOnClickListener { on?.invoke(); refresh() }; r.addView(b, LinearLayout.LayoutParams(-2, dpi(34f))) }
         list.addView(r)
     }
 
-    private fun setBtn(b: Button, label: String, enabled: Boolean, done: Boolean = false, col: Int = 0xFF3D8C4A.toInt()) {
+    private fun setBtn(b: Button, label: String, enabled: Boolean, done: Boolean = false, col: Int = 0xFF3F6E58.toInt()) {
         b.text = label; b.isEnabled = enabled && !done
-        b.background = if (done) nine(R.drawable.pix_slot) else if (enabled) pill(col) else pill(0xFF5A4A3C.toInt())
-        b.setTextColor(if (done) 0xFFFFD76A.toInt() else if (enabled) Color.WHITE else 0xFFB3A390.toInt())
+        b.background = if (done) nine(R.drawable.pix_slot) else if (enabled) pill(col) else pill(0xFF3A3F4A.toInt())
+        b.setTextColor(if (done) 0xFFE6CF9A.toInt() else if (enabled) Color.WHITE else 0xFFB3A390.toInt())
         val nl = label.indexOf('\n')
         if (nl > 0) b.text = android.text.SpannableString(label).apply { setSpan(android.text.style.RelativeSizeSpan(.78f), nl, label.length, 0); setSpan(android.text.style.ForegroundColorSpan(if (enabled && !done) 0xD9FFFFFF.toInt() else 0xFF8D89A0.toInt()), nl, label.length, 0) }
         if (enabled && !done) b.setShadowLayer(2f, 0f, 1.5f, 0x88000000.toInt()) else b.setShadowLayer(0f, 0f, 0f, 0)
@@ -785,8 +785,8 @@ class MainActivity : Activity() {
     /** 제목 + x1/x10/최대 + 전체 강화 (훈련과 보물을 싼 것부터 한 번에) */
     private fun mulBar(title: String) {
         val seg = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(4f), dpi(8f), 0, dpi(1f)) }
-        seg.addView(View(this).apply { background = round(0xFFFFC94A.toInt(), 2f) }, LinearLayout.LayoutParams(dpi(4f), dpi(16f)).apply { rightMargin = dpi(7f) })
-        seg.addView(tv(14f, 0xFFFFD76A.toInt()).apply { text = title }, LinearLayout.LayoutParams(0, -2, 1f))
+        seg.addView(View(this).apply { background = round(0xFFC9A85E.toInt(), 0f) }, LinearLayout.LayoutParams(dpi(2f), dpi(16f)).apply { rightMargin = dpi(7f) })
+        seg.addView(tv(14f, 0xFFE6CF9A.toInt()).apply { text = title }, LinearLayout.LayoutParams(0, -2, 1f))
         mulBtns.clear()
         for ((label, m) in listOf("x1" to 1, "x10" to 10, "최대" to 0)) {
             val bt = btn(label, 0xFF25253A.toInt(), Color.WHITE, 13f)
@@ -798,7 +798,7 @@ class MainActivity : Activity() {
         all.setOnClickListener {
             Ads.maybeInter(this)
             val n = Game.buyAll()
-            if (n > 0) { World.goldShown = Game.gold; World.heroHp = Game.maxHp(); World.banner("전체 강화! +" + n + "번", 0xFFFFD76A.toInt()); burst.pop(all, true) } else toast("골드가 모자라요")
+            if (n > 0) { World.goldShown = Game.gold; World.heroHp = Game.maxHp(); World.banner("전체 강화! +" + n + "번", 0xFFE6CF9A.toInt()); burst.pop(all, true) } else toast("골드가 모자라요")
             refresh()
         }
         seg.addView(all, LinearLayout.LayoutParams(dpi(78f), dpi(32f)).apply { leftMargin = dpi(6f) })
@@ -864,22 +864,22 @@ class MainActivity : Activity() {
             val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             r.addView(iconView(icon), LinearLayout.LayoutParams(dpi(42f), dpi(42f)))
             val tx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(9f), 0, dpi(6f), 0) }
-            tx.addView(dText(t, 15f, if (gold) 0xFFFFE9A0.toInt() else 0xFFFFF3DC.toInt())); tx.addView(dText(sub, 12.5f, 0xFFD6BE98.toInt()))
+            tx.addView(dText(t, 15f, if (gold) 0xFFFFE9A0.toInt() else 0xFFE8E2D4.toInt())); tx.addView(dText(sub, 12.5f, 0xFFAAB0BC.toInt()))
             r.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
-            r.addView(btn(btnT, 0, if (on) Color.WHITE else 0xFFB8A890.toInt(), 13.5f).apply { background = pill(if (on) col else 0xFF4A3A30.toInt()); setOnClickListener { if (on) act() } }, LinearLayout.LayoutParams(dpi(88f), dpi(44f)))
+            r.addView(btn(btnT, 0, if (on) Color.WHITE else 0xFFB8A890.toInt(), 13.5f).apply { background = pill(if (on) col else 0xFF2E333C.toInt()); setOnClickListener { if (on) act() } }, LinearLayout.LayoutParams(dpi(88f), dpi(44f)))
             return dCard(r, gold)
         }
         dlg = pixDialog("오늘 할 일") { box, _ ->
-            box.addView(dText("매일 자정에 새로 시작해요. 보상은 파티 전체가 같이 써요.", 13f, 0xFFD6BE98.toInt()))
+            box.addView(dText("매일 자정에 새로 시작해요. 보상은 파티 전체가 같이 써요.", 13f, 0xFFAAB0BC.toInt()))
             for (i in 0..2) { val m = Daily.MISSIONS[i]; val dn = Daily.done(i); val gt = Daily.got[i]
-                box.gap(line(die("gold", i + 1), m.nm, "진행 " + Daily.prog[i] + "/" + m.need + " · 보상 결정 " + m.cry, if (gt) "받았어요" else if (dn) "받기" else "하는 중", dn && !gt, dn && !gt, 0xFF6B4AA8.toInt()) { Daily.claim(i); again() }) }
+                box.gap(line(die("gold", i + 1), m.nm, "진행 " + Daily.prog[i] + "/" + m.need + " · 보상 결정 " + m.cry, if (gt) "받았어요" else if (dn) "받기" else "하는 중", dn && !gt, dn && !gt, 0xFF574878.toInt()) { Daily.claim(i); again() }) }
             val all = Daily.canAll()
-            box.gap(line(die("gold", 0), "임무 3개 모두 끝내면", "결정 " + Daily.ALL_CRY + " · 축복 주문서 " + Daily.ALL_BLESS + " · 보호 주문서 " + Daily.ALL_PROTECT + " · 강화석 " + Daily.ALL_STONE, if (Daily.allGot) "받았어요" else if (all) "받기" else "아직", all, all, 0xFFD9962B.toInt()) { Daily.claimAll(); again() })
-            box.gap(line(ico("box_plus"), "오늘의 무료 장비 뽑기", "B 등급 이상 장비 1개 · 하루 한 번 공짜", if (Daily.freeBox) "받았어요" else "공짜 뽑기", !Daily.freeBox, !Daily.freeBox, 0xFF3D8C4A.toInt()) { Daily.freeBox = true; Game.save(); again(); openBox(1, true) }, 10f)
-            box.gap(line(die("gold", 6), "오늘의 무료 황금 주사위", "★황금 면을 고정하고 한 번 굴려요 · 하루 한 번 공짜", if (Daily.freeRoll) "굴렸어요" else "공짜 굴림", !Daily.freeRoll, !Daily.freeRoll, 0xFF3D8C4A.toInt()) { Daily.freeRoll = true; Game.save(); World.rollNow(true); dlg?.dismiss(); refresh() })
+            box.gap(line(die("gold", 0), "임무 3개 모두 끝내면", "결정 " + Daily.ALL_CRY + " · 축복 주문서 " + Daily.ALL_BLESS + " · 보호 주문서 " + Daily.ALL_PROTECT + " · 강화석 " + Daily.ALL_STONE, if (Daily.allGot) "받았어요" else if (all) "받기" else "아직", all, all, 0xFFA8743A.toInt()) { Daily.claimAll(); again() })
+            box.gap(line(ico("box_plus"), "오늘의 무료 장비 뽑기", "B 등급 이상 장비 1개 · 하루 한 번 공짜", if (Daily.freeBox) "받았어요" else "공짜 뽑기", !Daily.freeBox, !Daily.freeBox, 0xFF3F6E58.toInt()) { Daily.freeBox = true; Game.save(); again(); openBox(1, true) }, 10f)
+            box.gap(line(die("gold", 6), "오늘의 무료 황금 주사위", "★황금 면을 고정하고 한 번 굴려요 · 하루 한 번 공짜", if (Daily.freeRoll) "굴렸어요" else "공짜 굴림", !Daily.freeRoll, !Daily.freeRoll, 0xFF3F6E58.toInt()) { Daily.freeRoll = true; Game.save(); World.rollNow(true); dlg?.dismiss(); refresh() })
             val bs = Daily.bounty; val fighting = World.bountyT > 0
             box.gap(line(ico("pot_atk"), "오늘의 현상금 보스", (if (bs == 1) "오늘은 잡았어요. 내일 새 현상금이 와요" else if (bs == 2) "놓쳤어요. 광고를 보면 다시 도전할 수 있어요" else "센 보스를 60초 안에 잡으면 큰 보상 · 하루 한 번") + "\n보상: 결정 " + Daily.B_CRY + " · 축복 " + Daily.B_BLESS + " · 보호 " + Daily.B_PROTECT + " · 강화석 " + Daily.B_STONE,
-                if (fighting) "싸우는 중" else if (bs == 1) "잡았어요" else if (bs == 2) "광고 보고\n다시 도전" else "도전", !fighting && bs != 1, bs == 0 && !fighting, if (bs == 2) 0xFF2B6BA8.toInt() else 0xFFB8452B.toInt()) {
+                if (fighting) "싸우는 중" else if (bs == 1) "잡았어요" else if (bs == 2) "광고 보고\n다시 도전" else "도전", !fighting && bs != 1, bs == 0 && !fighting, if (bs == 2) 0xFF2E5578.toInt() else 0xFFB8452B.toInt()) {
                 if (bs == 2) watchAd { if (World.startBounty()) dlg?.dismiss() } else if (World.startBounty()) { Game.save(); dlg?.dismiss() } else toast("지금은 도전할 수 없어요. 잠시 뒤 다시 눌러 주세요") }, 10f)
         }
         re = lastRefill
@@ -891,24 +891,24 @@ class MainActivity : Activity() {
             val n = Daily.waiting()
             t1.text = "오늘 할 일" + (if (n > 0) " · 받을 것 " + n + "개" else "")
             t2.text = "매일 받는 보상 · 임무 · 현상금 보스"
-            t1.setTextColor(if (n > 0) 0xFFFFD76A.toInt() else 0xFFF4EFE2.toInt())
-            setBtn(b, if (n > 0) "열기!" else "보기", true, col = if (n > 0) 0xFFD9962B.toInt() else 0xFF7A4E2B.toInt())
+            t1.setTextColor(if (n > 0) 0xFFE6CF9A.toInt() else 0xFFF4EFE2.toInt())
+            setBtn(b, if (n > 0) "열기!" else "보기", true, col = if (n > 0) 0xFFA8743A.toInt() else 0xFF2A313D.toInt())
         }
         // 몬스터 도감
         if (!Game.newbie()) row(iconView(monIcon(World.ZONES[0].n[0].first, true)), false, null, null, { bookDlg() }) { t1, t2, _, b ->
             val n = Game.bookWaiting()
             t1.text = "몬스터 도감" + (if (n > 0) " · 받을 것 " + n + "개" else "")
             t2.text = "잡은 몬스터 기록 · 많이 잡으면 결정 보상"
-            t1.setTextColor(if (n > 0) 0xFFFFD76A.toInt() else 0xFFF4EFE2.toInt())
-            setBtn(b, if (n > 0) "열기!" else "보기", true, col = if (n > 0) 0xFFD9962B.toInt() else 0xFF7A4E2B.toInt())
+            t1.setTextColor(if (n > 0) 0xFFE6CF9A.toInt() else 0xFFF4EFE2.toInt())
+            setBtn(b, if (n > 0) "열기!" else "보기", true, col = if (n > 0) 0xFFA8743A.toInt() else 0xFF2A313D.toInt())
         }
         // 목표 보상
-        row(iconView(die("gold", 0)), false, null, null, { if (Tree.claim()) World.banner("목표 달성! 보상 받기", 0xFFFFD76A.toInt()) }) { t1, t2, _, b ->
+        row(iconView(die("gold", 0)), false, null, null, { if (Tree.claim()) World.banner("목표 달성! 보상 받기", 0xFFE6CF9A.toInt()) }) { t1, t2, _, b ->
             val g = Tree.goal(); val done = g.cur >= g.need
             t1.text = "목표 " + (Tree.goalN + 1) + " · " + g.txt
             t2.text = "진행 " + Game.fmt(min(g.cur, g.need)) + "/" + Game.fmt(g.need) + " · 결정 " + g.cry.toInt() + " + " + Tree.BR.first { it.c == g.essC }.nm + " 정수 " + g.ess.toInt()
-            t1.setTextColor(if (done) 0xFFFFD76A.toInt() else 0xFFF4EFE2.toInt())
-            setBtn(b, if (done) "받기!" else Math.round(100 * min(1.0, g.cur / g.need)).toString() + "%", done, col = 0xFFD9962B.toInt())
+            t1.setTextColor(if (done) 0xFFE6CF9A.toInt() else 0xFFF4EFE2.toInt())
+            setBtn(b, if (done) "받기!" else Math.round(100 * min(1.0, g.cur / g.need)).toString() + "%", done, col = 0xFFA8743A.toInt())
             lastGoal?.let { gv -> val want = if (done) 1 else 0; if (gv.tag != want) { gv.tag = want; gv.background = nine(if (done) R.drawable.pix_card_gold else R.drawable.pix_card); gv.setPadding(dpi(8f), dpi(7f), dpi(8f), dpi(7f)) } }
         }
         lastGoal = lastCard
@@ -926,7 +926,7 @@ class MainActivity : Activity() {
             }
         }
         row(iconView(crop("h/bolt_idle", 48, 0, 0)), false, null, null, { setWallpaper() }) { t1, t2, _, b ->
-            t1.text = "배경화면으로 쓰기"; t2.text = "홈 화면에서 계속 걸어가며 싸워요"; setBtn(b, "설정", true, col = 0xFF2B3A6B.toInt())
+            t1.text = "배경화면으로 쓰기"; t2.text = "홈 화면에서 계속 걸어가며 싸워요"; setBtn(b, "설정", true, col = 0xFF263650.toInt())
         }
     }
 
@@ -974,9 +974,9 @@ class MainActivity : Activity() {
             val h = Game.party.getOrNull(i)?.let { Data.heroById[it] }
             val heroSeat = h == null && i - Game.party.size < Game.HERO_MAX - hn   // 빈 칸은 영웅 자리부터 보여요
             val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; background = nine(if (h != null) R.drawable.pix_card_gold else R.drawable.pix_card); setPadding(dpi(2f), dpi(5f), dpi(2f), dpi(6f)) }
-            cell.addView(tv(10.5f, 0xFFFFD76A.toInt()).apply { gravity = Gravity.CENTER; text = if (i == 0) "1 · 대표" else (i + 1).toString() }, LinearLayout.LayoutParams(-1, -2))
+            cell.addView(tv(10.5f, 0xFFE6CF9A.toInt()).apply { gravity = Gravity.CENTER; text = if (i == 0) "1 · 대표" else (i + 1).toString() }, LinearLayout.LayoutParams(-1, -2))
             cell.addView(ImageView(this).apply { setImageDrawable(if (h != null) heroIcon(h) else flatIcon("empty")); scaleType = ImageView.ScaleType.FIT_CENTER; if (h == null) alpha = .45f }, LinearLayout.LayoutParams(dpi(40f), dpi(40f)).apply { topMargin = dpi(2f) })
-            cell.addView(tv(11f, if (h != null) Color.WHITE else 0xFFB9A88C.toInt()).apply { gravity = Gravity.CENTER; text = h?.nm ?: if (heroSeat) "영웅 자리" else "몬스터 자리"; setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) }, LinearLayout.LayoutParams(-1, -2))
+            cell.addView(tv(11f, if (h != null) Color.WHITE else 0xFF8E95A3.toInt()).apply { gravity = Gravity.CENTER; text = h?.nm ?: if (heroSeat) "영웅 자리" else "몬스터 자리"; setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) }, LinearLayout.LayoutParams(-1, -2))
             cell.setOnClickListener { formation(i) }
             bar.addView(cell, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i < 4) rightMargin = dpi(3f) })
         }
@@ -992,36 +992,36 @@ class MainActivity : Activity() {
         pixDialog("행진 대형") { b, _ ->
             val p = Game.party
             if (fmSel >= p.size) fmSel = 0
-            b.addView(dCard(dText("부대는 영웅 2 + 몬스터 3, 모두 5자리예요. (지금 영웅 " + Game.typeN(false) + "/2 · 몬스터 " + Game.typeN(true) + "/3)\n앞에서부터 걷는 순서예요. 4번째부터는 적도 조금씩 강해져요.", 13f, 0xFFFFE7A8.toInt())))
+            b.addView(dCard(dText("부대는 영웅 2 + 몬스터 3, 모두 5자리예요. (지금 영웅 " + Game.typeN(false) + "/2 · 몬스터 " + Game.typeN(true) + "/3)\n앞에서부터 걷는 순서예요. 4번째부터는 적도 조금씩 강해져요.", 13f, 0xFFE8D8B0.toInt())))
             for (i in 0 until min(5, p.size + 1)) { val id = p.getOrNull(i); val h = id?.let { Data.heroById[it] }
                 val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = nine(if (h != null && i == fmSel) R.drawable.pix_card_gold else R.drawable.pix_card); setPadding(dpi(7f), dpi(6f), dpi(7f), dpi(7f)) }
-                r.addView(TextView(this).apply { text = (i + 1).toString(); typeface = Sprites.title; textSize = 20f; gravity = Gravity.CENTER; setTextColor(if (h != null) 0xFFFFD76A.toInt() else 0xFF8C7A62.toInt()); setShadowLayer(1f, 2f, 2f, 0xFF140B05.toInt()) }, LinearLayout.LayoutParams(dpi(24f), -2))
-                r.addView(iconView(if (h != null) heroIcon(h) else flatIcon("empty"), if (h != null && i == fmSel) 0xFFFFCF4A.toInt() else 0).apply { if (h == null) alpha = .45f }, LinearLayout.LayoutParams(dpi(42f), dpi(42f)))
+                r.addView(TextView(this).apply { text = (i + 1).toString(); typeface = Sprites.title; textSize = 20f; gravity = Gravity.CENTER; setTextColor(if (h != null) 0xFFE6CF9A.toInt() else 0xFF8C7A62.toInt()); setShadowLayer(1f, 2f, 2f, 0xFF140B05.toInt()) }, LinearLayout.LayoutParams(dpi(24f), -2))
+                r.addView(iconView(if (h != null) heroIcon(h) else flatIcon("empty"), if (h != null && i == fmSel) 0xFFE6C578.toInt() else 0).apply { if (h == null) alpha = .45f }, LinearLayout.LayoutParams(dpi(42f), dpi(42f)))
                 val tx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(8f), 0, dpi(4f), 0) }
-                tx.addView(tv(14.5f, if (h != null) 0xFFFFF3DC.toInt() else 0xFFB9A88C.toInt()).apply { text = if (h != null) (if (Game.tf.contains(h.id)) h.tf else h.nm) else "비어 있음" })
-                tx.addView(tv(11.5f, 0xFFD9C7A3.toInt()).apply { text = if (h != null) (if (i == 0) "대표 · 맨 앞 · " else "") + (if (Data.isMate(h.id)) "몬스터 · " + h.wn else "영웅 · " + h.cls) else "아래 예비 동료에서 출전을 눌러요" })
+                tx.addView(tv(14.5f, if (h != null) 0xFFE8E2D4.toInt() else 0xFF8E95A3.toInt()).apply { text = if (h != null) (if (Game.tf.contains(h.id)) h.tf else h.nm) else "비어 있음" })
+                tx.addView(tv(11.5f, 0xFFB4B9C4.toInt()).apply { text = if (h != null) (if (i == 0) "대표 · 맨 앞 · " else "") + (if (Data.isMate(h.id)) "몬스터 · " + h.wn else "영웅 · " + h.cls) else "아래 예비 동료에서 출전을 눌러요" })
                 r.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
                 if (h != null) {
-                    if (i > 0) r.addView(chip("▲", 0xFF2B3A6B.toInt()) { java.util.Collections.swap(p, i, i - 1); fmSel = i - 1; done(false) })
-                    if (i < p.size - 1) r.addView(chip("▼", 0xFF2B3A6B.toInt()) { java.util.Collections.swap(p, i, i + 1); fmSel = i + 1; done(false) }, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dpi(4f) })
+                    if (i > 0) r.addView(chip("▲", 0xFF263650.toInt()) { java.util.Collections.swap(p, i, i - 1); fmSel = i - 1; done(false) })
+                    if (i < p.size - 1) r.addView(chip("▼", 0xFF263650.toInt()) { java.util.Collections.swap(p, i, i + 1); fmSel = i + 1; done(false) }, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dpi(4f) })
                     if (p.size > 1) r.addView(chip("쉬기", 0xFF6B2B2B.toInt()) { p.removeAt(i); fmSel = 0; done(true) }, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dpi(4f) })
                     r.setOnClickListener { fmSel = i; re?.invoke() }
                 }
                 b.gap(r, 5f)
             }
             val rest = Game.owned.filter { !Game.inParty(it) }.mapNotNull { Data.heroById[it] }
-            b.gap(dText("예비 동료 " + rest.size + "명", 14f, 0xFFFFD76A.toInt()), 10f)
+            b.gap(dText("예비 동료 " + rest.size + "명", 14f, 0xFFE6CF9A.toInt()), 10f)
             if (rest.isEmpty()) b.gap(dCard(dText("쉬고 있는 동료가 없어요.\n영웅 목록에서 새 영웅을 영입해 보세요.", 13f)), 4f)
             for (h in rest) {
                 val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = nine(R.drawable.pix_card); setPadding(dpi(7f), dpi(6f), dpi(7f), dpi(7f)) }
                 r.addView(iconView(heroIcon(h)), LinearLayout.LayoutParams(dpi(42f), dpi(42f)))
                 val tx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(8f), 0, dpi(4f), 0) }
-                tx.addView(tv(14.5f, 0xFFFFF3DC.toInt()).apply { text = if (Game.tf.contains(h.id)) h.tf else h.nm })
-                tx.addView(tv(11.5f, 0xFFD9C7A3.toInt()).apply { text = (if (Data.isMate(h.id)) "몬스터 · " + h.wn else "영웅 · " + h.cls) + " · 쉬는 중" })
+                tx.addView(tv(14.5f, 0xFFE8E2D4.toInt()).apply { text = if (Game.tf.contains(h.id)) h.tf else h.nm })
+                tx.addView(tv(11.5f, 0xFFB4B9C4.toInt()).apply { text = (if (Data.isMate(h.id)) "몬스터 · " + h.wn else "영웅 · " + h.cls) + " · 쉬는 중" })
                 r.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
                 val mt = Data.isMate(h.id); val join = Game.canJoin(h.id)
                 val at = if (p.getOrNull(fmSel)?.let { Data.isMate(it) } == mt) fmSel else p.indexOfLast { Data.isMate(it) == mt }   // 같은 종류끼리만 교대
-                r.addView(chip(if (join) "출전" else (at + 1).toString() + "번과 교대", 0xFF3D8C4A.toInt()) { if (join) { p.add(h.id); fmSel = p.size - 1 } else if (at >= 0) { p[at] = h.id; fmSel = at }; done(true) })
+                r.addView(chip(if (join) "출전" else (at + 1).toString() + "번과 교대", 0xFF3F6E58.toInt()) { if (join) { p.add(h.id); fmSel = p.size - 1 } else if (at >= 0) { p[at] = h.id; fmSel = at }; done(true) })
                 b.gap(r, 5f)
             }
         }
@@ -1049,25 +1049,25 @@ class MainActivity : Activity() {
         fun got(n: Int) { if (n > 0) { toast("결정 +" + n); Game.save(); refresh(); re?.invoke() } }
         pixDialog("몬스터 도감") { b, _ ->
             val all = Game.bookAll(); val seen = all.count { Game.bookN(it.first) > 0 }
-            b.addView(dCard(dText("잡은 몬스터가 여기에 적혀요.\n많이 잡을수록 결정을 받아요. (찾은 몬스터 " + seen + " / " + all.size + "종)", 13f, 0xFFFFE7A8.toInt())))
-            if (Game.bookWaiting() > 0) b.gap(dOpt("받을 수 있는 보상 모두 받기", 0xFFD9962B.toInt()) { got(all.sumOf { Game.bookClaim(it.first, it.third) }) }, 6f)
+            b.addView(dCard(dText("잡은 몬스터가 여기에 적혀요.\n많이 잡을수록 결정을 받아요. (찾은 몬스터 " + seen + " / " + all.size + "종)", 13f, 0xFFE8D8B0.toInt())))
+            if (Game.bookWaiting() > 0) b.gap(dOpt("받을 수 있는 보상 모두 받기", 0xFFA8743A.toInt()) { got(all.sumOf { Game.bookClaim(it.first, it.third) }) }, 6f)
             var hidden = 0
             for ((zi, z) in World.ZONES.withIndex()) {
                 val ms = z.n.map { Triple(it.first, it.second, 'n') } + Triple(z.e.first, z.e.second, 'e') + Triple(z.b.first, z.b.second, 'b')
                 if (zi > Game.zone && ms.none { Game.bookN(it.first) > 0 }) { hidden++; continue }
-                b.gap(dText(z.nm, 14f, 0xFFFFD76A.toInt()), 10f)
+                b.gap(dText(z.nm, 14f, 0xFFE6CF9A.toInt()), 10f)
                 for ((k, nm, kind) in ms) { val n = Game.bookN(k); val g = Game.bookGot[k] ?: 0; val can = Game.bookCan(k, kind)
                     val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = nine(if (can) R.drawable.pix_card_gold else R.drawable.pix_card); setPadding(dpi(7f), dpi(6f), dpi(7f), dpi(7f)) }
                     r.addView(iconView(monIcon(k, n > 0), if (kind == 'b') 0xFFFF7A6E.toInt() else if (kind == 'e') 0xFFC9A2FF.toInt() else 0), LinearLayout.LayoutParams(dpi(42f), dpi(42f)))
                     val tx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(8f), 0, dpi(4f), 0) }
-                    tx.addView(tv(14.5f, if (n > 0) 0xFFFFF3DC.toInt() else 0xFFB9A88C.toInt()).apply { text = (if (n > 0) nm else "???") + (if (kind == 'b') " · 보스" else if (kind == 'e') " · 정예" else "") })
-                    tx.addView(tv(11.5f, 0xFFD9C7A3.toInt()).apply { text = if (g >= 3) "잡은 수 " + n + " · 보상을 모두 받았어요" else "잡은 수 " + n + " / " + Game.BOOK_NEED[kind]!![g] + " · 보상 결정 " + Game.BOOK_CRY[kind]!![g] })
+                    tx.addView(tv(14.5f, if (n > 0) 0xFFE8E2D4.toInt() else 0xFF8E95A3.toInt()).apply { text = (if (n > 0) nm else "???") + (if (kind == 'b') " · 보스" else if (kind == 'e') " · 정예" else "") })
+                    tx.addView(tv(11.5f, 0xFFB4B9C4.toInt()).apply { text = if (g >= 3) "잡은 수 " + n + " · 보상을 모두 받았어요" else "잡은 수 " + n + " / " + Game.BOOK_NEED[kind]!![g] + " · 보상 결정 " + Game.BOOK_CRY[kind]!![g] })
                     r.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
-                    r.addView(tv(13f, if (can) Color.WHITE else 0xFFB8A890.toInt()).apply { text = if (g >= 3) "완료" else if (can) "받기" else (g + 1).toString() + "단계"; gravity = Gravity.CENTER; background = pill(if (can) 0xFF6B4AA8.toInt() else 0xFF4A3A30.toInt()); setPadding(dpi(11f), dpi(8f), dpi(11f), dpi(9f)); setOnClickListener { if (can) got(Game.bookClaim(k, kind)) } })
+                    r.addView(tv(13f, if (can) Color.WHITE else 0xFFB8A890.toInt()).apply { text = if (g >= 3) "완료" else if (can) "받기" else (g + 1).toString() + "단계"; gravity = Gravity.CENTER; background = pill(if (can) 0xFF574878.toInt() else 0xFF2E333C.toInt()); setPadding(dpi(11f), dpi(8f), dpi(11f), dpi(9f)); setOnClickListener { if (can) got(Game.bookClaim(k, kind)) } })
                     b.gap(r, 5f)
                 }
             }
-            if (hidden > 0) b.gap(dCard(dText("아직 못 가 본 구역이 " + hidden + "곳 더 있어요", 13f, 0xFFB9A88C.toInt())), 10f)
+            if (hidden > 0) b.gap(dCard(dText("아직 못 가 본 구역이 " + hidden + "곳 더 있어요", 13f, 0xFF8E95A3.toInt())), 10f)
         }
         re = lastRefill
     }
@@ -1084,15 +1084,15 @@ class MainActivity : Activity() {
             fr.addView(View(this).apply { background = ring }, FrameLayout.LayoutParams(dpi(140f), dpi(140f), Gravity.CENTER))
             fr.addView(ImageView(this).apply { setImageDrawable(heroIcon(h)); scaleType = ImageView.ScaleType.FIT_CENTER }, FrameLayout.LayoutParams(dpi(104f), dpi(104f), Gravity.CENTER))
             box.addView(fr, LinearLayout.LayoutParams(-1, dpi(160f)))
-            box.addView(TextView(this).apply { text = h.nm; typeface = Sprites.title; textSize = 25f; gravity = Gravity.CENTER; setTextColor(0xFFFFF3DC.toInt()); setShadowLayer(1f, 2f, 2f, 0xFF140B05.toInt()) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(4f) })
-            box.addView(tv(13f, 0xFFD9C7A3.toInt()).apply { text = h.cls; gravity = Gravity.CENTER; background = nine(R.drawable.pix_slot); setPadding(dpi(12f), dpi(5f), dpi(12f), dpi(6f)) }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dpi(7f) })
-            box.addView(TextView(this).apply { text = h.bonus; typeface = Sprites.title; textSize = 17f; gravity = Gravity.CENTER; setTextColor(0xFFFFD76A.toInt()); setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(9f) })
-            if (Data.isMate(h.id)) box.addView(dText("공격 · " + h.ua + "\n" + h.uad, 12.5f, 0xFFFFF3DC.toInt()).apply { gravity = Gravity.CENTER; background = nine(R.drawable.pix_slot); setPadding(dpi(10f), dpi(6f), dpi(10f), dpi(7f)) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(7f) })
+            box.addView(TextView(this).apply { text = h.nm; typeface = Sprites.title; textSize = 25f; gravity = Gravity.CENTER; setTextColor(0xFFE8E2D4.toInt()); setShadowLayer(1f, 2f, 2f, 0xFF140B05.toInt()) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(4f) })
+            box.addView(tv(13f, 0xFFB4B9C4.toInt()).apply { text = h.cls; gravity = Gravity.CENTER; background = nine(R.drawable.pix_slot); setPadding(dpi(12f), dpi(5f), dpi(12f), dpi(6f)) }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dpi(7f) })
+            box.addView(TextView(this).apply { text = h.bonus; typeface = Sprites.title; textSize = 17f; gravity = Gravity.CENTER; setTextColor(0xFFE6CF9A.toInt()); setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(9f) })
+            if (Data.isMate(h.id)) box.addView(dText("공격 · " + h.ua + "\n" + h.uad, 12.5f, 0xFFE8E2D4.toInt()).apply { gravity = Gravity.CENTER; background = nine(R.drawable.pix_slot); setPadding(dpi(10f), dpi(6f), dpi(10f), dpi(7f)) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(7f) })
             val at = Game.party.indexOf(h.id)
-            box.addView(dText(if (at >= 0) "부대에 합류했어요. " + (at + 1) + "번 자리로 바로 출전!" else "부대에 합류했어요. 지금은 예비 동료예요", 13f, if (at >= 0) 0xFF9EF07A.toInt() else 0xFFD9C7A3.toInt()).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(6f) })
+            box.addView(dText(if (at >= 0) "부대에 합류했어요. " + (at + 1) + "번 자리로 바로 출전!" else "부대에 합류했어요. 지금은 예비 동료예요", 13f, if (at >= 0) 0xFF9EF07A.toInt() else 0xFFB4B9C4.toInt()).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(6f) })
             b.addView(box)
-            if (Data.isMate(h.id)) b.gap(dOpt("장비 끼워 주기", 0xFF2B3A6B.toInt()) { d.dismiss(); Game.gearHero = h.id; Game.invVer++; tab = 2; paintTabs(); buildList(); scroll.scrollTo(0, 0) }, 8f)
-            if (at < 0 && after == null) b.gap(dOpt("행진 대형에서 출전시키기", 0xFF3D8C4A.toInt()) { d.dismiss(); formation(0) }, 6f)
+            if (Data.isMate(h.id)) b.gap(dOpt("장비 끼워 주기", 0xFF263650.toInt()) { d.dismiss(); Game.gearHero = h.id; Game.invVer++; tab = 2; paintTabs(); buildList(); scroll.scrollTo(0, 0) }, 8f)
+            if (at < 0 && after == null) b.gap(dOpt("행진 대형에서 출전시키기", 0xFF3F6E58.toInt()) { d.dismiss(); formation(0) }, 6f)
         }
         if (after != null) dlg.setOnDismissListener { after() }
     }
@@ -1102,16 +1102,16 @@ class MainActivity : Activity() {
     private fun heroUp() {
         if (Game.party.isEmpty()) return
         if (!Game.party.contains(upHero)) upHero = Game.party[0]
-        header("동료 강화 · 영웅 레벨이 오르면 영웅마다 5점씩 생겨요", null, null)
+        header("동료 강화 · 영웅 레벨이 오를 때마다 영웅별 5점", null, null)
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         for ((i, id) in Game.party.withIndex()) { val h = Data.heroById[id] ?: continue; val on = id == upHero
             val cell = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = if (on) nine(R.drawable.pix_card_gold) else nine(R.drawable.pix_card); setPadding(dpi(6f), dpi(5f), dpi(6f), dpi(5f)) }
             cell.addView(ImageView(this).apply { setImageDrawable(heroIcon(h)); scaleType = ImageView.ScaleType.FIT_CENTER }, LinearLayout.LayoutParams(dpi(if (Game.party.size <= 3) 36f else 28f), dpi(if (Game.party.size <= 3) 36f else 28f)))
             val tx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(if (Game.party.size <= 3) 5f else 2f), 0, 0, 0) }
             val wide = Game.party.size <= 3
-            if (wide) tx.addView(tv(13f, 0xFFFFF3DC.toInt()).apply { text = h.nm })
+            if (wide) tx.addView(tv(13f, 0xFFE8E2D4.toInt()).apply { text = h.nm })
             val left = tv(11f, 0xFF9EF07A.toInt()); tx.addView(left)
-            rows.add { val l = Game.ptsLeft(id); left.text = if (l > 0) (if (wide) "남은 " else "") + l + "점" else if (wide) "다 찍음" else "0점"; left.setTextColor(if (l > 0) 0xFF9EF07A.toInt() else 0xFFB9A88C.toInt()) }
+            rows.add { val l = Game.ptsLeft(id); left.text = if (l > 0) (if (wide) "남은 " else "") + l + "점" else if (wide) "다 찍음" else "0점"; left.setTextColor(if (l > 0) 0xFF9EF07A.toInt() else 0xFF8E95A3.toInt()) }
             cell.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
             cell.setOnClickListener { upHero = id; buildList() }
             bar.addView(cell, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i > 0) leftMargin = dpi(4f) })
@@ -1120,21 +1120,21 @@ class MainActivity : Activity() {
         val id = upHero; val h = Data.heroById[id] ?: return
         row(iconView(heroIcon(h)), false, null, null, { Game.ptReset(id) }) { t1, t2, _, b ->
             t1.text = "LV. " + Game.hl + " · " + h.nm; t2.text = "남은 점수 " + Game.ptsLeft(id) + " / " + Game.ptsMax()
-            setBtn(b, "모두\n되돌리기", Game.ptsLeft(id) < Game.ptsMax(), col = 0xFF5A3A3A.toInt())
+            setBtn(b, "모두\n되돌리기", Game.ptsLeft(id) < Game.ptsMax(), col = 0xFF4A2E32.toInt())
         }
         // 참고 화면 모양: 왼쪽 큰 −, 가운데 이름·"레벨 n"·지금 값 → 다음 값, 오른쪽 큰 +
         val cols = arrayOf("red", "yellow", "green", "purple")
         for (i in 0 until 4) {
             val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             val minus = btn("−", 0xFFB0703A.toInt(), Color.WHITE, 22f)
-            val plus = btn("+", 0xFFD9962B.toInt(), Color.WHITE, 22f)
+            val plus = btn("+", 0xFFA8743A.toInt(), Color.WHITE, 22f)
             val mid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = nine(R.drawable.pix_card); setPadding(dpi(10f), dpi(6f), dpi(8f), dpi(7f)) }
             val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             top.addView(ImageView(this).apply { setImageDrawable(die(cols[i], i + 2)) }, LinearLayout.LayoutParams(dpi(16f), dpi(16f)).apply { rightMargin = dpi(5f) })
-            top.addView(tv(13f, 0xFFFFF3DC.toInt()).apply { text = Game.PT_NAMES[i] }, LinearLayout.LayoutParams(0, -2, 1f))
+            top.addView(tv(13f, 0xFFE8E2D4.toInt()).apply { text = Game.PT_NAMES[i] }, LinearLayout.LayoutParams(0, -2, 1f))
             val lvT = tv(11.5f, 0xFFFFB36B.toInt()).apply { background = nine(R.drawable.pix_slot); setPadding(dpi(7f), dpi(2f), dpi(7f), dpi(3f)) }
             top.addView(lvT)
-            val valT = TextView(this).apply { typeface = Sprites.title; textSize = 16f; maxLines = 1; setTextColor(0xFFFFD76A.toInt()); setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) }
+            val valT = TextView(this).apply { typeface = Sprites.title; textSize = 16f; maxLines = 1; setTextColor(0xFFE6CF9A.toInt()); setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) }
             mid.addView(top); mid.addView(valT, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(2f) })
             r.addView(minus, LinearLayout.LayoutParams(dpi(46f), dpi(50f)))
             r.addView(mid, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dpi(5f); rightMargin = dpi(5f) })
@@ -1163,19 +1163,19 @@ class MainActivity : Activity() {
                 setImageDrawable(if (fb == null) hb else android.graphics.drawable.LayerDrawable(arrayOf(nine(R.drawable.pix_slot), hb ?: ColorDrawable(0), BitmapDrawable(resources, fb))).apply { val q = dpi(9f); setLayerInset(0, q, q, q, q); setLayerInset(1, q + dpi(1f), q + dpi(1f), q + dpi(1f), q + dpi(1f)); setLayerInset(2, -dpi(4f), -dpi(4f), -dpi(4f), -dpi(4f)) }) }
             row(ic, false, null, null, { profile() }) { t1, t2, _, b ->
                 t1.text = "내 프로필"; t2.text = "초상화와 테두리를 골라요. 전투 화면 왼쪽 위에 보여요"
-                setBtn(b, "꾸미기", true, col = 0xFF6B4AA8.toInt())
+                setBtn(b, "꾸미기", true, col = 0xFF574878.toInt())
             }
             val sic = iconView(Sprites["h/" + Game.pfId() + "_s3_pt"]?.let { BitmapDrawable(resources, it).apply { paint.isFilterBitmap = false } }, 0xFFC9A2FF.toInt())
             row(sic, false, null, null, { skins() }) { t1, t2, _, b ->
                 t1.text = "스킨 옷장 · " + Game.skinOwned.size + "/" + Skins.COUNT + "벌"; t2.text = "결정으로 사요. 가진 만큼 공격력·골드 영구 증가 (지금 +" + Game.skinPct() + "%)"
-                setBtn(b, "열기", true, col = 0xFF6B4AA8.toInt())
+                setBtn(b, "열기", true, col = 0xFF574878.toInt())
             }
         }
-        header("영웅과 몬스터 동료 · [출전] [빼기] 버튼으로도 바꿔요 · 이름을 누르면 자세히", null, null)
+        header("영웅과 몬스터 동료 · 이름을 누르면 자세히", null, null)
         val order = (Data.heroes + Data.mates.filter { Game.owned.contains(it.id) }).sortedWith(compareBy({ if (Game.inParty(it.id)) Game.party.indexOf(it.id) else 99 }, { if (Game.owned.contains(it.id)) 0 else 1 }, { Game.recruitCost(it) }))
         for (h in order) {
             val id = h.id
-            row(iconView(hIcon(h), if (Game.inParty(id)) 0xFFFFCF4A.toInt() else 0), true, { detail(h) }, {
+            row(iconView(hIcon(h), if (Game.inParty(id)) 0xFFE6C578.toInt() else 0), true, { detail(h) }, {
                 if (!Game.owned.contains(id)) return@row
                 if (Game.inParty(id)) { if (Game.party.size > 1) Game.party.remove(id) }
                 else if (Game.canJoin(id)) Game.party.add(id) else { toast(if (Data.isMate(id)) "몬스터 자리 3개가 다 찼어요. 교대할 동료를 골라요" else "영웅 자리 2개가 다 찼어요. 교대할 동료를 골라요"); formation(0); return@row }
@@ -1185,20 +1185,20 @@ class MainActivity : Activity() {
                     val c = Game.recruitCost(h)
                     if (Game.gold >= c) pixDialog("새 영웅 영입", "취소") { b, d ->
                         b.gap(dCard(dText("골드 " + Game.fmt(c) + "을 내고\n새 영웅을 영입할까요?", 16.5f).apply { gravity = Gravity.CENTER }), 0f)
-                        b.gap(dOpt("영입하기 · 골드 " + Game.fmt(c), 0xFF3D8C4A.toInt()) { d.dismiss()
-                            if (Game.gold >= c && !Game.owned.contains(id)) { Game.gold -= c; World.goldShown = Game.gold; Game.owned.add(id); if (Game.canJoin(id)) Game.party.add(id); World.banner(h.nm + " 합류!", 0xFFFFD76A.toInt()); World.keepArt(); Game.heroVer++; Game.save(); newHero(h) } }, 8f)
+                        b.gap(dOpt("영입하기 · 골드 " + Game.fmt(c), 0xFF3F6E58.toInt()) { d.dismiss()
+                            if (Game.gold >= c && !Game.owned.contains(id)) { Game.gold -= c; World.goldShown = Game.gold; Game.owned.add(id); if (Game.canJoin(id)) Game.party.add(id); World.banner(h.nm + " 합류!", 0xFFE6CF9A.toInt()); World.keepArt(); Game.heroVer++; Game.save(); newHero(h) } }, 8f)
                     } else toast("골드가 모자라요 (" + Game.fmt(c) + ")")
                 } else if (Game.pr(id) < 5) {
                     val c = Game.promoCost(h)
                     if (Game.crystals >= c) { Game.crystals -= c; Game.promo[id] = Game.pr(id) + 1; if (Game.inParty(id)) World.promoFx(id, false); World.banner(h.nm + " 승급 " + Game.pr(id) + "단계", 0xFFC9A2FF.toInt()); Game.heroVer++; Game.save() }
                 } else if (Game.st(id) < 3) {
                     val c = Game.starCost(h)
-                    if (Game.crystals >= c) { Game.crystals -= c; Game.stars[id] = Game.st(id) + 1; World.banner(h.nm + " ★" + Game.st(id), 0xFFFFD76A.toInt()); Game.heroVer++; Game.save() }
+                    if (Game.crystals >= c) { Game.crystals -= c; Game.stars[id] = Game.st(id) + 1; World.banner(h.nm + " ★" + Game.st(id), 0xFFE6CF9A.toInt()); Game.heroVer++; Game.save() }
                 }
             }) { t1, t2, a, b ->
                 val own = Game.owned.contains(id); val p = Game.pr(id); val st = Game.st(id)
                 t1.text = (if (Game.tf.contains(id)) h.tf else h.nm) + " · " + h.cls + (if (st > 0) " " + "★".repeat(st) else "") + (if (Game.inParty(id)) "  [" + (Game.party.indexOf(id) + 1) + "번]" else "")
-                t1.setTextColor(if (Game.tf.contains(id)) 0xFFFFD76A.toInt() else 0xFFF4EFE2.toInt())
+                t1.setTextColor(if (Game.tf.contains(id)) 0xFFE6CF9A.toInt() else 0xFFF4EFE2.toInt())
                 t2.text = when {
                     !own -> h.ua + ": " + h.uad
                     p < 5 -> "승급 " + p + "/5 · " + h.ua + " · " + h.bonus
@@ -1206,10 +1206,10 @@ class MainActivity : Activity() {
                     !Game.tf.contains(id) -> "변신: " + h.ct + " (" + Game.fmt(Game.progress(h)) + "/" + Game.fmt(Game.need(h)) + ")" + (if (!Game.inParty(id)) " · 출전해야 쌓여요" else "")
                     else -> h.tf + ": " + h.sk
                 }
-                if (a != null) { a.visibility = if (own) View.VISIBLE else View.INVISIBLE; setBtn(a, if (Game.inParty(id)) "빼기" else "출전", !(Game.inParty(id) && Game.party.size <= 1), col = if (Game.inParty(id)) 0xFF5A3A6B.toInt() else 0xFF2B3A6B.toInt()) }
+                if (a != null) { a.visibility = if (own) View.VISIBLE else View.INVISIBLE; setBtn(a, if (Game.inParty(id)) "빼기" else "출전", !(Game.inParty(id) && Game.party.size <= 1), col = if (Game.inParty(id)) 0xFF5A3A6B.toInt() else 0xFF263650.toInt()) }
                 when {
                     !own -> { val c = Game.recruitCost(h); setBtn(b, "영입\n" + Game.fmt(c), Game.gold >= c) }
-                    p < 5 -> { val c = Game.promoCost(h); setBtn(b, "승급 " + (p + 1) + "\n결정 " + Game.fmt(c), Game.crystals >= c, col = 0xFF6B4AA8.toInt()) }
+                    p < 5 -> { val c = Game.promoCost(h); setBtn(b, "승급 " + (p + 1) + "\n결정 " + Game.fmt(c), Game.crystals >= c, col = 0xFF574878.toInt()) }
                     st < 3 -> { val c = Game.starCost(h); setBtn(b, "별 ★" + (st + 1) + "\n결정 " + Game.fmt(c), Game.crystals >= c, col = 0xFF8A6B1E.toInt()) }
                     else -> setBtn(b, "최고", false, true)
                 }
@@ -1227,8 +1227,8 @@ class MainActivity : Activity() {
         msg.append("\n\n승급 1~4단계: 단계마다 피해 +3%, 체력 +5%\n별 ★: " + (if (Data.isMate(h.id)) "기술 +10%" else "변신 기술 +10%, 변신 조건 10% 쉬워짐"))
         pixDialog(h.nm + " · " + h.cls) { b, _ ->
             val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            top.addView(iconView(hIcon(h), 0xFFFFCF4A.toInt()), LinearLayout.LayoutParams(dpi(60f), dpi(60f)))
-            top.addView(dText(if (h.line.isNotEmpty()) "\"" + h.line + "\"" else h.cls, 14f, 0xFFFFE7A8.toInt()).apply { setPadding(dpi(10f), 0, 0, 0) })
+            top.addView(iconView(hIcon(h), 0xFFE6C578.toInt()), LinearLayout.LayoutParams(dpi(60f), dpi(60f)))
+            top.addView(dText(if (h.line.isNotEmpty()) "\"" + h.line + "\"" else h.cls, 14f, 0xFFE8D8B0.toInt()).apply { setPadding(dpi(10f), 0, 0, 0) })
             b.addView(top)
             for (part in msg.toString().split("\n\n")) b.gap(dCard(dText(part, 14f)), 5f)
         }
@@ -1239,8 +1239,8 @@ class MainActivity : Activity() {
     private fun dieIcon(c: String, eye: Int) = Sprites[if (c == "gold" || c == "xp") "d/$c" else "d/${c}_$eye"]?.let { BitmapDrawable(resources, it) }
     private fun flatIcon(c: String) = Sprites["d/flat_" + c]?.let { BitmapDrawable(resources, it) }
     private fun buildTree() {
-        header("패시브 · 파티 전체에 항상 적용 (영웅 기술과는 달라요)", "도움말") { help("tree") }
-        list.addView(tv(12.5f, 0xFFFFE7A8.toInt()).apply { text = "정수 = 패시브를 올리는 재료예요. 주사위에서 나온 색대로 모여요\n위 숫자는 색깔마다 가진 개수예요. 칸을 눌러 보세요"; maxLines = 3; maxLines = 2; ellipsize = null; setPadding(dpi(2f), 0, 0, dpi(3f)) })
+        header("패시브 · 파티 전체에 늘 적용 (영웅 기술과 별개)", "도움말") { help("tree") }
+        list.addView(tv(12.5f, 0xFFE8D8B0.toInt()).apply { text = "정수 = 패시브를 올리는 재료예요. 주사위에서 나온 색대로 모여요\n위 숫자는 색깔마다 가진 개수예요. 칸을 눌러 보세요"; maxLines = 3; maxLines = 2; ellipsize = null; setPadding(dpi(2f), 0, 0, dpi(3f)) })
         list.addView(TreeBoard(this), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(2f) })
         // 고른 칸의 설명과 배우기 단추
         val ic = iconView(null); var shown = ""
@@ -1255,7 +1255,7 @@ class MainActivity : Activity() {
             when {
                 l >= n.max -> setBtn(b, "최고", false, true)
                 else -> { val c = Tree.cost(n); val ok = open && Tree.has(n.c) >= c
-                    setBtn(b, (if (!open) "잠김" else if (!ok) "모자라요" else if (l == 0) "배우기" else "+1 올리기") + "\n정수 " + Game.fmt(c) + "개", true, col = if (ok) Color.rgb(Color.red(br.col) * 5 / 10, Color.green(br.col) * 5 / 10, Color.blue(br.col) * 5 / 10) else 0xFF5A4A3C.toInt()) }
+                    setBtn(b, (if (!open) "잠김" else if (!ok) "모자라요" else if (l == 0) "배우기" else "+1 올리기") + "\n정수 " + Game.fmt(c) + "개", true, col = if (ok) Color.rgb(Color.red(br.col) * 5 / 10, Color.green(br.col) * 5 / 10, Color.blue(br.col) * 5 / 10) else 0xFF3A3F4A.toInt()) }
             }
         }
     }
@@ -1270,14 +1270,14 @@ class MainActivity : Activity() {
             head.addView(iconView(dieIcon(br.c, n.tier + 1), if (l > 0) br.col else 0), LinearLayout.LayoutParams(dpi(56f), dpi(56f)))
             val tx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(10f), 0, 0, 0) }
             tx.addView(dText(n.nm + "  Lv " + l + "/" + n.max, 17f, br.col))
-            tx.addView(dText("파티 전체에 항상 적용돼요", 12.5f, 0xFFD6BE98.toInt()))
+            tx.addView(dText("파티 전체에 항상 적용돼요", 12.5f, 0xFFAAB0BC.toInt()))
             head.addView(tx, LinearLayout.LayoutParams(0, -2, 1f)); b.addView(head)
             b.gap(dCard(dText(if (l == 0) "배우면: " + Tree.desc(n, 1) else if (l >= n.max) "지금: " + Tree.desc(n) + "\n끝까지 올렸어요!" else "지금: " + Tree.desc(n) + "\n다음: " + Tree.desc(n, l + 1), 14.5f)), 8f)
             if (!open) b.gap(dCard(dText("잠긴 칸이에요. 바로 위 칸을 Lv3까지 올리면 열려요", 13.5f, 0xFFFF9A8A.toInt())), 6f)
             else if (l < n.max) {
                 val ok = Tree.has(n.c) >= c
-                b.gap(dCard(dText("필요: " + br.nm + " 정수 " + Game.fmt(c) + "개 · 가진 것 " + Game.fmt(Tree.has(n.c)) + "개" + (if (ok) "" else "\n모자라요. 주사위에서 " + br.nm + " 색이 나오면 모여요"), 13.5f, if (ok) 0xFFD6BE98.toInt() else 0xFFFF9A8A.toInt())), 6f)
-                b.gap(dOpt(if (l == 0) "배우기" else "+1 올리기", if (ok) Color.rgb(Color.red(br.col) * 5 / 10, Color.green(br.col) * 5 / 10, Color.blue(br.col) * 5 / 10) else 0xFF5A4A3C.toInt()) {
+                b.gap(dCard(dText("필요: " + br.nm + " 정수 " + Game.fmt(c) + "개 · 가진 것 " + Game.fmt(Tree.has(n.c)) + "개" + (if (ok) "" else "\n모자라요. 주사위에서 " + br.nm + " 색이 나오면 모여요"), 13.5f, if (ok) 0xFFAAB0BC.toInt() else 0xFFFF9A8A.toInt())), 6f)
+                b.gap(dOpt(if (l == 0) "배우기" else "+1 올리기", if (ok) Color.rgb(Color.red(br.col) * 5 / 10, Color.green(br.col) * 5 / 10, Color.blue(br.col) * 5 / 10) else 0xFF3A3F4A.toInt()) {
                     if (Tree.buy(n)) { World.banner(n.nm + " Lv " + Tree.L(n.k) + "!", br.col); re?.invoke() } else toast(br.nm + " 정수가 모자라요") }, 6f)
             }
         }
@@ -1306,15 +1306,15 @@ class MainActivity : Activity() {
                 val ns = Tree.NODES.filter { it.c == b.c }.sortedBy { it.tier }
                 for (n in ns) if (n.tier > 0) {   // 이어진 선: 열렸으면 색, 잠겼으면 어둡게
                     p.style = android.graphics.Paint.Style.FILL; p.color = 0xFF140B05.toInt(); c.drawRect(cx(i) - dp(4f), cy(n.tier - 1) + s, cx(i) + dp(4f), cy(n.tier) - s, p)
-                    p.color = if (Tree.open(n)) b.col else 0xFF4A3A2C.toInt(); c.drawRect(cx(i) - dp(2f), cy(n.tier - 1) + s, cx(i) + dp(2f), cy(n.tier) - s, p) }
+                    p.color = if (Tree.open(n)) b.col else 0xFF2E333C.toInt(); c.drawRect(cx(i) - dp(2f), cy(n.tier - 1) + s, cx(i) + dp(2f), cy(n.tier) - s, p) }
                 for (n in ns) { val l = Tree.L(n.k); val open = Tree.open(n); val x = cx(i); val y = cy(n.tier); val can = open && l < n.max && Tree.has(n.c) >= Tree.cost(n)
                     r.set(x - s, y - s, x + s, y + s)
                     if (can) { p.style = android.graphics.Paint.Style.FILL; p.color = ((60 + 50 * kotlin.math.abs(kotlin.math.sin(tt / 420.0))).toInt() shl 24) or (b.col and 0xFFFFFF); c.drawRoundRect(x - s - dp(5f), y - s - dp(5f), x + s + dp(5f), y + s + dp(5f), dp(7f), dp(7f), p) }
                     p.style = android.graphics.Paint.Style.FILL; p.color = 0xFF140B05.toInt(); c.drawRoundRect(x - s - dp(2f), y - s - dp(2f), x + s + dp(2f), y + s + dp(2f), dp(5f), dp(5f), p)
                     p.color = if (l > 0) Color.rgb(Color.red(b.col) / 4 + 20, Color.green(b.col) / 4 + 16, Color.blue(b.col) / 4 + 14) else 0xFF2A1E14.toInt(); c.drawRoundRect(r, dp(4f), dp(4f), p)
-                    p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = dp(if (n.k == treeSel) 3f else 2f); p.color = if (n.k == treeSel) Color.WHITE else if (l > 0) b.col else if (open) 0xFF8A6B4A.toInt() else 0xFF4A3A2C.toInt(); c.drawRoundRect(r, dp(4f), dp(4f), p)
+                    p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = dp(if (n.k == treeSel) 3f else 2f); p.color = if (n.k == treeSel) Color.WHITE else if (l > 0) b.col else if (open) 0xFF8A6B4A.toInt() else 0xFF2E333C.toInt(); c.drawRoundRect(r, dp(4f), dp(4f), p)
                     Sprites[if (b.c == "gold") "d/gold" else "d/" + b.c + "_" + (n.tier + 1)]?.let { bm -> bp.alpha = if (!open) 70 else if (l > 0) 255 else 170; r.inset(dp(5f), dp(5f)); c.drawBitmap(bm, null, r, bp) }
-                    tp.textSize = dp(10.5f); tp.color = if (!open) 0xFF77748A.toInt() else if (l >= n.max) 0xFFFFD76A.toInt() else if (l > 0) Color.WHITE else 0xFFD6BE98.toInt()
+                    tp.textSize = dp(10.5f); tp.color = if (!open) 0xFF77748A.toInt() else if (l >= n.max) 0xFFE6CF9A.toInt() else if (l > 0) Color.WHITE else 0xFFAAB0BC.toInt()
                     c.drawText(if (!open) "잠김" else if (l >= n.max) "최고" else "Lv " + l + "/" + n.max, x, y + s + dp(13f), tp) }
             }
             postInvalidateDelayed(120)
@@ -1324,9 +1324,9 @@ class MainActivity : Activity() {
     // ---------- 진화 주사위 ----------
     private var builtDice = -1
     private fun buildDice() {
-        header("주사위 · 영웅마다 자기 주사위가 있어요", "도움말") { help("dice") }
-        val info = tv(13f, 0xFFF1DFC0.toInt()); info.maxLines = 4; info.ellipsize = null; info.setLineSpacing(dp(3f), 1f)
-        info.text = "보스를 잡으면 자동으로 굴려요. 나온 면이 +1 올라서 그 영웅만 강해져요."
+        header("주사위 · 영웅마다 하나씩", "도움말") { help("dice") }
+        val info = tv(13f, 0xFF9AA2B0.toInt()); info.maxLines = 4; info.ellipsize = null; info.setLineSpacing(dp(3f), 1f)
+        info.text = "보스를 잡으면 자동으로 굴립니다. 나온 면 +1, 그 영웅만 강해집니다."
         list.addView(dCard(info), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dpi(4f) })
         val ids = Game.party + Game.owned.filter { !Game.inParty(it) }
         for (id in ids) {
@@ -1367,7 +1367,7 @@ class MainActivity : Activity() {
         if (idx != 5) opts.add(("다른 면으로 바꾸기 · 결정 " + Game.fmt(Dice.changeCost(id))) to { changeMenu(id, idx) })
         pixDialog(h.nm + " · " + (idx + 1) + "번 면") { b, d ->
             b.addView(dCard(dText(h.nm + " 전용 면 · " + h.nm + "만 강해져요\n" + f.el + " · " + f.nm + " +" + Dice.lvOf(id, f.k) + "\n" + f.desc + (if (idx == 5) "\n(★황금면은 바꿀 수 없어요)" else ""))))
-            for (o in opts) b.gap(dOpt(o.first, 0xFF6B4AA8.toInt()) { d.dismiss(); o.second(); buildList() })
+            for (o in opts) b.gap(dOpt(o.first, 0xFF574878.toInt()) { d.dismiss(); o.second(); buildList() })
         }
     }
     private fun changeMenu(id: String, idx: Int) {
@@ -1392,7 +1392,7 @@ class MainActivity : Activity() {
         var dlg: android.app.Dialog? = null
         var re: (() -> Unit)? = null
         fun again() { Game.heroVer++; Game.save(); updPf(); re?.invoke() }
-        fun label(t: String) = TextView(this).apply { text = t; typeface = Sprites.title; textSize = 14f; setTextColor(0xFFFFD76A.toInt()); setPadding(dpi(2f), dpi(10f), 0, dpi(4f)); setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) }
+        fun label(t: String) = TextView(this).apply { text = t; typeface = Sprites.title; textSize = 14f; setTextColor(0xFFE6CF9A.toInt()); setPadding(dpi(2f), dpi(10f), 0, dpi(4f)); setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) }
         dlg = pixDialog("내 프로필") { box, _ ->
             val cur = Game.FRAMES[Game.pfFrame.coerceIn(0, Game.FRAMES.size - 1)]
             val topRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -1406,7 +1406,7 @@ class MainActivity : Activity() {
                 val have = Game.owned.contains(h.id) || Game.pfOwned.contains(h.id)
                 val cell = FrameLayout(this)
                 // 아직 영입 못 한 영웅은 검은 그림자 + 물음표: 초상화로 못 써요
-                val iv = iconView(if (have) heroIcon(h) else lockIcon(h), if (Game.pfId() == h.id) 0xFFFFCF4A.toInt() else 0)
+                val iv = iconView(if (have) heroIcon(h) else lockIcon(h), if (Game.pfId() == h.id) 0xFFE6C578.toInt() else 0)
                 cell.addView(iv, FrameLayout.LayoutParams(-1, -1))
                 cell.setOnClickListener {
                     if (have) { Game.pfHero = h.id; again() }
@@ -1422,7 +1422,7 @@ class MainActivity : Activity() {
                 val fr = framed(if (ok) Data.heroById[Game.pfId()]?.let { heroIcon(it) } else null, i)
                 if (!ok) fr.alpha = .6f
                 cell.addView(fr, LinearLayout.LayoutParams(dpi(78f), dpi(78f)))
-                cell.addView(tv(12f, if (i == Game.pfFrame) 0xFFFFE08A.toInt() else if (ok) Color.WHITE else 0xFFB9A88C.toInt()).apply { maxLines = 3; ellipsize = null; gravity = Gravity.CENTER
+                cell.addView(tv(12f, if (i == Game.pfFrame) 0xFFFFE08A.toInt() else if (ok) Color.WHITE else 0xFF8E95A3.toInt()).apply { maxLines = 3; ellipsize = null; gravity = Gravity.CENTER
                     text = if (i == Game.pfFrame) "✔ " + f.nm else if (ok) f.nm else f.how; setPadding(0, dpi(3f), 0, 0) })
                 cell.setOnClickListener {
                     if (ok) { Game.pfFrame = i; again() }
@@ -1469,7 +1469,7 @@ class MainActivity : Activity() {
                     if (sn == 3) Sprites["e/mc_" + id]?.let { m -> val mf = ((t * 10).toInt()) % 16; src.set(mf * 96, 0, mf * 96 + 96, 48); val mw = 96 * u * .62f; val fy2 = cy + (cell - 40) * u / 2; dst.set(cx - mw / 2, fy2 - mw * .25f, cx + mw / 2, fy2 + mw * .25f); c.drawBitmap(m, src, dst, ap) }
                     put(bm, f, 2, cell, px); c.restore()
                 }
-                tp.textSize = dp(11.5f); tp.color = 0xFFF1DFC0.toInt()
+                tp.textSize = dp(11.5f); tp.color = 0xFF9AA2B0.toInt()
                 while (tp.measureText(names[k]) > cw - dp(4f) && tp.textSize > dp(8f)) tp.textSize -= dp(.5f)   // 칸 밖으로 안 넘치게
                 c.drawText(names[k], cx, top + box + dp(15f), tp)
             }
@@ -1490,10 +1490,10 @@ class MainActivity : Activity() {
             val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             for (id in Skins.LIST.keys.sortedBy { if (Game.inParty(it)) 0 else if (Game.owned.contains(it)) 1 else 2 }) { val hh = Data.heroById[id] ?: continue
                 val on = id == hid; val got = (1..3).count { Game.skinOwned.contains(id + ":" + it) }
-                val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; background = if (on) pill(0xFFE9B04A.toInt()) else slotBg(0); setPadding(dpi(4f), dpi(5f), dpi(4f), dpi(4f)) }
+                val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; background = if (on) pill(0xFFC9A85E.toInt()) else slotBg(0); setPadding(dpi(4f), dpi(5f), dpi(4f), dpi(4f)) }
                 cell.addView(ImageView(this).apply { setImageDrawable(hIcon(hh)); scaleType = ImageView.ScaleType.FIT_CENTER }, LinearLayout.LayoutParams(dpi(38f), dpi(38f)))
                 cell.addView(tv(11f, if (on) 0xFF2A1800.toInt() else Color.WHITE).apply { gravity = Gravity.CENTER; text = if (Game.owned.contains(id)) hh.nm else "???" }, LinearLayout.LayoutParams(-1, -2))
-                cell.addView(tv(10.5f, if (on) 0xFF5A3A00.toInt() else if (got > 0) 0xFF9EF07A.toInt() else 0xFFB9A88C.toInt()).apply { gravity = Gravity.CENTER; text = "" + got + "/3벌" }, LinearLayout.LayoutParams(-1, -2))
+                cell.addView(tv(10.5f, if (on) 0xFF5A3A00.toInt() else if (got > 0) 0xFF9EF07A.toInt() else 0xFF8E95A3.toInt()).apply { gravity = Gravity.CENTER; text = "" + got + "/3벌" }, LinearLayout.LayoutParams(-1, -2))
                 cell.setOnClickListener { if (Game.owned.contains(id)) again(id) else toast("아직 만나지 못한 영웅이에요. 영입하면 옷장이 열려요") }
                 bar.addView(cell, LinearLayout.LayoutParams(dpi(58f), -2).apply { rightMargin = dpi(4f) })
             }
@@ -1505,14 +1505,14 @@ class MainActivity : Activity() {
                 val key = hid + ":" + sk.n; val tier = sk.n - 1; val cost = Game.skinCost(tier)
                 val own = Game.skinOwned.contains(key); val on = Game.skinOn[hid] == sk.n
                 val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; background = nine(if (on) R.drawable.pix_card_gold else R.drawable.pix_card); setPadding(dpi(5f), dpi(7f), dpi(5f), dpi(7f)) }
-                val pt = iconView(Sprites["h/" + hid + "_s" + sk.n + "_pt"]?.let { BitmapDrawable(resources, it).apply { paint.isFilterBitmap = false } }, if (on) 0xFFFFCF4A.toInt() else 0)
+                val pt = iconView(Sprites["h/" + hid + "_s" + sk.n + "_pt"]?.let { BitmapDrawable(resources, it).apply { paint.isFilterBitmap = false } }, if (on) 0xFFE6C578.toInt() else 0)
                 if (!own) pt.alpha = .8f
                 cell.addView(pt, LinearLayout.LayoutParams(dpi(64f), dpi(64f)))
                 cell.setOnClickListener { prev.sn = sk.n; prev.invalidate() }
                 cell.addView(tv(12.5f, if (own) 0xFFFFE08A.toInt() else Color.WHITE).apply { maxLines = 2; ellipsize = null; gravity = Gravity.CENTER; text = sk.nm; setPadding(0, dpi(4f), 0, 0); minLines = 2 })
-                cell.addView(tv(11f, intArrayOf(0xFFD6BE98.toInt(), 0xFFD9B8FF.toInt(), 0xFFFFD76A.toInt())[tier]).apply { gravity = Gravity.CENTER; text = Game.SKIN_TIER_NM[tier] + " +" + (tier + 1) + "%" })
+                cell.addView(tv(11f, intArrayOf(0xFFAAB0BC.toInt(), 0xFFD9B8FF.toInt(), 0xFFE6CF9A.toInt())[tier]).apply { gravity = Gravity.CENTER; text = Game.SKIN_TIER_NM[tier] + " +" + (tier + 1) + "%" })
                 val bt = btn(if (on) "벗기" else if (own) "입기" else if (hero) "결정 " + Game.fmt(cost) else "영웅 없음", 0, Color.WHITE, 12.5f)
-                bt.background = pill(if (on) 0xFF7A4E2B.toInt() else if (own) 0xFF3E9A4A.toInt() else if (hero && Game.crystals >= cost) 0xFF6B4AA8.toInt() else 0xFF5A5560.toInt())
+                bt.background = pill(if (on) 0xFF2A313D.toInt() else if (own) 0xFF3F6E58.toInt() else if (hero && Game.crystals >= cost) 0xFF574878.toInt() else 0xFF5A5560.toInt())
                 bt.setOnClickListener {
                     if (on) { Game.skinOn.remove(hid); again() }
                     else if (own) { Game.skinOn[hid] = sk.n; again() }
@@ -1533,7 +1533,7 @@ class MainActivity : Activity() {
     }
     private fun settings() {
         pixDialog("설정") { b, d ->
-            b.addView(dText("여기서 바꾸면 앱과 배경화면에 똑같이 적용돼요", 12.5f, 0xFFD6BE98.toInt()).apply { setPadding(dpi(2f), 0, 0, dpi(6f)) })
+            b.addView(dText("여기서 바꾸면 앱과 배경화면에 똑같이 적용돼요", 12.5f, 0xFFAAB0BC.toInt()).apply { setPadding(dpi(2f), 0, 0, dpi(6f)) })
             val names = arrayOf("화면 흔들림" to "큰 공격 때 화면이 흔들려요", "진동" to "잭팟·아이템 줍기 때 짧게 울려요", "날씨 효과" to "비·눈·안개·화산재", "피해 숫자" to "몬스터 위에 뜨는 숫자",
                 "화면 번쩍임" to "폭풍우 번개·기술 때 화면이 하얗게 번쩍", "빨간 화면" to "맞았을 때 화면·영웅이 빨개져요", "기술 효과" to "번개·별똥별 같은 기술 그림")
             names.forEachIndexed { i, nm ->
@@ -1541,9 +1541,9 @@ class MainActivity : Activity() {
                 val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
                 die(arrayOf("red", "yellow", "blue", "green", "purple", "red", "yellow")[i], i % 6 + 1)?.let { r.addView(ImageView(this).apply { setImageDrawable(it) }, LinearLayout.LayoutParams(dpi(30f), dpi(30f)).apply { rightMargin = dpi(9f) }) }
                 r.addView(dText(nm.first + "\n", 15f).apply { text = android.text.SpannableString(nm.first + "\n" + nm.second).apply {
-                    setSpan(android.text.style.ForegroundColorSpan(0xFFD6BE98.toInt()), nm.first.length, length, 0); setSpan(android.text.style.RelativeSizeSpan(.82f), nm.first.length, length, 0) } }, LinearLayout.LayoutParams(0, -2, 1f))
+                    setSpan(android.text.style.ForegroundColorSpan(0xFFAAB0BC.toInt()), nm.first.length, length, 0); setSpan(android.text.style.RelativeSizeSpan(.82f), nm.first.length, length, 0) } }, LinearLayout.LayoutParams(0, -2, 1f))
                 val tg = btn("", 0, Color.WHITE, 14f)
-                fun paint() { val on = cur(); tg.text = if (on) "켜짐" else "꺼짐"; tg.background = pill(if (on) 0xFF3E9A4A.toInt() else 0xFF5A5560.toInt()); tg.setTextColor(if (on) Color.WHITE else 0xFFCFCBE0.toInt()) }
+                fun paint() { val on = cur(); tg.text = if (on) "켜짐" else "꺼짐"; tg.background = pill(if (on) 0xFF3F6E58.toInt() else 0xFF5A5560.toInt()); tg.setTextColor(if (on) Color.WHITE else 0xFFCFCBE0.toInt()) }
                 paint()
                 tg.setOnClickListener { val v = !cur(); when (i) { 0 -> Game.optShake = v; 1 -> Game.optVib = v; 2 -> Game.optWx = v; 3 -> Game.optNum = v; 4 -> Game.optFlash = v; 5 -> Game.optRed = v; else -> Game.optSkill = v }; Game.save(); paint() }
                 r.addView(tg, LinearLayout.LayoutParams(dpi(66f), dpi(38f)))
@@ -1554,9 +1554,9 @@ class MainActivity : Activity() {
                 val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
                 die("blue", 3)?.let { r.addView(ImageView(this).apply { setImageDrawable(it) }, LinearLayout.LayoutParams(dpi(30f), dpi(30f)).apply { rightMargin = dpi(9f) }) }
                 r.addView(dText("", 15f).apply { text = android.text.SpannableString("배경음악\n앱을 켜 두면 흘러나와요 (배경화면에선 조용해요)").apply {
-                    setSpan(android.text.style.ForegroundColorSpan(0xFFD6BE98.toInt()), 4, length, 0); setSpan(android.text.style.RelativeSizeSpan(.82f), 4, length, 0) } }, LinearLayout.LayoutParams(0, -2, 1f))
+                    setSpan(android.text.style.ForegroundColorSpan(0xFFAAB0BC.toInt()), 4, length, 0); setSpan(android.text.style.RelativeSizeSpan(.82f), 4, length, 0) } }, LinearLayout.LayoutParams(0, -2, 1f))
                 val tg = btn("", 0, Color.WHITE, 14f)
-                fun paint() { val on = Game.optBgm; tg.text = if (on) "켜짐" else "꺼짐"; tg.background = pill(if (on) 0xFF3E9A4A.toInt() else 0xFF5A5560.toInt()); tg.setTextColor(if (on) Color.WHITE else 0xFFCFCBE0.toInt()) }
+                fun paint() { val on = Game.optBgm; tg.text = if (on) "켜짐" else "꺼짐"; tg.background = pill(if (on) 0xFF3F6E58.toInt() else 0xFF5A5560.toInt()); tg.setTextColor(if (on) Color.WHITE else 0xFFCFCBE0.toInt()) }
                 paint()
                 tg.setOnClickListener { Bgm.set(this, !Game.optBgm); Game.save(); paint() }
                 r.addView(tg, LinearLayout.LayoutParams(dpi(66f), dpi(38f)))
@@ -1567,13 +1567,13 @@ class MainActivity : Activity() {
                 val t = if (left > 0) "일반 광고 꺼짐 · " + adsLeft() + " 남음\n보상 광고(주사위 보너스)는 그대로 볼 수 있어요" else "일반 광고 하루 끄기\n광고 1편을 보면 24시간 동안 아래 배너와 전면 광고가 안 나와요"
                 val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
                 r.addView(dText(t, 13.5f), LinearLayout.LayoutParams(0, -2, 1f))
-                r.addView(btn(if (left > 0) "시간\n더하기" else "광고 보고\n끄기", 0, Color.WHITE, 12.5f).apply { background = pill(0xFF2B6BA8.toInt()); setOnClickListener { adsOffDay { d.dismiss(); settings() } } }, LinearLayout.LayoutParams(dpi(78f), dpi(46f)))
+                r.addView(btn(if (left > 0) "시간\n더하기" else "광고 보고\n끄기", 0, Color.WHITE, 12.5f).apply { background = pill(0xFF2E5578.toInt()); setOnClickListener { adsOffDay { d.dismiss(); settings() } } }, LinearLayout.LayoutParams(dpi(78f), dpi(46f)))
                 b.gap(FrameLayout(this).apply { background = nine(R.drawable.pix_card_gold); setPadding(dpi(10f), dpi(7f), dpi(9f), dpi(8f)); addView(r, FrameLayout.LayoutParams(-1, -2)) }, 8f)
             }
-            b.gap(dOpt("배경화면으로 설정", 0xFF6B4AA8.toInt()) { d.dismiss(); setWallpaper() }, 8f)
+            b.gap(dOpt("배경화면으로 설정", 0xFF574878.toInt()) { d.dismiss(); setWallpaper() }, 8f)
             b.gap(dOpt("이야기 다시 보기", 0xFF5A3A8C.toInt()) { d.dismiss(); if (!splashOn) { splashOn = true; rootF?.addView(Splash(this@MainActivity, true), FrameLayout.LayoutParams(-1, -1)) } }, 6f)
-            b.gap(dOpt("처음 안내 다시 보기", 0xFF2B6BA8.toInt()) { d.dismiss(); Game.guide = 0; tapBase = -1; tab = 0; paintTabs(); buildList(); Game.save() }, 6f)
-            b.gap(dText("버전 " + BuildConfig.VERSION_NAME, 12f, 0xFFB9A88C.toInt()).apply { gravity = Gravity.CENTER }, 6f)
+            b.gap(dOpt("처음 안내 다시 보기", 0xFF2E5578.toInt()) { d.dismiss(); Game.guide = 0; tapBase = -1; tab = 0; paintTabs(); buildList(); Game.save() }, 6f)
+            b.gap(dText("버전 " + BuildConfig.VERSION_NAME, 12f, 0xFF8E95A3.toInt()).apply { gravity = Gravity.CENTER }, 6f)
         }
     }
     private fun gradeOf(it: Item) = Data.grades[it.def.g]
@@ -1629,11 +1629,11 @@ class MainActivity : Activity() {
             val lv = "LV. " + Game.hl
             tp.textSize = dp(13f); val lw = tp.measureText(lv) + dp(16f)
             slot.setBounds((cx - lw / 2).toInt(), dp(14f).toInt(), (cx + lw / 2).toInt(), dp(36f).toInt()); slot.draw(c)
-            txt(c, lv, cx, dp(30f), dp(13f), 0xFFFFD76A.toInt())
+            txt(c, lv, cx, dp(30f), dp(13f), 0xFFE6CF9A.toInt())
             fl.color = 0x88000000.toInt(); c.drawRect(cx - lw / 2 + dp(4f), dp(37f), cx + lw / 2 - dp(4f), dp(40f), fl)
             fl.color = 0xFF6FD3FF.toInt(); c.drawRect(cx - lw / 2 + dp(4f), dp(37f), cx - lw / 2 + dp(4f) + (lw - dp(8f)) * min(1.0, Game.xp / Game.xpNeed()).toFloat(), dp(40f), fl)
             val nm = if (hero == null) "" else (if (Game.tf.contains(id)) hero.tf else hero.nm) + (if (Game.st(id) > 0) " " + "★".repeat(Game.st(id)) else "")
-            txt(c, nm, cx, h - dp(12f), dp(14f), if (Game.tf.contains(id)) 0xFFFFD76A.toInt() else 0xFFFFF3DC.toInt())
+            txt(c, nm, cx, h - dp(12f), dp(14f), if (Game.tf.contains(id)) 0xFFE6CF9A.toInt() else 0xFFE8E2D4.toInt())
             postInvalidateDelayed(160)
         }
     }
@@ -1660,8 +1660,8 @@ class MainActivity : Activity() {
                 val cell = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = nine(R.drawable.pix_card); setPadding(dpi(6f), dpi(6f), dpi(4f), dpi(6f)) }
                 cell.addView(ImageView(this).apply { setImageDrawable(die(col, 1 + k + r * 3)) }, LinearLayout.LayoutParams(dpi(26f), dpi(26f)))
                 val tx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(5f), 0, 0, 0) }
-                tx.addView(tv(11f, 0xFFD6BE98.toInt()).apply { text = nm })
-                val v = tv(15f, 0xFFFFF3DC.toInt()); v.setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()); tx.addView(v); vals.add(v)
+                tx.addView(tv(11f, 0xFFAAB0BC.toInt()).apply { text = nm })
+                val v = tv(15f, 0xFFE8E2D4.toInt()); v.setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()); tx.addView(v); vals.add(v)
                 cell.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
                 cell.setOnClickListener { statDetail() }
                 line.addView(cell, LinearLayout.LayoutParams(0, -2, 1f).apply { if (k > 0) leftMargin = dpi(4f) })
@@ -1690,25 +1690,25 @@ class MainActivity : Activity() {
             for ((i, id) in Game.party.withIndex()) { val h = Data.heroById[id] ?: continue; val on = id == statHero
                 val cell = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = nine(if (on) R.drawable.pix_card_gold else R.drawable.pix_card); setPadding(dpi(5f), dpi(4f), dpi(5f), dpi(5f)) }
                 cell.addView(ImageView(this).apply { setImageDrawable(heroIcon(h)); scaleType = ImageView.ScaleType.FIT_CENTER }, LinearLayout.LayoutParams(dpi(30f), dpi(30f)))
-                cell.addView(tv(12.5f, 0xFFFFF3DC.toInt()).apply { text = h.nm; setPadding(dpi(4f), 0, 0, 0) }, LinearLayout.LayoutParams(0, -2, 1f))
+                cell.addView(tv(12.5f, 0xFFE8E2D4.toInt()).apply { text = h.nm; setPadding(dpi(4f), 0, 0, 0) }, LinearLayout.LayoutParams(0, -2, 1f))
                 cell.setOnClickListener { statHero = id; re?.invoke() }
                 bar.addView(cell, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i > 0) leftMargin = dpi(4f) }) }
             b.addView(bar)
             Data.heroById[statHero]?.let { h -> val id = h.id
                 fun line(cells: List<String>, head: Boolean) = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL
-                    for ((i, t) in cells.withIndex()) addView(tv(if (head) 11f else 13f, if (head) 0xFFD9C7A3.toInt() else if (i == 3) 0xFFFFD76A.toInt() else 0xFFFFF3DC.toInt()).apply { text = t; gravity = Gravity.CENTER; if (!head) { background = nine(R.drawable.pix_slot); setPadding(0, dpi(6f), 0, dpi(7f)) } }, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i > 0) leftMargin = dpi(3f) }) }
+                    for ((i, t) in cells.withIndex()) addView(tv(if (head) 11f else 13f, if (head) 0xFFB4B9C4.toInt() else if (i == 3) 0xFFE6CF9A.toInt() else 0xFFE8E2D4.toInt()).apply { text = t; gravity = Gravity.CENTER; if (!head) { background = nine(R.drawable.pix_slot); setPadding(0, dpi(6f), 0, dpi(7f)) } }, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i > 0) leftMargin = dpi(3f) }) }
                 val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
                 box.addView(line(listOf("기본", "장비", "강화", "총합"), true))
                 fun stat(nm: String, base: Double, gear: Double, up: Double, note: String) {
-                    box.addView(dText(nm, 13.5f, 0xFFFFE7A8.toInt()), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(6f) })
+                    box.addView(dText(nm, 13.5f, 0xFFE8D8B0.toInt()), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(6f) })
                     box.addView(line(listOf(n1(base), n1(gear), n1(up), n1(base + gear + up)), false), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(2f) })
-                    box.addView(dText(note, 11.5f, 0xFFB9A88C.toInt()), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(1f) }) }
+                    box.addView(dText(note, 11.5f, 0xFF8E95A3.toInt()), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(1f) }) }
                 stat("피해량", h.dp + min(Game.pr(id), 4) * 3.0, Game.gearH(id, "dmg"), Game.pts(id, 0) * Game.PT_STEP[0], "지금 한 방 " + Game.fmt(Game.heroHit(h)) + " · 기본은 영웅 보너스와 승급")
                 stat("공격 속도", h.cr, Game.gearH(id, "cd"), Game.pts(id, 1) * Game.PT_STEP[1], "지금 " + String.format("%.2f", Game.heroIntv(h)) + "초마다 한 번 공격")
                 stat("치명타 확률", 12 + (Dice.crit(id) + Tree.f("g1")) * 100, 0.0, Game.pts(id, 2) * Game.PT_STEP[2], "기본은 12%에 주사위와 패시브를 더한 값")
                 stat("치명타 피해", 200.0, 0.0, Game.pts(id, 3) * Game.PT_STEP[3], "치명타가 터지면 한 방에 이만큼 곱해요")
                 b.gap(dCard(box), 5f)
-                b.gap(dCard(dText("한 방 = 파티 공격력 × 영웅 무기 × (100% + 피해량) × 주사위\n강화 칸은 영웅 탭의 동료 강화에서 찍은 점수예요.", 12.5f, 0xFFD9C7A3.toInt())), 5f)
+                b.gap(dCard(dText("한 방 = 파티 공격력 × 영웅 무기 × (100% + 피해량) × 주사위\n강화 칸은 영웅 탭의 동료 강화에서 찍은 점수예요.", 12.5f, 0xFFB4B9C4.toInt())), 5f)
             }
             sb.toString().trim().split("\n\n").forEach { part -> b.gap(dCard(dText(part)), 5f) }
         }
@@ -1729,10 +1729,10 @@ class MainActivity : Activity() {
                 continue
             }
             val on = id == Game.gearSel(); val n = Game.eq(id).count { it != null }
-            val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; background = if (on) pill(0xFFE9B04A.toInt()) else slotBg(0); setPadding(dpi(4f), dpi(5f), dpi(4f), dpi(4f)) }
+            val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; background = if (on) pill(0xFFC9A85E.toInt()) else slotBg(0); setPadding(dpi(4f), dpi(5f), dpi(4f), dpi(4f)) }
             cell.addView(ImageView(this).apply { setImageDrawable(heroIcon(h)); scaleType = ImageView.ScaleType.FIT_CENTER }, LinearLayout.LayoutParams(dpi(40f), dpi(40f)))
             cell.addView(tv(11.5f, if (on) 0xFF2A1800.toInt() else Color.WHITE).apply { gravity = Gravity.CENTER; text = h.nm }, LinearLayout.LayoutParams(-1, -2))
-            cell.addView(tv(10.5f, if (on) 0xFF5A3A00.toInt() else if (Game.inParty(id)) 0xFF9EF07A.toInt() else 0xFFB9A88C.toInt()).apply { gravity = Gravity.CENTER; text = (if (Game.inParty(id)) "출전 " else "") + n + "/6" }, LinearLayout.LayoutParams(-1, -2))
+            cell.addView(tv(10.5f, if (on) 0xFF5A3A00.toInt() else if (Game.inParty(id)) 0xFF9EF07A.toInt() else 0xFF8E95A3.toInt()).apply { gravity = Gravity.CENTER; text = (if (Game.inParty(id)) "출전 " else "") + n + "/6" }, LinearLayout.LayoutParams(-1, -2))
             cell.setOnClickListener { Game.gearHero = id; Game.invVer++; buildList() }
             selBar.addView(cell, LinearLayout.LayoutParams(dpi(62f), -2).apply { rightMargin = dpi(4f) })
         }
@@ -1759,21 +1759,21 @@ class MainActivity : Activity() {
                 addView(gearCell(Game.equip[si], Data.slots[si].second) { val it = Game.equip[si]; if (it != null) itemInfo(it, si) else toast(Data.slots[si].second + " 칸이 비었어요. 아래 가방에서 장비를 눌러 끼워요") }, LinearLayout.LayoutParams(dpi(52f), dpi(52f)).apply { bottomMargin = dpi(4f) }) } }
         top.addView(col(listOf(0, 2, 4)))
         val mid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-        mid.addView(tv(13f, 0xFFFFD76A.toInt()).apply { text = "LV. " + Game.hl; typeface = Sprites.title; gravity = Gravity.CENTER; setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) })
+        mid.addView(tv(13f, 0xFFE6CF9A.toInt()).apply { text = "LV. " + Game.hl; typeface = Sprites.title; gravity = Gravity.CENTER; setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) })
         val who = Game.party + Game.owned.filter { !Game.inParty(it) && Data.heroById.containsKey(it) }   // 화살표로 영웅과 몬스터 동료를 차례로 넘겨요
         fun go(d: Int) { if (who.isEmpty()) return; Game.gearHero = who[(who.indexOf(hid).coerceAtLeast(0) + d + who.size) % who.size]; Game.invVer++; buildList() }
         val pic = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        fun arrow(t: String, d: Int) = TextView(this).apply { text = t; typeface = Sprites.title; textSize = 20f; gravity = Gravity.CENTER; setTextColor(0xFFFFD76A.toInt()); setShadowLayer(1f, 2f, 2f, 0xFF140B05.toInt()); alpha = if (who.size > 1) 1f else .3f; setOnClickListener { go(d) } }
+        fun arrow(t: String, d: Int) = TextView(this).apply { text = t; typeface = Sprites.title; textSize = 20f; gravity = Gravity.CENTER; setTextColor(0xFFE6CF9A.toInt()); setShadowLayer(1f, 2f, 2f, 0xFF140B05.toInt()); alpha = if (who.size > 1) 1f else .3f; setOnClickListener { go(d) } }
         pic.addView(arrow("◀", -1), LinearLayout.LayoutParams(dpi(30f), dpi(60f)))
         pic.addView(ImageView(this).apply { setImageDrawable(h?.let { heroIcon(it) }); scaleType = ImageView.ScaleType.FIT_CENTER; background = nine(R.drawable.pix_slot) }, LinearLayout.LayoutParams(dpi(84f), dpi(84f)))
         pic.addView(arrow("▶", 1), LinearLayout.LayoutParams(dpi(30f), dpi(60f)))
         mid.addView(pic, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dpi(2f) })
-        mid.addView(tv(14.5f, 0xFFFFF3DC.toInt()).apply { text = (h?.nm ?: "") + "  " + (who.indexOf(hid) + 1) + "/" + who.size; gravity = Gravity.CENTER; setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(3f) })
-        mid.addView(tv(11.5f, 0xFFD6BE98.toInt()).apply { text = (if (Data.isMate(hid)) "몬스터 · " else "") + "장비 점수 " + Game.equip.filterNotNull().sumOf { it.score() }.toInt(); gravity = Gravity.CENTER })
+        mid.addView(tv(14.5f, 0xFFE8E2D4.toInt()).apply { text = (h?.nm ?: "") + "  " + (who.indexOf(hid) + 1) + "/" + who.size; gravity = Gravity.CENTER; setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(3f) })
+        mid.addView(tv(11.5f, 0xFFAAB0BC.toInt()).apply { text = (if (Data.isMate(hid)) "몬스터 · " else "") + "장비 점수 " + Game.equip.filterNotNull().sumOf { it.score() }.toInt(); gravity = Gravity.CENTER })
         top.addView(mid, LinearLayout.LayoutParams(0, -2, 1f))
         top.addView(col(listOf(1, 3, 5)))
         list.addView(top, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(6f) })
-        header("가방 " + Game.bag.size + "/20 · 모든 영웅 공용 · 칸을 눌러 보세요", "자동 장착") { autoEquip() }
+        header("가방 " + Game.bag.size + "/20 · 모든 영웅 공용", "자동 장착") { autoEquip() }
         val bag = Game.bag.sortedByDescending { it.score() }
         for (r in 0 until 4) {
             val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -1786,7 +1786,7 @@ class MainActivity : Activity() {
             a?.let { setBtn(it, "축복\n" + (if (Game.useBless) "쓰기" else "안 씀"), true, col = if (Game.useBless) 0xFF8A6B1E.toInt() else 0xFF33334A.toInt()) }
             setBtn(b, "보호 주문서\n" + (if (Game.useProtect) "쓰기" else "안 씀"), true, col = if (Game.useProtect) 0xFF2B5A8A.toInt() else 0xFF33334A.toInt())
         }
-        if (Game.bag.isNotEmpty()) list.addView(dOpt("가방 장비 모두 분해 · 강화석 +" + Game.bag.sumOf { it.stoneValue() }.toInt(), 0xFF5A3A3A.toInt()) {
+        if (Game.bag.isNotEmpty()) list.addView(dOpt("가방 장비 모두 분해 · 강화석 +" + Game.bag.sumOf { it.stoneValue() }.toInt(), 0xFF4A2E32.toInt()) {
             val v = Game.bag.sumOf { it.stoneValue() }; Game.bag.clear(); Game.stones += v; Game.invVer++; World.toast(null, "모두 분해 · 강화석 +" + v.toInt(), 0xFF8FC4FF.toInt()); Game.save() }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(6f) })
     }
     /** 지금 고른 영웅에게 칸마다 가방과 낀 것 중 점수가 가장 높은 장비를 끼워요 */
@@ -1810,8 +1810,8 @@ class MainActivity : Activity() {
             head.addView(iconView(gearIcon(it), g.color), LinearLayout.LayoutParams(dpi(64f), dpi(64f)))
             val tx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(10f), 0, 0, 0) }
             tx.addView(dText("[" + g.g + "] " + it.def.nm + (if (it.enh > 0) " +" + it.enh else ""), 16.5f, g.color))
-            tx.addView(dText(it.def.slotKo + " · 장비 레벨 " + it.ilvl, 12.5f, 0xFFD6BE98.toInt()))
-            tx.addView(dText("장비 점수 " + it.score().toInt(), 13.5f, 0xFFFFD76A.toInt()))
+            tx.addView(dText(it.def.slotKo + " · 장비 레벨 " + it.ilvl, 12.5f, 0xFFAAB0BC.toInt()))
+            tx.addView(dText("장비 점수 " + it.score().toInt(), 13.5f, 0xFFE6CF9A.toInt()))
             head.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
             b.addView(head)
             b.gap(dCard(dText(it.line().replace(" · ", "\n"), 14.5f)), 8f)
@@ -1819,32 +1819,32 @@ class MainActivity : Activity() {
                 val si = Data.slots.indexOfFirst { s -> s.first == it.def.slot }
                 val cur = Game.equip.getOrNull(si)
                 val df = (it.score() - (cur?.score() ?: 0.0)).toInt()
-                b.gap(dCard(dText(if (cur == null) hname + "의 이 칸은 비어 있어요" else if (df > 0) hname + "가 낀 것보다 점수 +" + df + " ▲" else if (df < 0) hname + "가 낀 것보다 점수 " + df + " ▼" else hname + "가 낀 것과 점수가 같아요", 13f, if (cur == null || df > 0) 0xFF9EF07A.toInt() else if (df < 0) 0xFFFF9A8A.toInt() else 0xFFD6BE98.toInt())), 6f)
-                b.gap(dOpt(hname + "에게 끼기", 0xFF2B6BA8.toInt()) {
+                b.gap(dCard(dText(if (cur == null) hname + "의 이 칸은 비어 있어요" else if (df > 0) hname + "가 낀 것보다 점수 +" + df + " ▲" else if (df < 0) hname + "가 낀 것보다 점수 " + df + " ▼" else hname + "가 낀 것과 점수가 같아요", 13f, if (cur == null || df > 0) 0xFF9EF07A.toInt() else if (df < 0) 0xFFFF9A8A.toInt() else 0xFFAAB0BC.toInt())), 6f)
+                b.gap(dOpt(hname + "에게 끼기", 0xFF2E5578.toInt()) {
                     if (si >= 0 && Game.bag.remove(it)) { Game.equip[si] = it; if (cur != null) Game.bag.add(cur); Game.invVer++; World.heroHp = minOf(World.heroHp, Game.maxHp()); Game.save() }
                     d.dismiss() }, 8f)
-                b.gap(dOpt("분해 · 강화석 +" + it.stoneValue().toInt(), 0xFF5A3A3A.toInt()) {
+                b.gap(dOpt("분해 · 강화석 +" + it.stoneValue().toInt(), 0xFF4A2E32.toInt()) {
                     if (Game.bag.remove(it)) { Game.stones += it.stoneValue(); Game.invVer++; World.toast("g/" + it.def.ic, it.def.nm + " 분해 · 강화석 +" + it.stoneValue().toInt(), 0xFF8FC4FF.toInt()); Game.save() }
                     d.dismiss() }, 6f)
             } else {
                 if (it.enh >= 10) {
                     val nd = Data.items.firstOrNull { x -> x.slot == it.def.slot && x.g == it.def.g + 1 && x.key.split(":").last() == it.def.key.split(":").last() }
                     val c = it.enhCost() * 3
-                    if (nd == null) b.gap(dText("끝까지 강화했어요. 최고 장비예요!", 13.5f, 0xFFFFD76A.toInt()), 8f)
+                    if (nd == null) b.gap(dText("끝까지 강화했어요. 최고 장비예요!", 13.5f, 0xFFE6CF9A.toInt()), 8f)
                     else b.gap(dOpt("등급 올리기 · 골드 " + Game.fmt(c), 0xFF8A6B1E.toInt()) {
                         if (Game.gold >= c) { Game.gold -= c; World.goldShown = Game.gold; Game.equip[eq] = Item(nd.key, it.ilvl, it.mr, it.sr, it.opts, 0); Game.invVer++; World.banner("등급 올리기 성공! [" + Data.grades[nd.g].g + "] " + nd.nm, Data.grades[nd.g].color); Game.save(); re?.invoke() } else toast("골드가 모자라요") }, 8f)
                 } else {
                     val c = it.enhCost(); val sn = Game.stoneNeed(it)
-                    b.gap(dCard(dText("강화 값: 골드 " + Game.fmt(c) + " · 강화석 " + sn + "개\n가진 것: 골드 " + Game.fmt(Game.gold) + " · 강화석 " + Game.fmt(Game.stones) + "개", 13f, if (Game.stones < sn || Game.gold < c) 0xFFFF9A8A.toInt() else 0xFFD6BE98.toInt())), 6f)
-                    b.gap(dOpt("강화하기 · 성공 " + (Game.enhRate(it) * 100).toInt() + "%", 0xFF3D8C4A.toInt()) {
+                    b.gap(dCard(dText("강화 값: 골드 " + Game.fmt(c) + " · 강화석 " + sn + "개\n가진 것: 골드 " + Game.fmt(Game.gold) + " · 강화석 " + Game.fmt(Game.stones) + "개", 13f, if (Game.stones < sn || Game.gold < c) 0xFFFF9A8A.toInt() else 0xFFAAB0BC.toInt())), 6f)
+                    b.gap(dOpt("강화하기 · 성공 " + (Game.enhRate(it) * 100).toInt() + "%", 0xFF3F6E58.toInt()) {
                         val r = Game.enhance(it)
                         if (r >= 0) { World.goldShown = Game.gold; World.enhFx(r, it); re?.invoke() }
                         else if (Game.stones < Game.stoneNeed(it)) toast("강화석이 모자라요\n보스·정예를 잡거나, 가방 장비를 분해하거나, 상점에서 골드로 사요")
                         else toast("골드가 모자라요") }, 6f)
                 }
-                if (it.def.ro > 0) b.gap(dOpt("옵션 바꾸기 · 결정 " + Game.rerollCost(it).toInt(), 0xFF6B4AA8.toInt()) {
+                if (it.def.ro > 0) b.gap(dOpt("옵션 바꾸기 · 결정 " + Game.rerollCost(it).toInt(), 0xFF574878.toInt()) {
                     val n = Game.reroll(it); if (n != null) re?.invoke() else toast("결정이 모자라요") }, 6f)
-                b.gap(dOpt("벗어서 가방에 넣기", 0xFF5A4A3C.toInt()) {
+                b.gap(dOpt("벗어서 가방에 넣기", 0xFF3A3F4A.toInt()) {
                     if (Game.bag.size >= 20) toast("가방이 가득 찼어요") else { Game.equip[eq] = null; Game.bag.add(it); Game.invVer++; World.heroHp = minOf(World.heroHp, Game.maxHp()); Game.save(); d.dismiss() } }, 6f)
             }
         }
@@ -1855,18 +1855,18 @@ class MainActivity : Activity() {
         Game.ensureDeals()
         row(iconView(crop("e/xp_gem", 32, 1, 2)), false, null, null, { help("money") }) { t1, t2, _, b ->
             t1.text = "가진 것"; t2.text = "결정 " + Game.fmt(Game.crystals) + " · 강화석 " + Game.fmt(Game.stones) + " · 축복 " + Game.bless + " · 보호 " + Game.protect
-            setBtn(b, "안내", true, col = 0xFF7A4E2B.toInt())
+            setBtn(b, "안내", true, col = 0xFF2A313D.toInt())
         }
         row(iconView(die("purple", 1 + Game.attDay % 6)), false, null, null, { Attend.show(this) }) { t1, t2, _, b ->
             t1.text = "출석 보상 · " + (Game.attDay % 7 + 1) + "일째"
             t2.text = if (Attend.canClaim()) "오늘 보상을 받을 수 있어요: 결정 " + Attend.REWARD[Game.attDay % 7] else "오늘은 받았어요. 내일 또 와요"
-            setBtn(b, if (Attend.canClaim()) "받기" else "보기", true, col = if (Attend.canClaim()) 0xFF6B4AA8.toInt() else 0xFF5A3A3A.toInt())
+            setBtn(b, if (Attend.canClaim()) "받기" else "보기", true, col = if (Attend.canClaim()) 0xFF574878.toInt() else 0xFF4A2E32.toInt())
         }
         row(iconView(die("blue", 6)), false, null, null, { adsOffDay() }) { t1, t2, _, b ->
             val off = Game.adsOff()
             t1.text = if (off) "일반 광고 꺼짐 · " + adsLeft() + " 남음" else "일반 광고 하루 끄기"
             t2.text = if (off) "보상 광고(주사위 보너스)는 그대로 볼 수 있어요" else "광고 1편 보면 24시간 동안 배너·전면 광고 없음"
-            setBtn(b, if (off) "시간\n더하기" else "광고 보고\n끄기", true, col = 0xFF2B6BA8.toInt())
+            setBtn(b, if (off) "시간\n더하기" else "광고 보고\n끄기", true, col = 0xFF2E5578.toInt())
         }
         mulBar("주사위 보물 · 영구 +1%")
         for (i in Game.RELICS.indices) {
@@ -1876,7 +1876,7 @@ class MainActivity : Activity() {
             row(ic, false, null, null, {
                 val (k, c) = Game.relicPlan(i, mul)
                 if (Game.gold >= c) { val before = Game.relic[i] / 10; Game.gold -= c; World.goldShown = Game.gold; Game.relic[i] += k; Daily.add(1, k)
-                    if (Game.relic[i] / 10 > before) World.banner(r.nm + " Lv" + Game.relic[i] + "! 보너스 +5%", 0xFFFFD76A.toInt())
+                    if (Game.relic[i] / 10 > before) World.banner(r.nm + " Lv" + Game.relic[i] + "! 보너스 +5%", 0xFFE6CF9A.toInt())
                     Game.save() }
             }) { t1, t2, _, b ->
                 t1.text = r.nm + " Lv" + Game.relic[i]
@@ -1893,9 +1893,9 @@ class MainActivity : Activity() {
             S(ico("box10"), "장비 뽑기 10번", "B 등급 이상 1개 꼭 들어 있어요", { 900.0 }, 1) { openBox(10, false) },
             S(ico("box_plus"), "고급 장비 뽑기", "B 이상만 · S 5% · SS 0.9% · SSS 0.1%", { 300.0 }, 1) { openBox(1, true) },
             S(ico("stones"), "강화석 20개", "장비 강화에 써요", { Game.boxCost() * 1.5 }, 0) { Game.stones += 20; World.toast(null, "강화석 +20", 0xFF8FC4FF.toInt()) },
-            S(ico("bless"), "축복 주문서", "강화 성공 확률 +20%", { 30.0 }, 1) { Game.bless++; World.toast(null, "축복 주문서 +1", 0xFFFFD76A.toInt()) },
+            S(ico("bless"), "축복 주문서", "강화 성공 확률 +20%", { 30.0 }, 1) { Game.bless++; World.toast(null, "축복 주문서 +1", 0xFFE6CF9A.toInt()) },
             S(ico("protect"), "보호 주문서", "강화가 실패해도 단계가 안 떨어져요", { 50.0 }, 1) { Game.protect++; World.toast(null, "보호 주문서 +1", 0xFF8FC4FF.toInt()) },
-            S(ico("pot_gold"), "골드 2배 물약", "10분 동안 골드 2배 (겹치면 시간 추가)", { 40.0 }, 1) { val n = System.currentTimeMillis(); if (Game.goldBuff <= n) Game.goldBuffMul = 2.0; Game.goldBuff = maxOf(Game.goldBuff, n) + 600_000L; World.banner("골드 2배!", 0xFFFFCF4A.toInt()) },
+            S(ico("pot_gold"), "골드 2배 물약", "10분 동안 골드 2배 (겹치면 시간 추가)", { 40.0 }, 1) { val n = System.currentTimeMillis(); if (Game.goldBuff <= n) Game.goldBuffMul = 2.0; Game.goldBuff = maxOf(Game.goldBuff, n) + 600_000L; World.banner("골드 2배!", 0xFFE6C578.toInt()) },
             S(ico("pot_atk"), "힘의 물약", "10분 동안 공격력 2배", { 40.0 }, 1) { val n = System.currentTimeMillis(); Game.atkBuff = maxOf(Game.atkBuff, n) + 600_000L; World.banner("힘이 넘쳐요! 공격력 2배", 0xFFFF7A6E.toInt()) })
         for (x in shop) row(iconView(x.icon), false, null, null, {
             if (x.cur == 2) { watchAd { x.buy(); Game.save() }; return@row }
@@ -1904,11 +1904,11 @@ class MainActivity : Activity() {
             if (ok) { if (x.cur == 0) { Game.gold -= p; World.goldShown = Game.gold } else Game.crystals -= p; x.buy(); Game.save() }
         }) { t1, t2, _, b ->
             t1.text = x.nm; t2.text = x.sub; val p = x.price()
-            if (x.cur == 2) { setBtn(b, "광고 보기", true, col = 0xFF2B6BA8.toInt()); return@row }
-            setBtn(b, (if (x.cur == 0) "" else "결정 ") + Game.fmt(p), if (x.cur == 0) Game.gold >= p else Game.crystals >= p, col = if (x.cur == 0) 0xFF3D8C4A.toInt() else 0xFF6B4AA8.toInt())
+            if (x.cur == 2) { setBtn(b, "광고 보기", true, col = 0xFF2E5578.toInt()); return@row }
+            setBtn(b, (if (x.cur == 0) "" else "결정 ") + Game.fmt(p), if (x.cur == 0) Game.gold >= p else Game.crystals >= p, col = if (x.cur == 0) 0xFF3F6E58.toInt() else 0xFF574878.toInt())
         }
         val free = System.currentTimeMillis() > Game.freeRefresh
-        header("떠돌이 상인 · 4시간마다 바뀌어요", if (free) "무료 새로고침" else "새로고침 결정 20") {
+        header("떠돌이 상인 · 4시간마다 교체", if (free) "무료 새로고침" else "새로고침 결정 20") {
             if (System.currentTimeMillis() > Game.freeRefresh) { Game.freeRefresh = System.currentTimeMillis() + 3600_000L; Game.refreshDeals() }
             else if (Game.crystals >= 20) { Game.crystals -= 20; Game.refreshDeals() }
         }
@@ -1998,8 +1998,8 @@ class MainActivity : Activity() {
         val k = Game.awayK; val st = Game.awayStone; val gear = Game.awayGear.mapNotNull { Data.itemByKey[it] }; val mates = Game.awayMates.mapNotNull { Data.heroById[it] }
         Game.awayReset()
         fun box(big: String, small: String, gold: Boolean = false) = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; background = nine(if (gold) R.drawable.pix_card_gold else R.drawable.pix_card); setPadding(dpi(6f), dpi(9f), dpi(6f), dpi(9f))
-            addView(TextView(this@MainActivity).apply { text = big; typeface = Sprites.title; textSize = 19f; gravity = Gravity.CENTER; maxLines = 1; setTextColor(0xFFFFD76A.toInt()); setShadowLayer(1f, 2f, 2f, 0xFF140B05.toInt()) }, LinearLayout.LayoutParams(-1, -2))
-            addView(tv(12f, 0xFFD9C7A3.toInt()).apply { text = small; gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2)) }
+            addView(TextView(this@MainActivity).apply { text = big; typeface = Sprites.title; textSize = 19f; gravity = Gravity.CENTER; maxLines = 1; setTextColor(0xFFE6CF9A.toInt()); setShadowLayer(1f, 2f, 2f, 0xFF140B05.toInt()) }, LinearLayout.LayoutParams(-1, -2))
+            addView(tv(12f, 0xFFB4B9C4.toInt()).apply { text = small; gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2)) }
         val m = away / 60
         pixDialog("자리를 비운 동안", "계속") { b, _ ->
             val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -2009,19 +2009,19 @@ class MainActivity : Activity() {
             b.gap(box("골드 +" + Game.fmt(gold), "다음 창에서 주사위를 굴리면 더 받아요", true), 5f)
             if (st > 0) b.gap(dCard(dText("강화석 +" + st.toInt(), 14f, 0xFF8FC4FF.toInt())), 5f)
             for (h in mates) { val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = nine(R.drawable.pix_card_gold); setPadding(dpi(7f), dpi(5f), dpi(9f), dpi(6f)) }
-                r.addView(iconView(heroIcon(h), 0xFFFFCF4A.toInt()), LinearLayout.LayoutParams(dpi(38f), dpi(38f)))
-                r.addView(tv(14f, 0xFFFFD76A.toInt()).apply { text = "새로운 동료! " + h.nm; setPadding(dpi(9f), 0, dpi(4f), 0) }, LinearLayout.LayoutParams(0, -2, 1f))
+                r.addView(iconView(heroIcon(h), 0xFFE6C578.toInt()), LinearLayout.LayoutParams(dpi(38f), dpi(38f)))
+                r.addView(tv(14f, 0xFFE6CF9A.toInt()).apply { text = "새로운 동료! " + h.nm; setPadding(dpi(9f), 0, dpi(4f), 0) }, LinearLayout.LayoutParams(0, -2, 1f))
                 b.gap(r, 5f) }
             if (gear.isNotEmpty()) {
-                b.gap(dText("장비 " + gear.size + "개 획득", 14f, 0xFFFFD76A.toInt()), 10f)
+                b.gap(dText("장비 " + gear.size + "개 획득", 14f, 0xFFE6CF9A.toInt()), 10f)
                 for (def in gear.sortedByDescending { it.g }.take(8)) { val gr = Data.grades[def.g]
                     val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = nine(R.drawable.pix_card); setPadding(dpi(7f), dpi(5f), dpi(9f), dpi(6f)) }
                     r.addView(iconView(crop("g/" + def.ic, 0, 0, 0), gr.color), LinearLayout.LayoutParams(dpi(38f), dpi(38f)))
-                    r.addView(tv(14f, 0xFFFFF3DC.toInt()).apply { text = def.nm; setPadding(dpi(9f), 0, dpi(4f), 0) }, LinearLayout.LayoutParams(0, -2, 1f))
+                    r.addView(tv(14f, 0xFFE8E2D4.toInt()).apply { text = def.nm; setPadding(dpi(9f), 0, dpi(4f), 0) }, LinearLayout.LayoutParams(0, -2, 1f))
                     r.addView(tv(14f, gr.color).apply { text = gr.g + " 등급" })
                     b.gap(r, 4f)
                 }
-                if (gear.size > 8) b.gap(dText("그 밖에 " + (gear.size - 8) + "개 더", 12.5f, 0xFFB9A88C.toInt()), 4f)
+                if (gear.size > 8) b.gap(dText("그 밖에 " + (gear.size - 8) + "개 더", 12.5f, 0xFF8E95A3.toInt()), 4f)
             }
         }.setOnDismissListener { var i = 0
             fun step() { val h = mates.getOrNull(i++); if (h == null || i > 3) next() else newHero(h) { step() } }
@@ -2033,7 +2033,7 @@ class MainActivity : Activity() {
         if (Game.ecoNote) { Game.ecoNote = false; Game.save()
             pixDialog("숫자를 작게 새로 맞췄어요", "알겠어요") { b, _ ->
                 b.addView(dCard(dText("골드와 강화 숫자가 너무 커져서\n작은 숫자로 다시 짰어요.", 15f)))
-                b.gap(dCard(dText("처음부터: 골드, 훈련, 보물, 구역\n그대로: 영웅, 장비, 주사위, 패시브, 스킨, 결정, 영웅 레벨", 13.5f, 0xFFFFE7A8.toInt())), 5f) } }
+                b.gap(dCard(dText("처음부터: 골드, 훈련, 보물, 구역\n그대로: 영웅, 장비, 주사위, 패시브, 스킨, 결정, 영웅 레벨", 13.5f, 0xFFE8D8B0.toInt())), 5f) } }
         val (g, away) = Game.offlineGold()
         if (g > 0) {
             Game.last = System.currentTimeMillis()
