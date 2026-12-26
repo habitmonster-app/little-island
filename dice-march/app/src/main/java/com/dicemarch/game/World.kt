@@ -765,7 +765,7 @@ object World {
             }
             if (m.kind == 'n' && !dead && sx < ww - 30 && m.frz <= 0) Data.mateAtk[m.k]?.let { ma ->
                 if (m.sw > 0) { m.sw -= dt; if (m.sw <= 0) enemySkill(m, ma, sx, ln, hx) }
-                else { m.esT -= dt; if (m.esT <= 0 && (ma.st != 'd' || front == null)) { m.sw = .55f; m.esT = 5.5f + Random.nextFloat() * 3f; num(sx, ln - 74, ma.nm, ma.col.takeIf { it != 0xFFFFFFFF.toInt() } ?: 0xFFFFD9A0.toInt(), false) } }
+                else { m.esT -= dt; if (m.esT <= 0 && (ma.st != 'd' || front == null)) { m.sw = .55f; m.esT = 5.5f + Random.nextFloat() * 3f; num(sx, ln - 74, ma.nm + "!", 0xFFFFD9A0.toInt(), false) } }
             }
             if (m.kind != 'n' && !dead && sx < ww) {
                 val bs = Data.bosses[m.k]
