@@ -117,7 +117,7 @@ class MainActivity : Activity() {
         override fun onDraw(c: Canvas) {
             val s = min(width, height) / 390f
             World.vw = width / s; World.vh = height / s; World.fieldH = height / s; World.top = if (wp) 34f else 0f; World.wallpaper = wp
-            World.Z = World.pickZ(.47f, s)  // 사용자 2026-12-26: "캐릭이 좀 더 작았으면, 좀 더 멀리서 본다는 느낌" → .6 에서 줄임 (앱만. 배경화면은 .6 그대로)
+            World.Z = World.pickZ(.38f, s)  // 사용자 2026-12-26: "캐릭이 좀 더 작았으면, 좀 더 멀리서 본다는 느낌" → .6 에서 줄임 (앱만, 배경화면은 .6 그대로). 도트가 고르게 보이려면 1080 폭에서 .54 아니면 .36 뿐이라 .36 쪽
             Sweep.frame { World.tick(SystemClock.uptimeMillis()); World.render(c, s) }
             postInvalidateOnAnimation()
         }
