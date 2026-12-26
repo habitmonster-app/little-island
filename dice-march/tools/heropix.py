@@ -105,7 +105,7 @@ class Fig:
             for x in range(S):
                 if a[y, x]:
                     c = col(s.mat[y, x], s.lv[y, x])
-                    if rim and not s.lock[y, x] and Y[y, 0] < FY - 4 and s.lv[y, x] <= 3:      # 달빛 테두리: 뒤쪽 가장자리 두 칸
+                    if rim and not s.lock[y, x] and not (K < 1.1 and s.mat[y, x] == "skin") and Y[y, 0] < FY - 4 and s.lv[y, x] <= 3:      # 달빛 테두리: 뒤쪽 가장자리 두 칸
                         w = .5 if not b[y + 2, x + 3] else .22 if not b[y + 2, x + 4] else 0
                         if w: c = tuple(int(c[k] * (1 - w) + rim[k] * w) for k in range(3))
                     im[y, x] = c + (255,)
@@ -200,13 +200,15 @@ def eye(q, x=3.7, y=2.7, c="gem", lash=False, hair="leather", **_):
         for b, l in ((-1, 1), (0, 2), (1, 3), (2, 4)): D(0, b, c, l * .8); D(1, b, c, l * .8 if b < 2 else 3)
         D(-1, -1, "ffffff", 5); D(-1, 0, "f4f0ea", 4); D(-1, 1, "f4f0ea", 4); D(0, -1, "ffffff", 5); return
     for b in range(-1, 2 if K > 1.3 else 1): D(0, b, E, 1); K > 1.3 and D(1, b, E, 1)
-    K > 1.3 and D(0, -1, "ffffff", 5); lash and D(-1, -1, E, 1)
+    K > 1.3 and D(0, -1, "ffffff", 5); lash and K > 1.3 and D(-1, -1, E, 1)
 def face(q, skin="skin", lash=False, eyec="gem", mouth=True, bias=.46, hair="leather"):
     """둥글고 매끈한 옆얼굴: 코는 살짝만, 입과 주름은 안 그려요"""
     b = bias - (1.05 if FACE == "C" else 0); w = .5 * bool(lash)
     q.limb((-.6, 5), (-.6, 8.6), 2.1 - w * .5, 2.4 - w * .5, skin, bias=-.35)
     q.ball(1.4, 1.0, 5.8, 5.7, skin, bias=b, spec=False); q.ball(2.6, 3.4, 4.1, 3.4, skin, bias=b + .04, spec=False, ao=0); q.ball(6.6, 3.5, 1.0, .9, skin, bias=b + .1, spec=False, ao=0)
-    if FACE != "C": bx, by = q.P(1.6, 5.2); mat("f2a48c"); [q.f.px(int(bx * K) + k, int(by * K), "f2a48c", 3.5) for k in range(max(1, round(K * 1.4)))]
+    if FACE != "C": bx, by = q.P(1.6, 5.2); mat("f2a48c"); [q.f.px(int(bx * K) + k, int(by * K), "f2a48c", 3.5) if K > 1 else None for k in range(max(1, round(K * 1.4)))]
+    if K < 1.1 and FACE != "C":        # 작은 크기: 얼굴은 밝은 살색 한 덩어리로
+        e = (q.f.mat == skin) & ~q.f.lock; q.f.lv[e] = np.maximum(q.f.lv[e], 3)
     eye(q, c=eyec, lash=lash, hair=hair)
 def hd_paladin(q, p, c):
     pl = c.get("plume", "plume")
@@ -226,7 +228,9 @@ def hd_wizard(q, p, c):
     q.limb((-1.6, -1), (-.6, 5.6), 1.7, .8, h, bias=.12); [q.line((x, 1), (x - 1.6 + w * .3, 11), h, l, (h,)) for x, l in ((-5, 4.5), (-3.6, 1), (-2.2, 4))]; m = c["hat"]; b = c.get("band", "gold")
     prev = (0, -3); 
     for i, (x, y, r) in enumerate([(-.6, -7, 5), (-2, -11, 3.6), (-4.6, -14.4, 2.4), (-8.4 + w, -16 + w * .5, 1.3)]): q.limb(prev, (x, y), [6.2, 5, 3.6, 2.4][i], r, m, ao=0); prev = (x, y)
-    q.limb((-6.2, -4.2), (6.2, -3.8), 1.5, 1.5, b, bias=.2); q.ball(3.2, -4, 1.5, 1.5, "gem", bias=.2); q.limb((-12, -1.6), (0, -2.2), 1.3, 1.7, m, bias=.12); q.limb((0, -2.2), (10.6, -.9), 1.7, 1.1, m, bias=.06, ao=0); q.line((-11.6, -.6), (9.6, -.2), b, 3); [q.line((-3.4 + k * 1.2, -13 + k * 3), (.6 + k * 1.3, -12 + k * 2.6), m, 1, (m,)) for k in range(3)]; q.line((-3.4, -9), (-4.6, -5), m, 4.5, (m,)); q.dot(-2.4, -8.4, b, 4); q.dot(.6, -10.6, b, 3, 1); q.dot(2.4, -7.6, b, 3, 1)
+    q.limb((-6.2, -4.2), (6.2, -3.8), 1.5, 1.5, b, bias=.2); q.ball(3.2, -4, 1.5, 1.5, "gem", bias=.2); q.limb((-12, -1.6), (0, -2.2), 1.3, 1.7, m, bias=.12); q.limb((0, -2.4), (10.6, -1.4 - .8 * (K < 1.1)), 1.7, 1.1, m, bias=.06, ao=0); q.line((-11.6, -.6), (9.6, -.2), b, 3); [q.line((-3.4 + k * 1.2, -13 + k * 3), (.6 + k * 1.3, -12 + k * 2.6), m, 1, (m,)) for k in range(3)]; q.line((-3.4, -9), (-4.6, -5), m, 4.5, (m,)); q.dot(-2.4, -8.4, b, 4); q.dot(.6, -10.6, b, 3, 1); q.dot(2.4, -7.6, b, 3, 1)
+    if K < 1.1:        # 작은 크기: 챙 그늘에 얼굴이 묻히지 않게 살색과 눈을 다시
+        q.ball(3.2, 3.0, 3.6, 2.5, "skin", bias=.6, spec=False, ao=0); eye(q, y=3.0, lash=c.get("fem", 0))
 def hd_hood(q, p, c):
     m = c["hood"]; tr = c.get("trim"); dark = c.get("dark")
     q.poly([(-7, -2), (-9.6, 8), (-6, 11), (4, 10.4), (3, 6)], m, dg(X - q.o[0], [-7, -3]) * -1 + 3)
