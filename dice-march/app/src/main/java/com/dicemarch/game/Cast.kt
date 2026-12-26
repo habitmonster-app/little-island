@@ -45,7 +45,7 @@ object Cast {
         "peng" to Def(St.SWEEP, C(0xFFEEF7FF), C(0xFF8FBBE0), "snow"),
         "volt" to Def(St.SKY, C(0xFFFFE95C), C(0xFFE04A4A), "slam"))
 
-    class One(val id: String, val d: Def, val hx: Float, val hy: Float, val tx: FloatArray, val ground: Float, val seed: Int) { var t = 0f }
+    class One(val id: String, val d: Def, val hx: Float, val hy: Float, val tx: FloatArray, val ground: Float, val seed: Int) { var t = 0f; var mini = false }
     val list = ArrayList<One>()
     const val DUR = 1.5f
     var flash = 0f
@@ -60,6 +60,11 @@ object Cast {
         val xs = (if (targets.isEmpty()) listOf(hx + 200f) else targets.take(6)).map { hx + (it - hx) / S }.toFloatArray()
         list.add(One(id, d, hx, ground + (hy - ground) / S, xs, ground, Random.nextInt(1000)))
     }
+    /** 기본 공격에 붙는 작은 번개: 흔들림·번쩍임 없이 바로 떨어져요. 큰 번개가 막 떨어지는 중이면 생략 */
+    fun spark(id: String, hx: Float, hy: Float, x: Float, ground: Float) {
+        if (list.any { it.id == id && it.t < (if (it.mini) .35f else .6f) }) return
+        start(id, hx, hy, listOf(x), ground); list.last().apply { mini = true; t = .26f }
+    }
     /** 각 표적에 "맞는 순간" (초): 이때 흔들림·번쩍임 */
     fun hitTime(o: One, i: Int): Float = when (o.d.st) {
         St.SKY -> .35f + i * .12f
@@ -73,7 +78,7 @@ object Cast {
         val it = list.iterator()
         while (it.hasNext()) {
             val o = it.next(); val t0 = o.t; o.t += dt
-            for (i in o.tx.indices) { val h = hitTime(o, i); if (t0 < h && o.t >= h) { onHit(o.tx[i]); flash = max(flash, if (o.d.st == St.SKY) .12f else .07f) } }
+            for (i in o.tx.indices) { val h = hitTime(o, i); if (!o.mini && t0 < h && o.t >= h) { onHit(o.tx[i]); flash = max(flash, if (o.d.st == St.SKY) .12f else .07f) } }
             if (o.t >= DUR) it.remove()
         }
     }
@@ -209,10 +214,10 @@ object Cast {
                     if (al > 0) {
                         val topY = max(0f, g - TOP); val bottom = if (after < 0) topY + (g - topY) * k else g   // 번개는 화면 꼭대기가 아니라 영웅 위쪽 하늘에서
                         val bx = if (after < 0) x + (rnd(o, i * 31) - .5f) * 30 * (1 - k) else x
-                        zap(c, o, i * 31, x + (rnd(o, i * 31) - .5f) * 50, topY, bx, bottom, if (o.d.v == "slam") 6f else 4.5f, o.d.c1, al, true)
+                        zap(c, o, i * 31, x + (rnd(o, i * 31) - .5f) * 50, topY, bx, bottom, if (o.mini) 3f else if (o.d.v == "slam") 6f else 4.5f, o.d.c1, al, true)
                     }
-                    if (after > 0) { boom(c, o, x, g, after, glow, if (o.d.v == "slam") 1.3f else 1f)
-                        if (after < .25f) spr(c, "e/hit_spark", 48, min(4, (after / .05f).toInt()), 0, x, g - 26, 90f, 1f) }
+                    if (after > 0) { boom(c, o, x, g, after, glow, if (o.mini) .5f else if (o.d.v == "slam") 1.3f else 1f)
+                        if (after < .25f && !o.mini) spr(c, "e/hit_spark", 48, min(4, (after / .05f).toInt()), 0, x, g - 26, 90f, 1f) }
                 }
             }
         }

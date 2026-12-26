@@ -58,7 +58,7 @@ object World {
     private fun monMid(m: Mon): Float { val w = Sprites["m/" + m.k + "_walk"]; return lane() - (if (w != null) w.height / 4 * m.sc * .42f else 30f) }
 
     class Shot(var x: Float, var y: Float, val m: Mon, val h: Data.Hero) { val tr = ArrayList<FloatArray>(); var mk: Data.MateAtk? = null; var slot = 0; var back = false; var d0 = 0f; var hop = 0f }
-    class Actor { var st = "walk"; var t = 0f; var cd = .5f; var hitDone = false; var skT = 2f }
+    class Actor { var st = "walk"; var t = 0f; var cd = .5f; var hitDone = false; var skT = 2f; var fps = 22f }
     class Toast(val icon: String?, val txt: String, val col: Int) { var t = 0f }
     class Loot(val item: Item, val wx: Float) { var t = 0f; var fly = -1f; var x = 0f; var y = 0f }
     private val loots = ArrayList<Loot>()
@@ -184,6 +184,12 @@ object World {
     }
 
     private fun cellOf(m: Mon) = (Sprites["m/" + m.k + "_walk"]?.height ?: 192) / 4f
+    /** 무기 휘두르는 동작만 시작해요 (기술·방전용, 때리는 값은 따로). 번개가 내려오는 때에 맞춰 조금 천천히 */
+    private fun castSwing(i: Int) {
+        val a = acts.getOrNull(i) ?: return
+        if (a.st != "atk") { a.st = "atk"; a.t = 0f; a.hitDone = true }
+        if (a.t == 0f) a.fps = 12f
+    }
     private fun range(m: Mon) = 46 + m.sc * cellOf(m) * .42f
     fun target(): Mon? = mons.filter { !it.dead }.minByOrNull { it.wx }
 
@@ -202,6 +208,7 @@ object World {
         if (Random.nextDouble() < Tree.f("y3")) later(.12f) { mons.filter { !it.dead && it.wx - cam < ww }.randomOrNull()?.let { t -> addFx("hit_spark", 48, 5, 25f, 4, t.wx - cam, lane() - 60, 2f, true); hit(t, d * .6, 4, false) } }
         val targets = if (h.aoe) mons.filter { !it.dead && abs(it.wx - m.wx) < 70 * Game.area(h) } else listOf(m)
         if (h.aoe && ranged) boom(h.ess, m.wx - cam, lane() - 18, .7f * Game.area(h).toFloat())
+        if (h.id == "bolt") Cast.spark(h.id, slotX(max(0, slotOf(h.id))), lane() - 36, m.wx - cam, lane())   // 볼트는 칼이 맞을 때마다 작은 번개
         if (!m.dead) playSk(h.id, "hit", m.wx - cam, monMid(m), 0f, -1, if (crit) 1.3f else 1f)
         for (t in targets) {
             hit(t, d * (if (t === m) 1.0 else .6), h.ess, crit && t === m)
@@ -603,7 +610,7 @@ object World {
             noHitT += dt; bump("nohit", noHitT.toDouble())
             if (heroHp < maxHp * .3) bump("low", dt.toDouble())
             val inR = tg != null && tg.wx - cam - hx < range(tg)
-            walking = !inR
+            walking = !inR && !(acts[0].st == "atk" && acts[0].t < 8 / acts[0].fps)   // 휘두르는 동안은 멈춰 서요 (미끄러지지 않게)
             if (tg != null) standT += dt else standT = 0f
             if (has("serin") && standT > 2 && !shield) { shield = true }
         }
@@ -615,14 +622,14 @@ object World {
             val h = H(id)
             if (dead) continue
             if (a.st == "atk") {
-                if (i == 0 && !a.hitDone && a.t >= 3 / 22f) { a.hitDone = true; if (tg != null && tg.wx - cam - hx < range(tg) + 6) { val ma = Data.mateAtk[id.removePrefix("m_")].takeIf { Data.isMate(id) }; if (ma != null) mateStrike(h, tg, ma) else heroStrike(h, tg, 1.0, false) } }
-                if (a.t >= 8 / 22f) { a.st = if (walking) "walk" else "idle"; a.t = 0f }
+                if (i == 0 && !a.hitDone && a.t >= 3 / a.fps) { a.hitDone = true; if (tg != null && tg.wx - cam - hx < range(tg) + 6) { val ma = Data.mateAtk[id.removePrefix("m_")].takeIf { Data.isMate(id) }; if (ma != null) mateStrike(h, tg, ma) else heroStrike(h, tg, 1.0, false) } }
+                if (a.t >= 8 / a.fps) { a.st = if (walking) "walk" else "idle"; a.t = 0f }
             } else {
                 val want = if (walking) "walk" else "idle"; if (a.st != want) { a.st = want; a.t = 0f }
             }
             val canHit = if (i == 0) tg != null && tg.wx - cam - hx < range(tg) else tg != null && tg.wx - cam < ww * .98f
             if (canHit && a.cd <= 0 && a.st != "atk") {
-                a.st = "atk"; a.t = 0f; a.hitDone = false; a.cd = Game.heroIntv(h).toFloat()
+                a.st = "atk"; a.t = 0f; a.fps = 22f; a.hitDone = false; a.cd = Game.heroIntv(h).toFloat()
                 val hasProj = skm(id, "proj") != null
                 if (i > 0) { val sx = slotX(i) + 20; val sy = slotY(i) - 44; val m = tg!!; val ma = Data.mateAtk[id.removePrefix("m_")].takeIf { Data.isMate(id) }; later(.14f) { if (!m.dead && shots.none { it.mk != null && it.mk!!.st == 'd' && it.slot == i }) shots.add(Shot(sx, sy, m, h).apply { mk = ma; slot = i }) } }
                 // 원본 기본 공격 모습: 탄이 없는 무기(결계·베기·번개 등)나 대장은 영웅 자리에서 한 번 재생
@@ -630,14 +637,16 @@ object World {
             }
             // 고유 기술: 처음부터 모든 영웅이 써요 (번개·별똥별…). 변신하면 더 자주, 훨씬 세게
             val isTf = Game.tf.contains(id)
-            if (tg != null && tg.wx - cam < ww * .95f && a.skT <= 0) {
+            // 휘두르는 중이면 끝날 때까지 기다렸다가, 새로 휘두를 때 기술도 함께 나와요
+            if (tg != null && tg.wx - cam < ww * .95f && a.skT <= 0 && (a.st != "atk" || a.t == 0f)) {
+                castSwing(i)
                 a.skT = if (castEvery > 0) castEvery + i * .8f else h.scd.toFloat() * (if (isTf) 1f else 1.5f)
                 val p = Game.heroHit(h) * h.sx * (if (isTf) 1.0 else .4) * (1 + .1 * Game.st(id)) * Dice.skMul(id) * (1 + Tree.f("p1")) * Dice.buffSk()
                 if (isTf) num(slotX(i), slotY(i) - 120 - i * 40, h.tf, 0xFFFFD76A.toInt(), false)
                 // 원본 기술은 영웅 둘레의 시전 오라로(반투명·작게), 본 연출은 옆모습용 Cast 로
                 if (isTf && playSk(id, "sk", slotX(i), slotY(i) - 36, 0f, i, .8f)) sfx.last().al = 120
                 val tgs = mons.filter { !it.dead && it.wx - cam < ww }.sortedBy { it.wx }.take(6)
-                val one = if (Cast.DEF.containsKey(id)) { Cast.start(id, slotX(i), slotY(i) - 36, tgs.map { it.wx - cam }, ln); Cast.list.last() } else null
+                val one = if (Cast.DEF.containsKey(id)) { Cast.start(id, slotX(i), slotY(i) - 36, tgs.map { it.wx - cam - (if (it.wx - cam > hx + range(it)) 15f + (if (walking && i > 0) 27f else 0f) else 0f) }, ln); Cast.list.last() } else null
                 for ((j, m) in tgs.withIndex()) {
                     val dl = if (one != null) Cast.hitTime(one, j) else 0f
                     later(dl) { if (!m.dead) { if (!playSk(id, "hit", m.wx - cam, monMid(m), 0f, -1, 1.3f)) boom(h.ess, m.wx - cam, ln - 36, 1.1f); hit(m, p, h.ess, false) } }
@@ -654,7 +663,10 @@ object World {
         if (Game.party.isNotEmpty()) bump("time", dt.toDouble())
         // 시간 특성
         if (!dead && tg != null && tg.wx - cam < ww * .9f) {
-            if (has("bolt") && boltCharge >= 400) { boltCharge = 0f; val h = H("bolt"); say(slotOf("bolt"), "정전기 방전!", 0xFFFFE066.toInt()); mons.filter { !it.dead && it.wx - cam < vw }.forEach { boom(4, it.wx - cam, ln - 30, .9f); hit(it, Game.heroHit(h) * 3, 4, false) } }
+            if (has("bolt") && boltCharge >= 400) { boltCharge = 0f; val h = H("bolt"); say(slotOf("bolt"), "정전기 방전!", 0xFFFFE066.toInt()); castSwing(slotOf("bolt"))
+                val ts = mons.filter { !it.dead && it.wx - cam < vw }.sortedBy { it.wx }.take(6); val sl = slotOf("bolt")
+                Cast.start("bolt", slotX(sl), slotY(sl) - 36, ts.map { it.wx - cam }, ln); val one = Cast.list.last()
+                for ((j, m) in ts.withIndex()) later(Cast.hitTime(one, j)) { if (!m.dead) hit(m, Game.heroHit(h) * 3, 4, false) } }
             if (has("orin")) { orinT -= dt; if (orinT <= 0) { orinT = 45f; val h = H("orin"); mons.filter { !it.dead }.maxByOrNull { it.hp }?.let { s -> say(slotOf("orin"), "별똥별!", 0xFFFFB36B.toInt()); boom(0, s.wx - cam, ln - 40, 1.8f); shake = .3f; hit(s, Game.heroHit(h) * 8, 0, true) } } }
             if (has("echo")) { echoT -= dt; if (echoT <= 0) { echoT = 1.2f; hit(tg, Game.heroHit(H("echo")) * .5, 2, false) } }
             if (has("peng") && Game.hl >= 10) { pengT -= dt; if (pengT <= 0) { pengT = 2f; val n = min(5, Game.hl / 10); hit(tg, Game.heroHit(H("peng")) * .5 * n, 3, false); tg.frz = .6f } }
@@ -1213,7 +1225,7 @@ object World {
         if (dead) { drawFallen(c, i, id, x, y, sc); return }
         if (hitFlash > 0 && i == 0 && Game.optRed) { if ((Game.skinOn[id] ?: 0) > 0) heroSheet(c, id, "idle", 0, x, y, sc) else sheet(c, hs(id, "hit"), 0, 2, x, y, sc); return }
         val a = when (s.st) { "atk" -> "attack"; "walk" -> "walk"; else -> "idle" }
-        val fps = when (a) { "attack" -> 22f; "walk" -> 16f; else -> 6f }
+        val fps = when (a) { "attack" -> s.fps; "walk" -> 16f; else -> 6f }
         val img = hs(id, a)
         heroSheet(c, id, a, if (a == "attack") min(frames(img) - 1, (s.t * fps).toInt()) else (s.t * fps).toInt() % frames(img), x, y, sc)
         // 지팡이 끝 빛 (새 그림 영웅): 공격할 때는 지팡이를 따라가며 밝아져요
