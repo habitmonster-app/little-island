@@ -237,24 +237,24 @@ def make(zn, P, seed):
             for (dx, dy) in disc(vx - k * 1.2, 36 - k * 1.3, 2 + k * .25, 1.5 + k * .18): far.put(dx, dy, C("5a2a30"), 70)
     far.im.save(os.path.join(OUT, zn + "_far.png"))
     # mid: 뒷줄 (실루엣 + 위쪽 테두리 빛 한 줄)
-    mid = Can(TW, 70)
+    mid = Can(TW, 90)
     mp = dict(P); m = C(P["mid"]); mr = C(P["midrim"])
     mp["trunk"] = (m, m, mix(m, mr, .5)); mp["leaf"] = (m, mix(m, (0, 0, 0), .2), mix(m, mr, .6)); mp["stone"] = mp["leaf"]
     mp["caps"] = [mp["leaf"]]; mp["glow"] = None; mp["spot"] = None
-    row(mid, R, P["kinds"], 69, 18, 46, 22, mp, "mid")
+    row(mid, R, P["kinds"], 89, 26, 64, 22, mp, "mid")
     for y in range(mid.h):     # 땅 쪽은 안개로 살짝 묻히게
         for x in range(mid.w):
             p = mid.px[x, y]
-            if p[3]: mid.px[x, y] = p[:3] + (int(p[3] * (.85 - .25 * max(0, (y - 50) / 20))),)
+            if p[3]: mid.px[x, y] = p[:3] + (int(p[3] * (.85 - .25 * max(0, (y - 70) / 20))),)
     mid.im.save(os.path.join(OUT, zn + "_mid.png"))
     # trees: 앞줄 (크기·종류 제각각, 큰 것 뒤 / 작은 것 앞)
-    tr = Can(TW, 110)
-    row(tr, R, P["kinds"], 107, 30, 92, 30, P, "front")
+    tr = Can(TW, 140)
+    row(tr, R, P["kinds"], 137, 40, 118, 30, P, "front")
     # 덤불·풀 덩이: 나무 사이 아래쪽을 채워서 한 줄로 서 있는 느낌을 줄여요
     for i in range(16):
         x = R.randrange(TW); r = R.uniform(1.5, 3.5)
         lb, ld, ll = P["leaf"] if zn not in ("lava", "grave", "sand") else P["stone"]
-        shape_paint(tr, [(a, b) for (a, b) in disc(x, 107 - r * .5, r * 1.4, r) if b <= 109], lb, ld, ll)
+        shape_paint(tr, [(a, b) for (a, b) in disc(x, 137 - r * .5, r * 1.4, r) if b <= 139], lb, ld, ll)
     tr.im.save(os.path.join(OUT, zn + "_trees.png"))
     # ground: 윗면 (풀/눈/돌 껍질 + 가장자리 들쭉날쭉)
     g = Can(GW, 24); top, top2 = P["top"], P["top2"]; soil = P["soil"]
