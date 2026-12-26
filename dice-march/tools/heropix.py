@@ -176,7 +176,7 @@ def wings(f, o, kind, m, p):
         N = 7 if kind != "ice" else 5
         for i in range(N):
             an = math.pi + .95 - i * (.27 if kind != "ice" else .36) + fl; ln = 13 + 9 * math.sin((i + 1.4) / (N + 1) * math.pi); e = (o[0] + math.cos(an) * ln, o[1] - 0 + -math.sin(-an) * ln * 1.0)
-            if kind == "ice": f.poly([(o[0], o[1] - 1.5), e, (o[0], o[1] + 1.8)], m, 3 + i % 2)
+            if kind == "ice": f.poly([(o[0], o[1] - 2.4), ((o[0] + e[0]) / 2 - 1.5, (o[1] + e[1]) / 2 - 3), e, ((o[0] + e[0]) / 2 + 1.5, (o[1] + e[1]) / 2 + 2.6), (o[0], o[1] + 2.4)], m, 3 + i % 2)
             else: f.limb(o, e, 2.2, 1.5 if kind == "feather" else .5, m, bias=.12 + (i % 2) * .16)
     elif kind == "butterfly":
         for (dx, dy, rx, ry, a) in ((-9, 6, 7, 5, -.7), (-11, -8, 10, 7.5, .6)):
@@ -253,7 +253,7 @@ def hd_hair(q, p, c):
     if k == "fire":
         for i, (x, y) in enumerate([(-14, 3), (-15, -3), (-13, -9), (-8, -14), (-1, -15)]): q.limb((-2, -2), (x + w * .8, y + w * (i % 2) * 1.4), 4.6, .6, h if i % 2 else c.get("hair2", h), bias=.1, ao=int(i == 0))
     if k == "tie": q.limb((-5, -1), (-13 + w, 3 + w), 1.8, .7, c["band"]); q.limb((-5, 0), (-11 + w, 7), 1.6, .6, c["band"], bias=-.2)
-    face(q, lash=c.get("fem", 0), eyec=c.get("eyec", "gem"))
+    face(q, c.get("skin", "skin"), lash=c.get("fem", 0), eyec=c.get("eyec", "gem"))
     q.ball(-1.2, -2, 6.9, 6.2, h, top=1.0); q.ball(-3.6, 1.6, 3.4, 5, h); q.limb((0, -5), (5.6, -1.6), 2.5, 1.1, h, bias=.15); q.line((-4, -5), (0, -7), h, 5, (h,)); q.limb((-.4, 0), (.2, 4), 1.2, .7, h, ao=0)
     if c.get("band"): q.limb((-7, -2), (6.4, -2), 1, 1, c["band"], bias=.2); q.dot(4, -2, "gem", 3)
     if c.get("flower"):
@@ -278,7 +278,7 @@ def hd_mummy(q, p, c):
         q.limb((-7, -1), (7.4, -1), 1.1, 1.1, "gold", bias=.3); q.limb((6, -2), (8.4, -6), 1.1, .8, "gold"); q.dot(8, -6, "e03a4a", 3)
     else: q.limb((-6.4, -2.4), (7.2, -2.6), 1.4, 1.4, c["band"], bias=.15); q.dot(5, -2.8, "gem", 3)
 def hd_skull(q, p, c):
-    b = "e6dfc8"; q.limb((-1, 6), (-1, 9), 1.2, 1.2, b, bias=-.2); q.ball(-.2, -.8, 7.4, 7.2, b, bias=.12); q.poly([(-1, 4.4), (6.6, 4), (6, 8.6), (0, 8.6)], b, 3)
+    b = c.get("bonec", "e6dfc8"); q.limb((-1, 6), (-1, 9), 1.2, 1.2, b, bias=-.2); q.ball(-.2, -.8, 7.4, 7.2, b, bias=.12); q.poly([(-1, 4.4), (6.6, 4), (6, 8.6), (0, 8.6)], b, 3)
     q.ball(3.6, .8, 2.4, 2.4, "120e1a", bias=-.6); q.dot(3.6, .8, "ff5a3a", 4); q.dot(4.4, .8, "ff5a3a", 5); q.poly([(6, 2.4), (7.4, 4.2), (5.6, 4.2)], "120e1a", 0)
     for x in (1.4, 3.2, 5): q.line((x, 5.6), (x, 8), "120e1a", 1, (b,))
     q.line((0, 5.4), (6.4, 5.2), "120e1a", 1, (b,)); q.line((-4, -4), (-2, -2), b, 1, (b,))
@@ -307,8 +307,11 @@ def hd_plague(q, p, c):
     q.ball(3.6, .8, 2.8, 2.8, "3a3a44"); q.ball(3.6, .8, 1.9, 1.9, c["lens"], bias=.3); q.dot(3, .2, c["lens"], 5); q.line((-6, 1), (.8, .8), "leather", 1); h = c["hat"]
     q.poly([(-6, -3.6), (-5.4, -13), (5.4, -13), (6, -3.6)], h, dg(X - q.o[0], [-3.6, 1.6]) * -1 + 3); q.limb((-5, -13), (5, -13), 1, 1, h, bias=.2, ao=0); q.limb((-5.6, -5.4), (5.8, -5.2), 1.3, 1.3, c["lens"], bias=-.25); q.limb((-11.5, -2.8), (11.5, -2.4), 1.4, 1.2, h, bias=.15)
 def hd_golem(q, p, c):
+    if c.get("ice"): return hd_ice(q, p, c)
     s = c["skin"]; q.ball(0, 1, 7.4, 7, s); q.ball(-2, -4, 5, 4, s, bias=.1); q.ball(3.4, -2.6, 4.6, 3, s, .2); q.ball(3.6, 5, 4.4, 3.2, s, bias=-.05)
     q.line((-5, 0), (-2, 3), "ff8a2a", 3); q.line((-2, 3), (-3, 7), "ff8a2a", 4); q.line((-2, -7), (0, -3), "ff8a2a", 4); q.limb((3, 1.2), (6.6, 1.6), 1, .8, "ffb83a", bias=.5, ao=0); q.dot(5, 1.2, "ffe88a", 5); q.line((3.4, 5.6), (7, 5.2), "ff8a2a", 3)
+def hd_ice(q, p, c):
+    s = c["skin"]; q.ball(0, 1, 7.4, 7, s); q.ball(-2, -4, 5, 4, s, bias=.1); q.ball(3.6, 5, 4.4, 3.2, s, bias=-.05); [q.poly([(x - 2.4, -5), (x - 1.6 + x * .3, -13 + abs(x)), (x + 2.4, -4)], "c8f0ff", 3 + (x > -3)) for x in (-5, -1, 3)]; q.limb((2.6, 1.2), (6.8, 1.4), 1, .9, "f4ffff", bias=.6, ao=0); q.line((-5, 2), (-2, 5), "e8ffff", 4); q.line((3.4, 5.6), (7, 5.2), s, 0)
 def hd_yeti(q, p, c):
     s = c["skin"]
     for (x, y) in ((-3.4, 0), (2.6, -2)): q.limb((x, -5), (x - 5 + y * .5, -9), 2, 1.5, "8a94b0"); q.limb((x - 5 + y * .5, -9), (x - 4, -15), 1.5, .5, "b8c4e0")
@@ -347,7 +350,8 @@ def wp_staff(q, c, p):
     if k == "whirl":
         for i, r in enumerate((2, 3, 4)): q.limb((13 + i * 2.6, -r), (13 + i * 2.6, r), 1.2, 1.2, m, bias=.1 * i)
     if k == "scythe":
-        q.poly([(12, -1.5), (15, -9), (12, -17), (6, -22), (9.6, -15), (9.6, -8), (9, 1.6)], m, np.where((X - q.P(11.6, -10)[0]) * q.c + (Y - q.P(11.6, -10)[1]) * q.s > 0, 4, 2)); q.limb((9, 0), (13, 0), 2, 2, "3a3450")
+        g_ = 1 if c.get("atk") == "cast" or "ft" not in p and p.get("cast") is None or p.get("ft") is not None else -1      # 들고 있을 땐 날이 앞쪽으로 (얼굴을 안 가리게)
+        q.poly([(12, -1.5 * -g_), (15, 9 * g_), (12, 17 * g_), (6, 22 * g_), (9.6, 15 * g_), (9.6, 8 * g_), (9, -1.6 * g_)], m, np.where((X - q.P(11.6, 10 * g_)[0]) * q.c + (Y - q.P(11.6, 10 * g_)[1]) * q.s > 0, 4, 2)); q.limb((9, 0), (13, 0), 2, 2, "3a3450")
     if k == "shovel": q.poly([(12, -3.4), (18, -3.4), (22, 0), (18, 3.4), (12, 3.4)], "steel", np.where(Y < q.P(16, 0)[1], 4, 2)); q.limb((-17, -2), (-17, 2), 1, 1, wd)
     if k == "spear": q.poly([(12, -2.8), (16, -3), (27, 0), (12, 0)], m, 4); q.poly([(12, 2.8), (16, 3), (27, 0), (12, 0)], m, 2, ao=0); q.line((14, -.6), (25, -.4), m, 5, (m,)); q.limb((11.6, -3), (11.6, 3), 1.3, 1.3, "gold", spec=True)
     if k == "axe": q.poly([(9, -1), (7, -8), (12, -10.4), (17, -8), (15, -1)], "steel", np.where(Y < q.P(12, -7)[1], 4, 3)); q.line((8, -8.4), (16, -8.4), "steel", 5, ("steel",)); q.poly([(10, 1), (9, 5), (15, 5), (14, 1)], "steel", 2)
@@ -367,8 +371,10 @@ def wp_chain(q, c, p):
     sw = p.get("cast", 0); o = q.o; n = 9
     for i in range(n): t = i / (n - 1); x, y = (o[0] + t * 20, o[1] - math.sin(t * 3.1) * 5) if sw else (o[0] + math.sin(t * 5 + p.get("wave", 0) * .5) * 1.4 + t * 2, o[1] + t * 15); q.f.ball((x, y), 1.7, 1.2 if i % 2 else 1.8, "9a7ad8" if i % 2 else "steel", ao=int(i % 2)); 
     q.f.ball((x + 1, y + 1), 2.8, 2.8, "6a4ab0")
+def wp_claw(q, c, p):
+    for k in (-1.6, .2, 2): q.poly([(1, k - .8), (7.4, k * 1.3), (1, k + .8)], "f2f0ff", 4)
 def wp_pouch(q, c, p): o = q.o; q.f.ball((o[0] + 2, o[1] + 4), 3.8, 4.2, "9a6a3a"); q.f.limb((o[0], o[1] + .6), (o[0] + 4, o[1] + .6), 1, 1, "gold"); [q.f.dot(o[0] + x, o[1] + y, "8ae06a", 4) for x, y in ((1, -3), (4, -5), (6, -2))]
-WP = dict(sword=wp_sword, staff=wp_staff, dagger=wp_dagger, star=wp_star, bone=wp_bone, fan=wp_fan, flask=wp_flask, syringe=wp_syringe, chain=wp_chain, pouch=wp_pouch)
+WP = dict(sword=wp_sword, staff=wp_staff, dagger=wp_dagger, star=wp_star, bone=wp_bone, fan=wp_fan, flask=wp_flask, syringe=wp_syringe, chain=wp_chain, pouch=wp_pouch, claw=wp_claw)
 # ================= 사람 몸 조립 =================
 def human(c, p):
     f = Fig(); hx, hy = p["hip"]; ln = p.get("lean", 0); ch = (hx + math.sin(ln) * 12, hy - math.cos(ln) * 12); k = c.get("w", 1); A = c["arm"]; G = c["glove"]; F = c.get("fore", A); T = c["torso"]
@@ -378,6 +384,8 @@ def human(c, p):
         for i in range(n):
             a = 2.5 + i * (1.6 / max(1, n - 1)) if n > 1 else 3.4; w = math.sin(p.get("wave", 0) + i * .6) * 1.6; e1 = (hx - 4 + math.cos(a) * 11, hy - 1 + math.sin(a) * 9 + w); e2 = (hx - 4 + math.cos(a + .25) * 20, hy - 3 + math.sin(a + .25) * 19 + w)
             f.limb((hx - 3, hy - 2), e1, 1.6, c.get("tailw", 3.2), c["tail"]); f.limb(e1, e2, c.get("tailw", 3.2), 1, c["tail"], bias=.1, ao=0); f.ball(e2, 1.8, 1.8, c.get("tailtip", c["tail"]), ao=0)
+    if c.get("scarfback"): sw_ = math.sin(p.get("wave", 0)) * 2; f.limb((ch[0] - 3, ch[1] - 6), (ch[0] - 12, ch[1] - 5 + sw_), 2, 1.6, c["scarfback"]); f.limb((ch[0] - 12, ch[1] - 5 + sw_), (ch[0] - 21, ch[1] - 2 - sw_), 1.6, .7, c["scarfback"], bias=.12, ao=0)
+    if c.get("fuzz"): f.fur = (T, F)
     if c.get("cape"): cape(f, (ch[0] - 2.6, ch[1] - 3.6), p, c["cape"], c.get("capehem", "gold"), c.get("capel", 31))
     bs = (ch[0] + 4.2 * k, ch[1] - 2); bh = p["bh"]; be = ik(bs, bh, 6.4, 6.2, 1); aw = c.get("armw", 1)
     f.limb(bs, be, 2.4 * aw, 2.1 * aw, A, bias=-.3); f.limb(be, bh, 2.2 * aw, 1.9 * aw, F, bias=-.35); f.ball(bh, 2.1 * aw, 2.1 * aw, G, bias=-.3)
@@ -416,6 +424,8 @@ def human(c, p):
     f.ball(fh, 2.4 * aw, 2.3 * aw, G, bias=.08); pa = c.get("pad")
     if pa: f.ball((fs[0] - .3, fs[1] + 1.8), 4.8, 4, pa, .25, bias=-.18, spec=False); f.ball((fs[0] - .2, fs[1] + .4), 5.0, 4.2, pa, .2, bias=-.05, spec=False); f.ball((fs[0] - .1, fs[1] - 1), 5.2, 4.0, pa, .2); e_ = Loc(f, fs, .3); e_.line((-4.6, 1.2), (4, 1), pa, 5, (pa,)); e_.line((-4.4, 3), (3.8, 2.8), pa, 4.5, (pa,)); e_.ball(-.2, -1.4, 1.5, 1.5, "gem", bias=.1); [e_.dot(x, y, pa, l, 1) for x, y, l in ((-2.6, -1.4, 1), (2, -1.2, 1), (-.2, -3.6, 5), (-3.4, .2, 5), (2.8, .2, 5))]
     elif c.get("mantle"): f.poly([Q.P(-7, -5), Q.P(5.6, -5), Q.P(7.4, 1), Q.P(3, 3.4), Q.P(-3.6, 4.6), Q.P(-9, 2)], c["mantle"], dg(X - ch[0], [-6, -1, 4]) * -1 + 4); Q.line((-8.4, 2), (-3.6, 4), "gold", 4); Q.line((-3.6, 4), (3, 2.8), "gold", 3); Q.line((3, 2.8), (6.8, .8), "gold", 2); Q.ball(4.4, -3.6, 1.7, 1.7, "gem", bias=.2)
+    if c.get("orb") and p.get("cast") is not None: f.ball((fh[0] + 3, fh[1] - 2), 3.6, 3.6, c["orb"], bias=.35)
+    if c.get("fire"): [f.limb((q.P(x_, -6)), q.P(x_ + math.sin(p.get("wave", 0) + x_) - 1, -6 - h_), r_, .5, m_, bias=.3, ao=0) for x_, h_, r_, m_ in ((-4, 8, 3, "d8402a"), (3, 7, 2.6, "d8402a"), (-1, 11, 3.2, "f08a2e"), (0, 6, 2.2, "ffd84a"))]
     if c.get("spike"): f.poly([(fs[0] - 3, fs[1] - 3), (fs[0] - 6, fs[1] - 10), (fs[0] + 1, fs[1] - 4)], c["spike"], 4)
     return f
 # ================= 사람이 아닌 영웅 =================
@@ -423,7 +433,7 @@ def fox(c, p):
     f = Fig(); hx, hy = p["hip"]; hy += 4; s = c["skin"]; w = p.get("wave", 0); by = FY - 17 + (hy - FY + 16.6) * .5 + p.get("lean", 0) * -6
     prev = (hx - 9, by - 1)
     for i, (x, y, r) in enumerate([(-15, -5, 3), (-20, -12, 4), (-19, -21, 3.6)]): e = (hx + x, by + y + math.sin(w - i) * 1.2); f.limb(prev, e, [1.8, 3, 4][i], r, s, ao=int(i == 0)); prev = e
-    for (a, b, r) in ((0, "e0482a", 4), (.6, "ff9a2e", 3), (1, "ffe06a", 2)): f.limb((prev[0], prev[1] + 1), (prev[0] + 1 + math.sin(w * 2) * .8, prev[1] - 8 + a * 4), r, .4, b, bias=.3, ao=0)
+    for (a, b, r) in zip((0, .6, 1), c.get("flame", ("e0482a", "ff9a2e", "ffe06a")), (4, 3, 2)): f.limb((prev[0], prev[1] + 1), (prev[0] + 1 + math.sin(w * 2) * .8, prev[1] - 8 + a * 4), r, .4, b, bias=.3, ao=0)
     ff, bf = p["ff"], p["bf"]; g = lambda q, d: ((q[0] - CX) * .7 + hx + d, q[1])
     for (sx, q, d, bk) in ((-6, bf, -7, 1), (8, ff, 8, 1), (-9, ff, -10, 0), (5, bf, 5, 0)):
         t = g(q, d); kn = ik((hx + sx, by + 2), (t[0], t[1] - 1), 7.4, 7.4, 1 if sx < 0 else -1); f.limb((hx + sx, by + 2), kn, 3.4, 2.1, s, bias=-.35 * bk); f.limb(kn, (t[0], t[1] - 1.6), 2.0, 1.7, "3a2230", bias=-.2 * bk); f.limb((t[0] - .6, t[1] - 1), (t[0] + 2, t[1] - .9), 1.2, 1, "3a2230")
@@ -433,7 +443,7 @@ def fox(c, p):
     if p.get("cast"): f.glow.append(q.P(17, 4) + (p["cast"], "ff8a2e"))
     return f
 def penguin(c, p):
-    f = Fig(); hx, hy = p["hip"]; hy = FY - 17 + (hy - FY + 20.6); ln = p.get("lean", 0); n = "26324e"; ch = (hx + math.sin(ln) * 10, hy - 10); Q = Loc(f, ch, ln)
+    f = Fig(); hx, hy = p["hip"]; hy = FY - 17 + (hy - FY + 20.6); ln = p.get("lean", 0); n = c.get("skin", "26324e"); ch = (hx + math.sin(ln) * 10, hy - 10); Q = Loc(f, ch, ln)
     if c.get("cape"): cape(f, (ch[0] - 4, ch[1] - 4), p, c["cape"], "gold", 26, 1.1)
     for q, b in ((p["bf"], -.3), (p["ff"], 0)): f.limb((hx + (q[0] - CX) * .3, hy + 8), (q[0], q[1] - 2), 2.4, 1.8, "f0962e", bias=b); f.poly([(q[0] - 3, q[1] - 2.6), (q[0] + 2, q[1] - 2.8), (q[0] + 6.4, q[1]), (q[0] - 3.4, q[1])], "f0962e", 3 + int(b < 0) * -1)
     f.limb((ch[0] + 7, ch[1]), p["bh"], 2.8, 1.8, n, bias=-.3); f.ball((hx + math.sin(ln) * 3, hy - 2), 11, 13, n, ln * .5); f.ball((hx + 4.4 + math.sin(ln) * 3, hy - 1), 7, 10.6, "f2f4f8", ln * .5, bias=.12, spec=False)
@@ -461,7 +471,7 @@ def robot(c, p):
     return f
 # ================= 자세 =================
 HOLD = dict(staff=(13, -7, -1.36), sword=(8.5, -5.6, -1.0), other=(8.5, -5, -.5))
-def hold(c): return HOLD.get(c.get("wp"), HOLD["other"])
+def hold(c): x, y, a = HOLD.get(c.get("wp"), HOLD["other"]); return x + c.get("holdx", 0), y + c.get("holdx", 0) * .4, a + c.get("holdx", 0) * .06
 def idle(i, c):
     t = i / 4 * 2 * math.pi; b = [0, .6, 1, .6][i]; h = (CX, FY - 20.6 + b + c.get("crouch", 0)); x, y, a = hold(c)
     return dict(hip=h, ff=(CX - 4, FY), bf=(CX + 5, FY), fh=(CX + x, h[1] + y), bh=(CX + 8, h[1] - 1.5), sw=a, wave=t, lift=.05, plume=t, lean=.03)
@@ -513,6 +523,7 @@ def gob(c, p):
         w.limb((-4, 0), (6, 0), 1.3, 1.7, "7a4a2c"); w.limb((6, 0), (15, 0), 2.4, 4.2, "7a4a2c", bias=.08); w.limb((8.4, -3), (8.4, 3), .9, .9, "steel")
         for (x, y) in ((11, -4.6), (15.4, -4.6), (19, -1), (18, 3.4), (12.6, 4.8)): w.poly([(x - 1.3, y * .7), (x + 1.3, y * .7), (x + (.6 if x > 17 else 0), y * 1.45)], "steel", 4)
     f.limb(fs, fe, 3.4, 2.7, s, bias=.05); f.limb(fe, fh, 2.9, 2.7, s, bias=.05); mid = ((fe[0] + fh[0]) / 2, (fe[1] + fh[1]) / 2); f.ball(mid, 3.1, 3, "leather"); [f.line((mid[0] - 2 + k_, mid[1] - 2.4), (mid[0] - 1 + k_, mid[1] + 2.4), "leather", 1, ("leather",)) for k_ in (0, 2)]; f.line((fs[0], fs[1] + 1), (fe[0] + 1, fe[1] - 1), s, 4.5, (s,)); f.ball(fh, 3.2, 3, s, bias=.12)
+    if c.get("ghoul"): [f.dot(fs[0] - 5 + i_ * 2.4, fs[1] - 5 + i_ * .6, "e8dcc0", 4) for i_ in range(4)]; return f
     f.ball((fs[0] - .4, fs[1] - 1.4), 5.4, 4.4, "8a5a34", .2); [f.poly([(fs[0] + x - 1.6, fs[1] - 4), (fs[0] + x + 1.6, fs[1] - 4), (fs[0] + x - 1.4, fs[1] - 10 + abs(x))], "e8dcc0", 4) for x in (-3, 1.4)]
     return f
 def slime(c, p):
@@ -541,13 +552,14 @@ def wolf(c, p):
     q.line((1, -2.6), (5.4, -.8), d, 0); q.line((2, -1), (4.4, -.2), "ff5a2a", 4); q.dot(3, -.8, "ffd24a", 5); q.line((-1, 2), (1, 5), "c9c6d2", 3)
     return f
 def mon_pose(kind, k, i):
-    c = dict(wp="club"); p = dict(idle=idle, walk=walk, attack=attack)[k](i, dict(c, atk=MON[kind].get("atk", "slash")))
+    c = dict(MON[kind]); c.setdefault("wp", "club"); c.setdefault("atk", "slash"); p = dict(idle=idle, walk=walk, attack=attack)[k](i, c)
     if kind.startswith("goblin") and MON[kind].get("wpn") == "staff" and k != "attack": p["fh"] = (CX + 13, FY - 27 + (p["hip"][1] - FY + 20) * .6); p["sw"] = -1.4 + math.sin(p["wave"]) * .05
     elif kind.startswith("goblin") and k != "attack": p["fh"] = (CX + 3 + (p["fh"][0] - CX - 7) * .8, FY - 23 + (p["hip"][1] - FY + 20) * .6); p["sw"] = .12 + math.sin(p["wave"]) * .08; p["bh"] = (p["bh"][0], p["bh"][1] - 4)   # 몽둥이는 낮게: 얼굴을 안 가리게
-    if kind == "wolf" or "slime" in kind:
+    if c.get("beast") or c["make"] in (wolf, slime):
         p["run"] = k == "walk"
         if k == "attack": p["pounce"] = [-.3, -.5, -.4, .7, 1, .8, .3, 0][i]; p["hip"] = (CX - 4 + max(0, p["pounce"]) * 8, FY - 20.6 + (2 if i < 3 else 0))
         p["wave"] = p["wave"] if k != "attack" else i * .5
+    if c.get("reach"): p["fh"] = (p["fh"][0] + 6, p["fh"][1] - 5); p["bh"] = (p["bh"][0] + 5, p["bh"][1] - 7)      # 두 팔을 앞으로 뻗은 좀비 자세
     return p
 MON = {"goblin": dict(make=gob, skin="a3c23c"), "wolf": dict(make=wolf, skin="6f7690", dark="3a3d56"), "slime": dict(make=slime, skin="58c85a"), "blue_slime": dict(make=slime, skin="4a9cf0"),
  "goblin_spear": dict(make=gob, skin="93b83c", band="c8382c", wpn="staff", tip="spear", tipc="steel", atk="thrust"),
@@ -561,11 +573,96 @@ H = {
  "rumi2": dict(head="wizard", hat="e8a82c", band="c8382c", hair="e0762a", fem=1, torso="c8382c", arm="c8382c", fore="e8a82c", glove="skin", sleeve=1, thigh="mail", shin="leather", boot="gold", robe="e8a82c", robetrim="fff0b0", front="c8382c", belt="leather", pouch="c8382c", mantle="c8382c", w=.88, wings=("flame", "ff8a2e"), wp="staff", tip="flame", tipc="ff9a2e", wood="c89038", atk="cast"),
  "serin2": dict(head="hood", hood="e8f4ff", trim="5a9ad8", hair="9ccdf2", fem=1, crown=-7, crownm="8adcff", torso="b8dcf8", arm="e8f4ff", fore="b8dcf8", glove="skin", sleeve=1, thigh="mail", shin="6a8ab8", boot="6a8ab8", robe="cfe8fa", robetrim="8adcff", front="ffffff", belt="5a86c0", pouch="8adcff", fur="ffffff", cape="4a86d8", capehem="ffffff", capel=29, w=.88, wings=("ice", "9adcff"), wp="staff", tip="ice", tipc="6ad0ff", wood="8a9cc0", atk="cast"),
  "serin": dict(head="hood", hood="d4e4f6", trim="5a9ad8", hair="9ccdf2", band="gold", fem=1, torso="8fc0e8", arm="dfeaf6", fore="8fc0e8", glove="skin", sleeve=1, thigh="mail", shin="6a8ab8", boot="6a8ab8", robe="a8d0ee", robetrim="ffffff", front="eef6fc", belt="5a86c0", pouch="e8eef8", fur="ffffff", cape="7ab0e0", capehem="ffffff", capel=29, w=.88, wp="staff", tip="ice", tipc="6ad0ff", wood="8a9cc0", atk="cast"),
+ "kai": dict(head="hood", hood="33507e", trim="4a6ea8", mask="2a4066", band="6ab0f0", peak=1, torso="33507e", arm="33507e", fore="8a92a8", glove="2a3450", thigh="2a3450", shin="8a92a8", boot="1e2438", strap="6a4a2c", belt="6ab0f0", kilt="2a4066", scarfback="6ab0f0", w=.9, wp="star", tipc="6ad0ff", atk="throw"),
+ "kai2": dict(head="hood", hood="26222e", trim="e0362e", mask="1e1a26", band="e0362e", bandgem="ffd24a", peak=1, torso="26222e", arm="26222e", fore="5a5268", glove="1a1620", thigh="1e1a26", shin="5a5268", boot="1a1620", strap="e0362e", belt="e0362e", kilt="3a2230", cape="3a2a52", capehem="e0362e", capel=26, scarfback="e0362e", w=.9, wp="star", tipc="ff5a4a", atk="throw"),
+ "bone": dict(head="skull", torso="4a4250", ribs=1, arm="e6dfc8", fore="e6dfc8", glove="e6dfc8", armw=.72, legw=.7, thigh="e6dfc8", shin="e6dfc8", boot="cfc6aa", kilt="5a3a7a", belt="leather", cape="4a3468", capehem="7a5aa0", capel=27, w=.86, wp="bone", atk="throw"),
+ "bone2": dict(head="skull", crown=-8, torso="4a4250", ribs=1, arm="e6dfc8", fore="gold", glove="e6dfc8", armw=.78, legw=.76, thigh="e6dfc8", shin="gold", boot="gold", kilt="6a34a0", belt="gold", cape="7a34b8", capehem="gold", pad="gold", w=.9, wp="bone", atk="throw"),
+ "orin": dict(head="hood", hood="a8683a", trim="ffd27a", band="3a5ac0", bandgem="ffe27a", hair="6a4428", torso="b8763a", arm="b8763a", fore="b8763a", glove="skin", sleeve=1, thigh="mail", shin="leather", boot="leather", robe="c8843e", robetrim="ffd27a", front="3a4a90", belt="leather", pouch="3a5ac0", mantle="8a5228", wp="staff", tip="star", tipc="ffe06a", atk="cast"),
+ "orin2": dict(head="wizard", hat="2a3a7a", band="gold", hair="6a4428", halo=-17, torso="2a3a7a", arm="2a3a7a", fore="34489a", glove="skin", sleeve=1, thigh="mail", shin="leather", boot="gold", robe="2a3a7a", robetrim="ffe27a", front="5a78d8", belt="gold", pouch="gold", mantle="1e2a5e", cape="1e2a5e", capehem="ffe27a", wp="staff", tip="star", tipc="fff0a0", wood="c89038", atk="cast"),
+ "mor": dict(head="hood", hood="4a3a6a", dark="c8b8f0", torso="42345e", arm="42345e", fore="4a3a6a", glove="d8d0c0", sleeve=1, thigh="mail", shin="mail", boot="2a2240", robe="42345e", robetrim=None, tat=1, robel=19, belt="8a8298", cape="32284a", capehem="4a3a6a", wp="staff", tip="scythe", tipc="b8c4d8", wood="5a4030"),
+ "mor2": dict(head="hood", hood="262434", dark="5affa0", trim="3ac07a", torso="221f30", arm="221f30", fore="2a2840", glove="d8e8d8", sleeve=1, thigh="mail", shin="mail", boot="1a1826", robe="262434", robetrim="4affa0", robel=19, belt="4ad88a", cape="1c1a2a", capehem="4affa0", wp="staff", tip="scythe", tipc="6affb0", wood="3a3048"),
+ "pori": dict(head="mushroom", hat="d8322e", torso="4a8a3a", arm="4a8a3a", fore="skin", glove="skin", thigh="7a5a34", shin="7a5a34", boot="leather", kilt="3a6a30", belt="leather", strap="leather", pouch="9a6a3a", heady=2.5, w=.9, wp="pouch", atk="throw"),
+ "pori2": dict(head="mushroom", hat="d8322e", crown=-14, crownw=5, torso="7a3aa8", arm="7a3aa8", fore="9a5ac8", glove="skin", thigh="5a4030", shin="7a5a34", boot="gold", kilt="5a2a80", belt="gold", strap="gold", pouch="9a6a3a", cape="5a2a80", capehem="f6ecd8", fur="f6ecd8", heady=2.5, w=.9, wp="pouch", atk="throw"),
+ "aria": dict(head="hood", hood="7ab8ec", trim="gold", hair="b8dcf8", band="gold", bandgem="f08ad0", fem=1, torso="f0e2bc", arm="f0e2bc", fore="f6ecd0", glove="skin", sleeve=1, thigh="mail", shin="leather", boot="leather", robe="f0e0b0", robetrim="gold", front="7ab8ec", belt="gold", mantle="6aa4dc", w=.88, wp="staff", tip="crystal", tipc="f0a0e8", wood="c89038", atk="cast"),
+ "aria2": dict(head="hood", hood="8ac8f4", trim="gold", hair="c8e8ff", band="gold", bandgem="f08ad0", halo=-13, fem=1, torso="f4f2fa", arm="f4f2fa", fore="ffffff", glove="skin", sleeve=1, thigh="mail", shin="gold", boot="gold", robe="f4f2fa", robetrim="8ad0ff", front="f4b8e8", belt="gold", mantle="7ab8ec", w=.88, wings=("ice", "e0b0f4"), wp="staff", tip="crystal", tipc="ff9af0", wood="d8a848", atk="cast"),
+ "lilia": dict(head="hair", hair="e87ab8", flower="ffb0dc", fem=1, torso="3a9a4a", arm="3a9a4a", fore="52b45a", glove="skin", sleeve=1, thigh="mail", shin="leather", boot="leather", robe="34904a", robetrim="ff9ad0", front="7ad06a", belt="leather", mantle="2a7a3a", w=.88, wp="staff", tip="flower", tipc="ff7ac0", wood="5a8a3a", atk="cast"),
+ "lilia2": dict(head="hair", hair="6ac05a", flower="ff8acc", fem=1, torso="f07ab8", arm="f07ab8", fore="ff9ad0", glove="skin", sleeve=1, thigh="mail", shin="5a8a3a", boot="5a8a3a", robe="f07ab8", robetrim="8ae07a", front="ffd0e8", belt="5a8a3a", mantle="4aa84a", w=.88, wings=("feather", "7ad06a"), wp="staff", tip="flower", tipc="ff7ac0", wood="5a8a3a", atk="cast"),
+ "phoenix": dict(head="hair", style="fire", hair="e8482a", hair2="ff9a2e", band="gold", eyec="ffb23a", fem=1, torso="b8262a", arm="skin", fore="gold", glove="skin", thigh="b8262a", shin="gold", boot="e8702a", kilt="ff8a2e", belt="gold", collar="gold", cape="d8402a", capehem="ffb23a", capel=24, w=.86, wp="fan", atk="slash"),
+ "phoenix2": dict(head="hair", style="fire", hair="ff6a2a", hair2="ffd04a", band="gold", crown=-10, crownw=4.5, eyec="ffb23a", fem=1, torso="d8322a", arm="gold", fore="gold", glove="skin", thigh="b8262a", shin="gold", boot="gold", kilt="ffb23a", belt="gold", collar="gold", pad="gold", w=.86, wings=("flame", "ff8a2e"), wp="fan", atk="slash"),
+ "magma": dict(head="golem", skin="7a5648", torso="7a5648", arm="7a5648", fore="c8502a", glove="ff8a2a", thigh="6a4a40", shin="7a5648", boot="6a4a40", crack="ff8a2a", kilt="5a3e38", armw=1.45, legw=1.35, w=1.16, wp=None, atk="throw", orb="ff8a2a"),
+ "magma2": dict(head="golem", skin="9a4030", crown=-9, torso="9a4030", arm="9a4030", fore="e8702a", glove="ffb23a", thigh="7a342a", shin="9a4030", boot="7a342a", crack="ffd04a", kilt="5a2a28", belt="gold", spike="ff9a3a", armw=1.6, legw=1.45, w=1.22, wp=None, atk="throw", orb="ffb23a"),
+ "frost": dict(head="paladin", helm="steel", plume="e0483a", torso="6a9ad8", arm="mail", fore="steel", glove="steel", thigh="mail", shin="steel", boot="6a9ad8", knee="steel", pad="steel", plate=1, tab="e8f0fa", belt="leather", collar="steel", cape="3a6ac8", capehem="cfe4fa", wp="staff", tip="spear", tipc="8adcff", wood="7a8ab0", atk="thrust"),
+ "frost2": dict(head="paladin", helm="9ad0f4", horn=1, plume="5a9af0", torso="4a7ae0", arm="mail", fore="9ad0f4", glove="9ad0f4", thigh="mail", shin="9ad0f4", boot="4a7ae0", knee="gold", pad="9ad0f4", plate=1, tab="e8f0fa", belt="gold", collar="gold", cape="2a4ab8", capehem="8adcff", wings=("ice", "9adcff"), wp="staff", tip="spear", tipc="a8f0ff", wood="gold", atk="thrust"),
+ "yeti": dict(head="yeti", skin="dfe6f6", fuzz=1, torso="dfe6f6", arm="dfe6f6", fore="dfe6f6", glove="8fb4dc", thigh="cfd8ee", shin="dfe6f6", boot="8fb4dc", belly="f6faff", kilt="8a6a4a", armw=1.5, legw=1.4, w=1.16, wp=None, atk="slash", noarc=1),
+ "yeti2": dict(head="yeti", skin="eef4ff", fuzz=1, crown=-9, crownm="8adcff", torso="eef4ff", arm="eef4ff", fore="b8dcf8", glove="8fb4dc", thigh="dfe8fa", shin="eef4ff", boot="8fb4dc", belly="ffffff", kilt="3a6ac8", belt="gold", cape="4a86d8", capehem="ffffff", pad="9ad8ff", armw=1.6, legw=1.45, w=1.2, wp=None, atk="slash", noarc=1),
+ "gob": dict(head="goblin", skin="8ac04a", torso="7a3a8a", arm="8ac04a", fore="8ac04a", glove="8ac04a", thigh="8ac04a", shin="leather", boot="leather", robe="6a3480", robetrim="gold", robel=13, belt="leather", strap="leather", crouch=2, w=.92, wp="staff", tip="skull", tipc="6ad8ff", atk="cast"),
+ "gob2": dict(head="goblin", skin="8ac04a", feathers=1, band="gold", torso="a8302e", arm="8ac04a", fore="gold", glove="8ac04a", thigh="8ac04a", shin="gold", boot="leather", robe="b8382e", robetrim="ffd24a", robel=14, belt="gold", mantle="7a2420", cape="7a2420", crouch=2, w=.96, wp="staff", tip="skull", tipc="8ae8ff", atk="cast"),
+ "jar": dict(head="turban", hat="e8dcb8", scarf="4a8ac0", torso="d8b87a", arm="d8b87a", fore="e8d09a", glove="skin", sleeve=1, thigh="mail", shin="leather", boot="leather", robe="d8b87a", robetrim="4a8ac0", front="f0e2b8", belt="leather", pouch="leather", cape="b8905a", capehem="4a8ac0", wp="staff", tip="whirl", tipc="f0d088", atk="cast"),
+ "jar2": dict(head="turban", hat="ffc83a", scarf="d8322e", torso="e8b84a", arm="e8b84a", fore="ffd46a", glove="gold", sleeve=1, thigh="mail", shin="gold", boot="gold", robe="e8c05a", robetrim="d8322e", front="4a9ad0", belt="gold", mantle="c8902e", cape="d8a83a", capehem="d8322e", wings=("feather", "f0d898"), wp="staff", tip="whirl", tipc="ffe8a0", wood="c89038", atk="cast"),
+ "echo": dict(head="hood", hood="a88ae0", trim="gold", band="gold", bandgem="f08ad0", hair="d8c8f8", fem=1, torso="7a4ac0", arm="7a4ac0", fore="8a5ad0", glove="skin", sleeve=1, thigh="mail", shin="leather", boot="leather", robe="6e40b4", robetrim="gold", front="c8a8f4", belt="gold", mantle="5a3298", w=.88, wp="staff", tip="lantern", tipc="b88aff", atk="cast"),
+ "echo2": dict(head="hood", hood="b89af0", trim="gold", hair="e8d8ff", crown=-7, fem=1, torso="5a2ea0", arm="5a2ea0", fore="6e40b4", glove="skin", sleeve=1, thigh="mail", shin="gold", boot="gold", robe="4e2890", robetrim="ff9ad8", front="d8a8f4", belt="gold", mantle="42207a", w=.88, wings=("butterfly", "a87af0"), wp="staff", tip="lantern", tipc="ff9ae8", wood="c89038", atk="cast"),
+ "ramu": dict(head="mummy", wrap="dccfa8", band="6a4ab0", wrapt=1, torso="dccfa8", arm="dccfa8", fore="dccfa8", glove="cfc096", thigh="dccfa8", shin="dccfa8", boot="b8a87a", kilt="6a4ab0", belt="gold", w=.92, wp="chain", atk="throw"),
+ "ramu2": dict(head="mummy", wrap="dccfa8", band="gold", nemes=1, wrapt=1, torso="dccfa8", arm="dccfa8", fore="gold", glove="cfc096", thigh="dccfa8", shin="gold", boot="gold", kilt="f0e8d0", belt="gold", collar="2a5ab8", mantle="gold", cape="2a5ab8", capehem="gold", w=.96, wp="chain", atk="throw"),
+ "gron": dict(head="orc", skin="6aa858", hair="4a3426", torso="9a6a3a", arm="6aa858", fore="leather", glove="6aa858", thigh="5a6a3a", shin="leather", boot="leather", kilt="7a5230", strap="4a7a3a", belt="leather", pouch="7a9a3a", armw=1.35, legw=1.2, w=1.12, wp="staff", tip="shovel"),
+ "gron2": dict(head="orc", skin="6aa858", hair="3a8a3a", leafs=1, torso="7a5a34", arm="6aa858", fore="6a8a3a", glove="6aa858", thigh="4a6a34", shin="6a8a3a", boot="5a4028", kilt="4a9a3a", strap="gold", belt="gold", pad="5aa84a", cape="3a7a34", capehem="8ad06a", armw=1.45, legw=1.25, w=1.16, wp="staff", tip="shovel", wood="5a8a3a"),
+ "pim": dict(head="imp", skin="d8483e", torso="343244", lapel="5ad06a", arm="343244", fore="343244", glove="d8483e", thigh="2a2838", shin="2a2838", boot="1a1824", belt="leather", kilt="343244", tails=1, tail="d8483e", tailw=1.3, tailtip="8a1e24", armw=.9, legw=.85, crouch=2, w=.86, wp="flask", tipc="7ae04a", atk="throw"),
+ "pim2": dict(head="imp", skin="e0403a", torso="2a2434", lapel="b44af0", arm="2a2434", fore="gold", glove="e0403a", thigh="2a2434", shin="gold", boot="1a1824", belt="gold", kilt="4a1e2e", wings=("bat", "8a2a34"), tails=1, tail="e0403a", tailw=1.4, tailtip="ffb23a", crown=-8, crownw=4.5, armw=.95, legw=.9, crouch=1, w=.9, wp="flask", tipc="c05aff", atk="throw"),
+ "hoya": dict(make=lambda c, p: fox(c, p), skin="f0803a", atk="cast"),
+ "hoya2": dict(head="hair", hair="f0803a", ears="f0803a", fem=1, eyec="ffb23a", band="e0362e", torso="e0402e", arm="fff2e0", fore="fff2e0", glove="skin", sleeve=1, thigh="mail", shin="fff2e0", boot="8a2a24", robe="e0402e", robetrim="ffd24a", front="fff2e0", robel=15, belt="gold", w=.88, tails=9, tail="f0803a", tailtip="fff2e0", tailw=2.6, wp="fan", atk="cast"),
+ "veno": dict(head="plague", hat="2e2c3a", coat="2e6a44", lens="6af07a", torso="2e6a44", arm="2e6a44", fore="2e6a44", glove="4a3a30", sleeve=1, thigh="mail", shin="leather", boot="2a2230", robe="286040", robetrim="6af07a", belt="leather", pouch="leather", strap="leather", cape="1e4630", capehem="3a8a5a", wp="syringe", atk="thrust"),
+ "veno2": dict(head="plague", hat="241e34", coat="4a2e7a", lens="c87aff", torso="4a2e7a", arm="4a2e7a", fore="5a3a90", glove="2a2230", sleeve=1, thigh="mail", shin="gold", boot="2a2230", robe="42286e", robetrim="c87aff", belt="gold", mantle="2e1e50", cape="2a1c48", capehem="c87aff", wings=("bat", "4a3470"), wp="syringe", atk="thrust"),
+ "nyang": dict(head="cat", skin="b8a4dc", torso="3e3064", arm="3e3064", fore="b8a4dc", glove="b8a4dc", thigh="32284e", shin="b8a4dc", boot="a08cc8", kilt="32284e", belt="gold", collar="gold", tails=1, tail="b8a4dc", tailw=1.9, tailtip="c08aff", w=.88, wp="claw", atk="slash"),
+ "nyang2": dict(head="cat", skin="dccff8", halo=-15, torso="5a34a0", arm="5a34a0", fore="gold", glove="dccff8", thigh="42287a", shin="dccff8", boot="c8b8ec", kilt="42287a", belt="gold", collar="gold", cape="6a3ac0", capehem="c89aff", tails=3, tail="dccff8", tailw=2.2, tailtip="c08aff", w=.92, wp="claw", atk="slash"),
+ "peng": dict(make=lambda c, p: penguin(c, p), helm="9ac4e4"),
+ "peng2": dict(make=lambda c, p: penguin(c, p), helm="gold", crown=1, cape="c8322e"),
+ "volt": dict(make=lambda c, p: robot(c, p), skin="a8b0bc", lens="5ae8f8", atk="cast"),
+ "volt2": dict(make=lambda c, p: robot(c, p), skin="4a7ad8", lens="6af0ff", atk="cast"),
 }
+# ================= 스킨 75벌 =================
+# (바탕, 둘째 색, 장식) x 보통·화려·전설. 이름은 게임의 Skins.kt 와 같은 순서. 화려는 왕관, 전설은 날개와 둘레 빛이 더해져요
+SKIN = {
+ "rumi": ("4a9a4a 7a5a34 e8d87a", "5aa8e8 e8f4ff bfe8ff", "f0e6c8 e8a82c gold"), "kai": ("c8322e f4f0ea 5ac05a", "5a3aa0 2a1c4a e06ad0", "b81e2a 2a1418 gold"), "serin": ("6ac8a0 e0f4d8 gold", "e8702e c8302a ffd86a", "e8f2ff 5a9ae8 8ae0ff"),
+ "bolt": ("c4ccda c0283a gold", "3aa860 1e5a3a f0e08a", "ffc83a f4f0e4 ff8a2e"), "bone": ("9ad0f4 2a5a9a bfe8ff", "f4cc5a a8722a fff0a0", "b89af0 3a1e6a b45aff"), "orin": ("3a8a4a 6a4a2a f0e08a", "d85a8a 8a2a54 ffd0e0", "3a3ab0 8a5af0 fff0a0"),
+ "mor": ("8a94a8 4a5468 e0e8f4", "9a1e2a 4a0e18 ff6a5a", "5a3a9a 2a1a50 ffb25a"), "pori": ("3a78d8 2a4a8a ffe08a", "e8b82a a8722a fff0b0", "7a5af0 3a2a90 ffe88a"), "aria": ("4aa0f0 f4f8ff bfe8ff", "f49ac0 fff0f6 8ad06a", "ffc84a fff4d8 ff9a3a"),
+ "lilia": ("d8702a 9a3a22 ffd06a", "f08ac0 ffd8ea 8ad86a", "4ac05a e8f0b0 gold"), "phoenix": ("3aa848 e0d83a ffff9a", "9a4ae0 e07af0 ffc0ff", "3a7af0 8ad8ff ffffff"), "magma": ("b87a3a 6a4a2a 6af0d8", "8a4ad8 4a2a8a f0a0ff", "a8281e 4a1418 ffd04a"),
+ "frost": ("b8c4d8 5a6a8a ffffff", "c8323a 6a1a2a ffd0a0", "f0c040 fff0c0 ff9a3a"), "yeti": ("f8b8d8 e07ab0 ffffff", "f8e87a d8a83a ffffff", "7af0dc 4a8ae0 e0a0ff"), "gob": ("2a5ac8 1a2a6a 8ae0ff", "d89a2a 8a4a1e fff0a0", "7a2ac0 3a1470 gold"),
+ "jar": ("3a4a7a 222a4a d8c07a", "c84a3a 6a2222 f4d8a0", "f8c84a fff4d8 e0382e"), "echo": ("a8b0c4 5a6480 ffffff", "4ad0a8 f49ad0 ffe0f4", "7a80e8 d8dcff fff4b0"), "ramu": ("d8b478 a87a3a gold", "5a5478 2a2440 gold", "ffd45a d8602a ffffff"),
+ "gron": ("c8502a 5a2a1e ffb03a", "5aa4e0 2a4a8a e8f8ff", "e8702a 8a1e1a gold"), "pim": ("7ac0f8 2a4a8a ffffff", "f8b02a 9a2a1a fff0a0", "c03a8a 2a1a4a c87aff"), "hoya": ("f0b84a fff0d0 gold", "4a3a4e e0405a ff8a9a", "bfe4ff ffffff 6ac8ff"),
+ "veno": ("3a7a3a 1e3a22 d8e86a", "a8242e 3a1018 ffb0a0", "2aa88a 14403a gold"), "nyang": ("4a4a5e 1e1e2a ffd24a", "f4f2fa a8a0c0 gold", "8a9af8 3a2a8a fff0a0"), "peng": ("c8486a ff9ac0 fff0a0", "4a7ac0 bfe0ff gold", "8a5a1e ffd04a ffffff"), "volt": ("c4ccd8 6a7488 5ae8f8", "f0b83a 8a5a1e ffff9a", "2ac8c0 145a6a e0ffff")}
+_MAIN = {"hat", "hood", "robe", "helm", "coat", "wrap", "sash"}; _SEC = {"cape", "mantle", "front", "scarf", "plume", "pouch", "tab", "lapel", "scarfback", "mask", "petal", "strap"}; _TRIM = {"trim", "band", "robetrim", "capehem", "collar", "belt", "tipc", "tailtip", "lens", "crack", "orb", "fur", "bandgem", "blade"}
+def recolor(id, n):
+    c = dict(H[id]); b = id.rstrip("2"); A, B, T = SKIN[b][n - 1].split(); beast = b in ("magma", "yeti", "nyang", "pim", "gron", "hoya", "volt", "peng"); m0 = c.get("skin") if beast and b != "peng" else c.get("torso")
+    if beast and "torso" in c and b not in ("magma", "yeti"): c = {k: (B if k in ("torso", "kilt", "thigh") or (k in ("arm", "robe", "shin") and v != m0) else v) for k, v in c.items()}
+    o = {k: A if (k in _MAIN or (isinstance(v, str) and v == m0)) else B if k in _SEC else T if k in _TRIM else v for k, v in c.items()}
+    if not beast: o["arm"] = A if c.get("arm") not in ("skin", "mail") and b != "gob" and b != "bone" else c.get("arm"); o["fore"] = B if c.get("sleeve") else c.get("fore"); o["kilt"] = B if c.get("kilt") else None
+    if c.get("head") == "paladin": o["helm"] = A; o["plume"] = B
+    if b == "bone": o.update({k: A for k in ("arm", "fore", "glove", "thigh", "shin", "boot")}, bonec=A)
+    if b in ("lilia", "phoenix"): o["hair"] = A if b == "phoenix" else B; o["hair2"] = B; o["flower"] = T; o["torso"] = A
+    if b == "peng": o.update(skin=A, helm=B); o["cape"] = T if c.get("cape") or n == 3 else None
+    if b == "hoya": o["flame"] = (A, T, "ffffff")
+    if c.get("wings"): o["wings"] = (c["wings"][0], T)
+    if n == 2 and "make" not in c and o.get("crown") is None and c["head"] in ("hood", "hair", "skull", "golem", "yeti", "orc", "cat", "imp"): o["crown"] = -8; o["crownw"] = 5
+    if n == 3:
+        o["aura"] = T
+        if "make" not in c: o.setdefault("wings", ("feather" if b not in ("serin", "frost", "yeti", "echo") else "ice" if b != "echo" else "butterfly", T)); o["pad"] = o.get("pad") or (T if not c.get("mantle") else None)
+        if "make" not in c and o.get("crown") is None and c["head"] in ("hood", "hair", "skull", "golem", "yeti", "orc", "cat"): o["crown"] = -8; o["crownw"] = 5.4
+        if b == "peng": o["crown"] = 1
+    return o
+def aura(im, m):
+    """전설 스킨: 몸 둘레 두 겹 빛"""
+    a = np.array(im); k = a[..., 3] > 0; c = M[mat(m)][4]; d = k.copy()
+    for al in (150, 60):
+        e = d.copy(); e[1:] |= d[:-1]; e[:-1] |= d[1:]; e[:, 1:] |= d[:, :-1]; e[:, :-1] |= d[:, 1:]; n = e & ~d; a[n] = tuple(c) + (al,); d = e
+    return Image.fromarray(a)
 def draw(id, k, i):
-    if id in MON: c = MON[id]; return c["make"](c, mon_pose(id, k, i)).out()
+    if "_s" in id and id not in MON:
+        id_, n = id.rsplit("_s", 1); H[id] = H.get(id) or recolor(id_, int(n)); im = draw_(id, k, i); return aura(im, H[id]["aura"]) if H[id].get("aura") else im
+    return draw_(id, k, i)
+def draw_(id, k, i):
+    if id in MON:
+        c = MON[id]; im = c["make"](c, mon_pose(id, k, i)).out(); return slash(im, i) if k == "attack" and c.get("arc") else im
     c = H[id]; p = dict(idle=idle, walk=walk, attack=attack)[k](i, c); im = (c.get("make") or human)(c, p).out()
-    return slash(im, i) if k == "attack" and c.get("atk", "slash") == "slash" else im
+    return slash(im, i) if k == "attack" and not c.get("noarc") and c.get("atk", "slash") == "slash" else im
 N = dict(idle=4, walk=8, attack=8)
 # ================= 게임 시트로 내보내기 =================
 # 칸 = 72칸 좌표를 K 배로 그린 뒤 아래 여백 3칸을 맞춘 정사각. 4줄(앞·왼·오·뒤) 가운데 왼쪽 줄만 뒤집고 나머지는 오른쪽 모습
@@ -592,6 +689,7 @@ def export(a_dir, ids, C=None):
         mon = id in MON; d = os.path.join(a_dir, "m" if mon else "h", id + "_"); fr = {k: [draw(id, k, i) for i in range(n)] for k, n in N.items()}
         for k in N:
             if not (mon and k == "idle"): save([cellof(f, C) for f in fr[k]], d + k + ".png")
+        if "_s" in id and not mon: continue      # 스킨은 서기·걷기·공격만 (맞기·쓰러짐은 게임에서 서기 그림을 기울여 써요)
         hurt = fr["idle"][0]; hz = [tint(hurt, .7), tint(hurt, .35, (255, 120, 100))]; save([cellof(spin(f, -7, C, C - 3), C) if f.width == C else spin(f, -7, C, C - 3) for f in hz], d + "hit.png")
         sg = [(-4, .0, .75), (-16, .0, .3), (-38, .12, .1), (-62, .35, 0), (-80, .62, 0), (-88, .85, 0)]; save([crumble(tint(spin(hurt, a, C, C - 3, 0, 6 * -a / 88), w), k) for a, k, w in sg], d + "death.png")
         if not mon:

@@ -936,8 +936,8 @@ class MainActivity : Activity() {
         val key = h.id + (if (Game.tf.contains(h.id)) "2" else "")
         val skin = Game.skinOn[h.id] ?: 0
         return heroIconCache.getOrPut(key + (if (skin > 0) "_s" + skin else "")) {
-            // 얼굴 그림은 빛·날개 없는 깔끔한 쪽으로: 전설(큰 칸)은 초상화 그림을 써요
-            if (skin == 3) Sprites["h/" + h.id + "_s3_pt"]?.let { return@getOrPut BitmapDrawable(resources, it).apply { paint.isFilterBitmap = false } }
+            // 스킨도 촘촘한 초상화 그림을 써요
+            if (skin > 0) Sprites["h/" + h.id + "_s" + skin + "_pt"]?.let { return@getOrPut BitmapDrawable(resources, it).apply { paint.isFilterBitmap = false } }
             if (skin == 0) Sprites["h/" + key + "_pt"]?.let { return@getOrPut BitmapDrawable(resources, it).apply { paint.isFilterBitmap = false } }
             val bm = (if (skin > 0) Sprites["h/" + key + "_s" + skin + "_idle"] ?: Sprites["h/" + h.id + "_s" + skin + "_idle"] else null) ?: Sprites["h/" + key + "_idle"] ?: return@getOrPut null
             val cell = bm.height / 4

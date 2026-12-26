@@ -534,12 +534,12 @@ object Sprites {
     }
 
     operator fun get(name: String): Bitmap? {
-        // 몬스터 동료는 몬스터 그림을 그대로 써요: 서기·걷기·공격 = 걷기 그림, 맞기 = 맞기, 쓰러짐 = 죽는 그림 (스킨·초상화는 없어요)
+        // 몬스터 동료는 몬스터 그림을 그대로 써요: 서기·걷기 = 걷기 그림, 공격 = 공격, 맞기 = 맞기, 쓰러짐 = 죽는 그림 (스킨·초상화는 없어요)
         if (name.startsWith("h/m_")) {
             val r = name.substring(4); val i = r.lastIndexOf('_'); if (i < 0) return null
             val k = r.substring(0, i); val a = r.substring(i + 1)
             if (a == "pt" || Regex(".*_s[0-9]$").matches(k)) return null
-            return get("m/" + k + "_" + (when (a) { "hit" -> "hit"; "death", "down" -> "death"; else -> "walk" }))
+            return get("m/" + k + "_" + (when (a) { "hit" -> "hit"; "death", "down" -> "death"; "attack" -> "attack"; else -> "walk" }))
         }
         synchronized(cache) { if (cache.containsKey(name)) return cache[name] }
         val t0 = System.nanoTime()
@@ -556,8 +556,9 @@ object Sprites {
     fun text(name: String): String? = try { ctx!!.assets.open(name).bufferedReader().use { it.readText() } } catch (e: Exception) { null }
 
     /** 지금 지역 몬스터와 파티 영웅 그림만 남기고 놓아 준다 (메모리 절약). */
-    fun keepOnly(mons: Set<String>, heroes: Set<String>) {
+    fun keepOnly(mons: Set<String>, heroes: Set<String>, zone: String) {
         val drop = synchronized(cache) { cache.keys.toList() }.filter {
+            (it.startsWith("bg/") && !it.startsWith("bg/" + zone + "_")) ||
             (it.startsWith("m/") && mons.none { p -> it.startsWith("m/" + p + "_") }) ||
             (it.startsWith("sk/") && heroes.none { p -> it.startsWith("sk/" + p + "_") }) ||
             (it.startsWith("h/") && !it.startsWith("h/pengpet") && heroes.none { p -> it.startsWith("h/" + p + "_") || it.startsWith("h/" + p + "2_") })
