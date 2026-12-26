@@ -189,28 +189,25 @@ def crown(q, y, m="gold", x=0, w=6, gem="gem"):
 def halo(q, y, m="ffe27a"):
     q.limb((-5, y), (6, y), 1.7, 1.7, m, ao=0, bias=.3); q.line((-3, y), (4, y), m, 1)
 # ================= 머리 =================
-def eye(q, x=4.4, y=2.6, c="gem", brow=True, lash=False, hair="leather"):
-    """눈: 눈꺼풀 선, 흰자, 두 톤 눈동자, 반짝임. lash = 크고 둥근 눈"""
-    ex, ey = q.P(x, y); f = q.f; i, j = int(ex * K), int(ey * K); D = lambda a, b, m, l: (mat(m), f.px(i + a, j + b, m, l)); W = "f4f0ea"
-    if lash:
-        for a in range(-2, 3): D(a, -2, "mail", 0)
-        D(-3, -1, "mail", 0); D(2, -1, "mail", 0); D(-2, -1, W, 4); D(-2, 0, W, 4); D(-2, 1, W, 3); D(-1, -1, W, 4)
-        for b, l in ((-1, 0), (0, 1.5), (1, 3)): D(0, b, c, l); D(1, b, c, l * .8); D(-1, b + (b < 0), c, l) if b >= 0 else None
-        D(0, -1, "ffffff", 5); D(-1, 2, "skin", 1.5); D(0, 2, "skin", 1); D(1, 2, "skin", 1); [D(a, -4, hair, 1) for a in range(-2, 2)]
-    else:
-        for a in range(-2, 3): D(a, -1, "mail", 0)
-        D(-2, 0, W, 3); D(-1, 0, W, 4); D(0, 0, c, 2); D(1, 0, c, 1); D(0, 1, c, 3); D(1, 1, c, 2); D(-1, 1, W, 3); D(0, 0, "ffffff", 5)
-        if brow:
-            for a in range(-3, 3): D(a, -3 + (a > 0), hair, .5)
-def face(q, skin="skin", lash=False, eyec="gem", mouth=True, bias=.42, hair="leather"):
-    q.limb((-.6, 5), (-.4, 8.4), 2.3 - .4 * bool(lash), 2.6 - .5 * bool(lash), skin, bias=-.35)
-    if lash:
-        q.ball(1.7, .4, 5.5, 5.3, skin, bias=bias, spec=False); q.limb((1.6, 2.6), (4.2, 4.8), 3.9, 2.2, skin, bias=bias, ao=0); q.poly([(6.4, 2), (7.7, 3.7), (6.2, 4.1)], skin, 4, ao=0)
-        q.f.ball(q.P(2.4, 4.5), 1.3, .8, "f0a894", bias=.3, spec=False, ao=0); mouth and q.line((5.3, 5.7), (6.0, 5.6), "c0504e", 2)
-    else:
-        q.ball(1.7, .6, 5.6, 5.6, skin, bias=bias, spec=False); q.limb((1, 3), (4.4, 5.9), 4, 2.4, skin, bias=bias - .05, ao=0); q.poly([(6.6, .8), (8.3, 3.4), (6.4, 4)], skin, 3.5, ao=0); q.line((6.6, 4), (7.6, 3.9), skin, 2)
-        mouth and q.line((5.2, 6), (6.4, 5.9), "9a463c", 2)
-    eye(q, c=eyec, brow=not lash, lash=lash, hair=hair)
+FACE = os.environ.get("FACE", "A")      # A 순한 점눈, B 또렷한 큰 눈, C 그늘에 가린 얼굴
+def eye(q, x=3.7, y=2.7, c="gem", lash=False, hair="leather", **_):
+    """눈: 세로로 긴 점눈. 흰자·눈썹·주름 없이 단순하게 (사실적으로 그리면 이 크기에서는 무서워 보여요)"""
+    ex, ey = q.P(x, y); f = q.f; i, j = int(ex * K), int(ey * K); D = lambda a, b, m, l: (mat(m), f.px(i + a, j + b, m, l)); E = "3a2438"
+    if FACE == "C": D(0, 0, c, 4); D(1, 0, c, 4); D(0, 1, c, 3); D(1, 1, c, 3); return
+    if FACE == "B":
+        for a in (-1, 0, 1): D(a, -2, E, 1)
+        lash and D(-2, -1, E, 1)
+        for b, l in ((-1, 1), (0, 2), (1, 3), (2, 4)): D(0, b, c, l * .8); D(1, b, c, l * .8 if b < 2 else 3)
+        D(-1, -1, "ffffff", 5); D(-1, 0, "f4f0ea", 4); D(-1, 1, "f4f0ea", 4); D(0, -1, "ffffff", 5); return
+    for b in range(-1, 2 if K > 1.3 else 1): D(0, b, E, 1); K > 1.3 and D(1, b, E, 1)
+    K > 1.3 and D(0, -1, "ffffff", 5); lash and D(-1, -1, E, 1)
+def face(q, skin="skin", lash=False, eyec="gem", mouth=True, bias=.46, hair="leather"):
+    """둥글고 매끈한 옆얼굴: 코는 살짝만, 입과 주름은 안 그려요"""
+    b = bias - (1.05 if FACE == "C" else 0); w = .5 * bool(lash)
+    q.limb((-.6, 5), (-.6, 8.6), 2.1 - w * .5, 2.4 - w * .5, skin, bias=-.35)
+    q.ball(1.4, 1.0, 5.8, 5.7, skin, bias=b, spec=False); q.ball(2.6, 3.4, 4.1, 3.4, skin, bias=b + .04, spec=False, ao=0); q.ball(6.6, 3.5, 1.0, .9, skin, bias=b + .1, spec=False, ao=0)
+    if FACE != "C": bx, by = q.P(1.6, 5.2); mat("f2a48c"); [q.f.px(int(bx * K) + k, int(by * K), "f2a48c", 3.5) for k in range(max(1, round(K * 1.4)))]
+    eye(q, c=eyec, lash=lash, hair=hair)
 def hd_paladin(q, p, c):
     pl = c.get("plume", "plume")
     for k, (ln, up, r) in enumerate([(15, -.5, 2.2), (14, 2.2, 2.3), (11.5, 4.4, 2.0)]):

@@ -5,7 +5,8 @@ import sys, os, math
 import numpy as np
 from PIL import Image
 W, H, GT = 540, 1170, 608
-MOON = (112, 338)
+MOON = (112, 330)
+# 크기 기준 (2026-12-27 사용자가 고른 크기): 영웅 키 약 42칸(84px), 앞줄 나무 60~92칸, 하늘을 넓게
 hx = lambda s: np.array([int(s[i:i+2], 16) for i in (0, 2, 4)], float)
 def ramp(s): return np.array([hx(h) for h in s.split()])
 def pal(r, lv): lv = np.clip(np.round(lv * 2) / 2, 0, len(r) - 1); i = np.minimum(lv.astype(int), len(r) - 2); w = (lv - i)[..., None]; return r[i] * (1 - w) + r[i + 1] * w
@@ -55,62 +56,63 @@ def main(O):
     for i in range(330):
         X, Y = rs.randint(W), int(rs.rand() ** 1.2 * GT * .8); a = rs.uniform(.15, .7) * (1 - Y / GT) * (1 + band[Y, X]); sky[Y, X] += (np.array([255, 244, 220]) if rs.rand() < .3 else np.array([205, 222, 255])) * a
     for i in range(12): X, Y = rs.randint(10, W - 10), rs.randint(10, int(GT * .55)); [sky.__setitem__((Y + b, X + a), np.minimum(255, sky[Y + b, X + a] + np.array([200, 215, 255]) * q)) for a, b, q in ((0, 0, 1), (1, 0, .4), (-1, 0, .4), (0, 1, .4), (0, -1, .4), (2, 0, .15), (-2, 0, .15), (0, 2, .15), (0, -2, .15))]
-    d = np.hypot(x - MOON[0], y - MOON[1]); R = 27
-    for q, a in ((190, .07), (130, .08), (84, .10), (54, .16), (38, .2)): sky += np.clip(1 - d / q, 0, 1)[..., None] ** 1.3 * np.array([190, 214, 255]) * a * 1.5
+    d = np.hypot(x - MOON[0], y - MOON[1]);  R = 21
+    for q, a in ((170, .06), (110, .07), (68, .10), (44, .15), (30, .2)): sky += np.clip(1 - d / q, 0, 1)[..., None] ** 1.3 * np.array([190, 214, 255]) * a * 1.5
     m = d <= R; nx, ny = (x - MOON[0]) / R, (y - MOON[1]) / R; ml = 4.4 - np.clip(nx * .9 + ny * .7, 0, 2) * 1.5; mn = noise(W, H, 60, 130, rs); ml -= (mn > .6) * 1.0
     for (a, b, q) in ((-.3, -.25, .2), (.28, .1, .27), (-.12, .42, .17), (.42, -.42, .13), (-.6, .15, .11)): e = np.hypot(nx - a, ny - b); ml -= (e < q) * .9; ml += ((e >= q) & (e < q + .06)) * .4
     sky[m] = pal(ramp("7d90b8 a4b5d0 c9d4e0 e6e9e4 fbf6e2 ffffff"), ml)[m]; Image.fromarray(np.clip(sky, 0, 255).astype(np.uint8)).save(P("sky"))
     # 구름: 달빛 받은 뭉게구름
-    c = Can(960, 260); CR = ramp("2c456c 3d5b84 56779c 7a99b6 a5bdcc cfdde0")
-    for (bx, by, sc) in ((90, 196, .9), (330, 214, 1.4), (640, 180, 1.15), (850, 222, 1.2), (480, 70, .55), (770, 60, .7), (180, 80, .5)):
+    c = Can(960, 440); CR = ramp("2c456c 3d5b84 56779c 7a99b6 a5bdcc cfdde0")
+    for (bx, by, sc) in ((70, 60, .55), (118, 84, .4), (330, 40, .7), (300, 74, .42), (560, 96, .5), (780, 50, .62), (860, 76, .42), (200, 178, .46), (244, 196, .36), (430, 170, .5), (476, 188, .4), (660, 206, .46), (900, 184, .5), (40, 290, .34), (90, 300, .28), (300, 312, .34), (520, 286, .36), (560, 298, .28), (740, 316, .32), (860, 296, .3), (160, 372, .26), (420, 380, .28), (640, 376, .24), (930, 384, .26)):
         B = [(bx + rs.uniform(-1, 1) * 78 * sc, by - rs.rand() ** 1.6 * 26 * sc, rs.uniform(16, 32) * sc, rs.uniform(9, 17) * sc) for _ in range(17)]; B.sort(key=lambda b: b[1])
         for (X, Y, rx, ry) in B:
             yy, xx = np.mgrid[int(-ry):int(ry) + 1, int(-rx):int(rx) + 1]; u, v = xx / rx, yy / ry; q = u * u + v * v; e = (q < 1) & (yy + Y < by + 5 * sc + np.sin((xx + X) * .11) * 2); nz = np.sqrt(np.clip(1 - q, 0, 1)); l = 1.1 + (-.45 * u - .75 * v + .3 * nz) * 3.0 - np.clip((yy + Y - by) / (16 * sc), -1, 1) * .9
             c.put((xx[e] + X).astype(int), (yy[e] + Y).astype(int), pal(CR, l[e]))
-    fd = np.clip((226 - np.mgrid[0:260, 0:960][0]) / 60, 0, 1) * .55 + .22; c.a *= np.round(fd * 12) / 12; c.save(P("cloud"))
+    fd = np.clip((430 - np.mgrid[0:440, 0:960][0]) / 260, 0, 1) * .5 + .3; c.a *= np.round(fd * 12) / 12; c.save(P("cloud"))
     # 먼 산: 왼쪽 면이 밝은 바위산, 아래는 안개
     c = Can(900, 200); 
-    for (seed, base, amp, R_) in ((3, 112, 44, ramp("2c4a70 37587e 46698e 5f83a4 88a6bc bccdd4")), (9, 150, 40, ramp("213c5c 2a4868 355676 466a88 5f8399 84a2b0"))):
+    for (seed, base, amp, R_) in ((3, 152, 26, ramp("2c4a70 37587e 46698e 5f83a4 88a6bc bccdd4")), (9, 172, 18, ramp("213c5c 2a4868 355676 466a88 5f8399 84a2b0"))):
         q = np.random.RandomState(seed); pk = []; X = 0
-        while X < 900: pk.append((X, base - amp * q.uniform(.2, 1), q.uniform(.7, 1.0))); X += q.uniform(46, 90)
+        while X < 900: pk.append((X, base - amp * q.uniform(.2, 1), q.uniform(.7, 1.0))); X += q.uniform(30, 60)
         yy, xx = np.mgrid[0:200, 0:900].astype(float); ho = np.full((200, 900), 999.); side = np.zeros((200, 900)); nn = noise(900, 200, 70, 24, q)
         for (px, py, sl) in pk:
             dx = (xx - px + 450) % 900 - 450; top = py + np.abs(dx) * sl + (nn - .5) * 13; b = top < ho; ho = np.where(b, top, ho); side = np.where(b, np.where(dx + (nn - .5) * 26 + (yy - py) * .25 < 0, 2.7, 1.5), side)
-        e = yy > ho; l = side + (nn - .5) * 1.3 - np.clip((yy - ho) / 70, 0, 1) * .5 + ((yy - ho) < 2) * .6; col = pal(R_, l); hz = (.25 + np.clip((yy - 90) / 90, 0, 1) * .6)[..., None]; col = col * (1 - hz) + hx("5f86a4") * hz; c.c[e] = col[e]; c.a[e] = 1
+        e = yy > ho; l = side + (nn - .5) * 1.3 - np.clip((yy - ho) / 70, 0, 1) * .5 + ((yy - ho) < 2) * .6; col = pal(R_, l); hz = (.25 + np.clip((yy - 130) / 60, 0, 1) * .6)[..., None]; col = col * (1 - hz) + hx("5f86a4") * hz; c.c[e] = col[e]; c.a[e] = 1
     c.save(P("far"))
     # 탑: 돌 벽돌 원통, 불 켜진 창, 꼭대기의 금빛 주사위 빛
-    TW, TH = 150, 400; c = Can(TW, TH); S_ = ramp("16243e 20324f 2c4262 3d587a 587899 86a5bc bdd2d8"); cx = 75
+    U = .62; TW, TH = 94, 248; c = Can(TW, TH); S_ = ramp("16243e 20324f 2c4262 3d587a 587899 86a5bc bdd2d8"); cx = 47
     def cyl(y0, y1, r0, r1, dl=0):
+        y0, y1, r0, r1 = y0 * U, y1 * U, r0 * U, r1 * U
         for Y in range(int(y0), int(y1)):
             t = (Y - y0) / max(1, y1 - y0); r = r0 + (r1 - r0) * t; xs = np.arange(int(cx - r), int(cx + r) + 1); u = (xs - cx) / r; row_ = Y // 5; ph = np.arcsin(np.clip(u, -1, 1)) * r + (row_ % 2) * 4; br = ((Y % 5 == 0) | (ph.astype(int) % 9 == 0)) * .8; g = np.random.RandomState(row_ * 7 + 1).rand(40)[((ph + 60) // 9).astype(int) % 40]
-            c.put(xs, np.full(len(xs), Y), pal(S_, 3.5 - (u + .45) ** 2 * 1.9 * (u > -.45) - (u < -.93) * -1.4 - br + g * .8 + dl - np.clip((Y - 330) / 70, 0, 1) * -.4))
+            c.put(xs, np.full(len(xs), Y), pal(S_, 3.5 - (u + .45) ** 2 * 1.9 * (u > -.45) - (u < -.93) * -1.4 - br + g * .8 + dl - np.clip((Y - 205) / 43, 0, 1) * -.4))
     def ring(Y, r, h=6):
         cyl(Y, Y + h, r, r, .7); cyl(Y + h, Y + h + 5, r - 1, r - 5, -1.3)
-        for k in range(-r, r, 7): xs = np.arange(4); [c.put(cx + k + xs, np.full(4, Y - 1 - j), pal(S_, np.full(4, 4.2 - (k + r) / (2 * r) * 2.6))) for j in range(4)]
+        r_ = int(r * U); [c.put(cx + k + np.arange(3), np.full(3, int(Y * U) - 1 - j), pal(S_, np.full(3, 4.2 - (k + r_) / (2 * r_) * 2.6))) for k in range(-r_, r_, 5) for j in range(3)]
     def cone(Y0, Y1, r, X=cx):
+        Y0, Y1, r = int(Y0 * U), int(Y1 * U), r * U
         for Y in range(Y0, Y1): t = (Y - Y0) / (Y1 - Y0); q = r * t ** 1.25; xs = np.arange(int(X - q), int(X + q) + 1); u = (xs - X) / max(1, q); c.put(xs, np.full(len(xs), Y), pal(ramp("141833 1e2548 2c3862 445284 6b7eae 9db4d4"), 3.1 - u * 2 - ((Y + (np.abs(u) * 3).astype(int)) % 5 == 0) * .8))
     for sg in (-1, 1):       # 곁탑
-        q = cx; cx = 75 + sg * 27; cyl(236, 400, 9, 11, -.3 * (sg > 0)); cone(196, 238, 13, cx); cx = q
+        q = cx; cx = 47 + sg * 17; cyl(236, 400, 9, 11, -.3 * (sg > 0)); cone(196, 238, 13, cx); cx = q
     cyl(300, 400, 27, 34); ring(294, 31); cyl(180, 294, 21, 25); ring(176, 26); cyl(96, 176, 16, 19); ring(90, 21); cyl(66, 90, 11, 12); cone(18, 68, 17)
-    for (X, Y, w, h) in ((75, 120, 3, 7), (68, 150, 3, 7), (80, 206, 3, 8), (67, 236, 3, 8), (78, 266, 3, 8), (75, 76, 4, 7), (48, 262, 2, 6), (102, 270, 2, 6)):
-        yy, xx = np.mgrid[-2:h + 2, -w:w]; e = (yy >= 0) & (yy < h) & (np.abs(xx + .5) < w - .5) & ~((yy == 0) & (np.abs(xx + .5) > w - 2)); c.put(xx.ravel() + X, yy.ravel() + Y, hx("131c33"), .8); c.put(xx[e] + X, yy[e] + Y, pal(ramp("a8501e e08a30 ffc65a fff0b0"), 2.8 - yy[e] / h * 2)); c.put(xx[yy == h + 1] + X, np.full((yy == h + 1).sum(), Y + h + 1), pal(S_, np.full((yy == h + 1).sum(), 4.6)))
-    for k in range(9): c.put(np.array([75, 76]), np.array([9 + k, 9 + k]), hx("c8a050"))
-    yy, xx = np.mgrid[-7:8, -7:8]; e = np.abs(xx) + np.abs(yy) <= 6; c.put(xx[e] + 75, yy[e] + 8, pal(ramp("b06a20 e8a838 ffd86a fff4c0"), 1.8 - (xx[e] + yy[e]) * .22))
-    fog = np.clip((np.mgrid[0:TH, 0:TW][0] - 250) / 150, 0, 1)[..., None] * .5; c.c = c.c * (1 - fog) + hx("6f93aa") * fog; c.save(P("tower"))
+    for (X, Y, w, h) in ((75, 120, 2, 5), (68, 150, 2, 5), (80, 206, 2, 5), (67, 236, 2, 5), (78, 266, 2, 5), (75, 76, 2, 4), (48, 262, 1, 4), (102, 270, 1, 4)):
+        X, Y = int(X * U), int(Y * U); yy, xx = np.mgrid[-1:h + 1, -w - 1:w + 1]; e = (yy >= 0) & (yy < h) & (xx >= -w) & (xx < w); c.put(xx.ravel() + X, yy.ravel() + Y, hx("131c33"), .85); c.put(xx[e] + X, yy[e] + Y, pal(ramp("a8501e e08a30 ffc65a fff0b0"), 2.8 - yy[e] / h * 2))
+    c.put(np.full(6, 47), np.arange(6) + 6, hx("c8a050")); yy, xx = np.mgrid[-5:6, -5:6]; e = np.abs(xx) + np.abs(yy) <= 4; c.put(xx[e] + 47, yy[e] + 5, pal(ramp("b06a20 e8a838 ffd86a fff4c0"), 1.8 - (xx[e] + yy[e]) * .3))
+    fog = np.clip((np.mgrid[0:TH, 0:TW][0] - 150) / 90, 0, 1)[..., None] * .6; c.c = c.c * (1 - fog) + hx("6f93aa") * fog; c.save(P("tower"))
     # 뒷줄 숲: 푸른 안개 속 침엽수
-    c = Can(840, 150); T2 = ramp("142a40 1a3448 23404f 2e4e5a"); L2 = ramp("132c40 1a3a4a 244c58 326468 4a8280 6fa296")
-    for (dy, k, lo, hi) in ((0, 34, 70, 128), (0, 30, 40, 84)):
-        for i in range(k): X = i * 840 / k + rs.uniform(-9, 9); (pine if rs.rand() < .72 else oak)(c, X, 149, rs.uniform(lo, hi), L2, T2, rs)
-    f = np.clip((np.mgrid[0:150, 0:840][0] - 60 + noise(840, 150, 14, 5, rs) * 40 - 20) / 80, 0, 1)[..., None] * .62; c.c = c.c * (1 - f) + hx("6a94a2") * f; c.save(P("mid"))
+    c = Can(840, 90); T2 = ramp("142a40 1a3448 23404f 2e4e5a"); L2 = ramp("132c40 1a3a4a 244c58 326468 4a8280 6fa296")
+    for (dy, k, lo, hi) in ((0, 44, 34, 62), (0, 40, 20, 42)):
+        for i in range(k): X = i * 840 / k + rs.uniform(-9, 9); (pine if rs.rand() < .72 else oak)(c, X, 89, rs.uniform(lo, hi), L2, T2, rs)
+    f = np.clip((np.mgrid[0:90, 0:840][0] - 40 + noise(840, 90, 14, 5, rs) * 26 - 13) / 48, 0, 1)[..., None] * .62; c.c = c.c * (1 - f) + hx("6a94a2") * f; c.save(P("mid"))
     # 앞줄 나무
     c = Can(1080, 230); T3 = ramp("120e1c 241a26 3d2a30 5c4038 80604a a88a68"); LA = ramp("081c22 0e2c2c 184234 28603e 45864a 7cb060 bcd888"); LB = ramp("071a26 0d2934 163e42 235a52 3a7e66 68a884 a8d4ac"); LC = ramp("0c1e1c 182e22 2c4826 48682e 6e8c3a a0b454 d6da8a")
-    F = [(30, 186, "o", LA), (112, 126, "p", LB), (196, 206, "o", LB), (292, 96, "p", LB), (452, 150, "o", LC), (560, 212, "o", LA), (640, 150, "p", LB), (684, 98, "p", LB), (850, 190, "o", LB), (924, 118, "p", LB), (985, 150, "o", LC)]
+    F = [(26, 84, "o", LA), (74, 58, "p", LB), (108, 92, "o", LB), (176, 50, "o", LC), (214, 66, "p", LB), (286, 88, "o", LA), (326, 62, "o", LC), (404, 72, "p", LB), (424, 48, "p", LB), (476, 90, "o", LB), (556, 60, "o", LC), (588, 86, "o", LA), (640, 66, "p", LB), (716, 92, "o", LA), (752, 58, "o", LB), (820, 74, "p", LB), (884, 84, "o", LC), (930, 90, "o", LB), (1000, 56, "p", LB), (1036, 70, "o", LA)]
     for (X, h, k, L) in sorted(F, key=lambda q: -q[1]): (oak if k == "o" else pine)(c, X, 228, h, L, T3, rs); 
-    for i in range(34): X = rs.randint(1080); q = rs.uniform(7, 17); foliage(c, [(X, 228 - q * .3, q * 1.3, q * .8), (X + q * .7, 229 - q * .2, q * .8, q * .5)], [LA, LB, LC][rs.randint(3)], rs, base=-.3)
+    for i in range(40): X = rs.randint(1080); q = rs.uniform(4, 9); foliage(c, [(X, 228 - q * .3, q * 1.3, q * .8), (X + q * .7, 229 - q * .2, q * .8, q * .5)], [LA, LB, LC][rs.randint(3)], rs, base=-.3)
     SR = ramp("141a2a 252e42 3c485c 5b6a7c 8696a2 b8c6c8")
-    for i in range(7):       # 이끼 낀 바위
-        X = rs.randint(1080); rx = rs.uniform(8, 18); ry = rx * .6; yy, xx = np.mgrid[int(-ry):4, int(-rx):int(rx) + 1]; u, v = xx / rx, yy / ry; e = (u * u + v * v < 1); fc = np.sin(u * 5 + v * 3) > 0; l = 2.4 - u * 1.4 - v * 1.4 - fc * .7; c.put(xx[e] + X, yy[e] + 226, pal(SR, l[e])); ms = e & (v < -.45 + np.sin(xx * .9) * .18); c.put(xx[ms] + X, yy[ms] + 226, pal(LC, 3.2 - u[ms] * 1.5))
-    c.outline(hx("061218"), .8); g = np.clip((np.mgrid[0:230, 0:1080][0] - 170) / 60, 0, 1)[..., None] * .30; c.c = c.c * (1 - g) + hx("16303c") * g; c.save(P("trees"))
+    for i in range(9):       # 이끼 낀 바위
+        X = rs.randint(1080); rx = rs.uniform(4, 9); ry = rx * .6; yy, xx = np.mgrid[int(-ry):4, int(-rx):int(rx) + 1]; u, v = xx / rx, yy / ry; e = (u * u + v * v < 1); fc = np.sin(u * 5 + v * 3) > 0; l = 2.4 - u * 1.4 - v * 1.4 - fc * .7; c.put(xx[e] + X, yy[e] + 226, pal(SR, l[e])); ms = e & (v < -.45 + np.sin(xx * .9) * .18); c.put(xx[ms] + X, yy[ms] + 226, pal(LC, 3.2 - u[ms] * 1.5))
+    c.outline(hx("061218"), .8); g = np.clip((np.mgrid[0:230, 0:1080][0] - 170) / 60, 0, 1)[..., None] * .22; c.c = c.c * (1 - g) + hx("16303c") * g; c.save(P("trees"))
     # 땅: 한 장으로 그린 뒤 윗면과 땅속을 이어요
     GW = 720; DH = 562; c = Can(GW, DH); yy, xx = np.mgrid[0:DH, 0:GW].astype(float); SO = ramp("140d14 251722 3a242a 543632 70503e 947054"); n1 = noise(GW, DH, 56, 40, rs); n2 = noise(GW, DH, 220, 150, rs)
     def stones(k, y0, y1, a, b, dk=0):
@@ -123,21 +125,21 @@ def main(O):
     for i in range(26):      # 뿌리
         X, Y = float(rs.randint(GW)), 12.; a = 1.57 + rs.uniform(-.5, .5); w = rs.uniform(1, 2.6); ln = rs.uniform(24, 90)
         for k in range(int(ln)): X += math.cos(a); Y += math.sin(a); a += rs.uniform(-.2, .2) + (1.57 - a) * .04; q = np.arange(max(1, round(w * (1 - k / ln)) + 1)); c.put((X + q).astype(int), np.full(len(q), int(Y)), pal(T3, 3.4 - q * 1.1)); c.put(np.array([int(X + len(q))]), np.array([int(Y)]), SO[0])
-    stones(36, 18, 60, 2, 4.5); stones(46, 50, 160, 2, 8, .3); stones(56, 160, 550, 3, 11, 1.0)
+    stones(30, 18, 60, 1.5, 3); stones(40, 50, 160, 2, 6, .3); stones(50, 160, 550, 3, 9, 1.0)
     for i in range(7):       # 땅속 수정
         X, Y = rs.randint(GW), rs.randint(110, 250)
         for (dx, h, sl) in ((-4, 7, -.35), (3, 8, .35), (0, 12, 0)):
             for j in range(h): w = 2.2 * (1 - j / h) + .6; xs = np.arange(int(-w), int(w) + 1); c.put((X + dx + j * sl + xs).astype(int), np.full(len(xs), Y - j), pal(ramp("16305c 2a5c96 4a98cc 9adcf0 f0ffff"), 2.2 - xs * .9 + (xs == int(-w)) * .8 + j / h))
-    ed = 7 + np.round(noise(GW, 1, 60, 1, rs)[0] * 7 + (np.arange(GW) % 5 == 0) * 2).astype(int); LG = ramp("0a2224 12362c 1e5236 337842 58a04e 94c868 d2ec96")
+    ed = 6 + np.round(noise(GW, 1, 60, 1, rs)[0] * 6 + (np.arange(GW) % 5 == 0) * 2).astype(int); LG = ramp("0a2224 12362c 1e5236 337842 58a04e 94c868 d2ec96")
     for X in range(GW): Y = np.arange(ed[X]); c.put(np.full(len(Y), X), Y, pal(LG, 4.0 - Y * .42 + (n2[Y, X] - .5) * 2)); c.put(np.array([X, X]), np.array([ed[X], ed[X] + 1]), SO[0])
     c.save(P("ground"))
     # 맨 앞 풀잎: 발목 높이
     c = Can(GW, 26)
     for i in range(430):
-        X = rs.randint(GW); h = rs.uniform(3, 11) if rs.rand() < .8 else rs.uniform(9, 17); b = rs.uniform(-.5, .5); L = [LG, LA, LC][rs.randint(3)]
+        X = rs.randint(GW); h = rs.uniform(2, 5) if rs.rand() < .85 else rs.uniform(5, 9); b = rs.uniform(-.5, .5); L = [LG, LA, LC][rs.randint(3)]
         for j in range(int(h)): t = j / h; c.put(np.array([int(X + b * j * t)]), np.array([25 - j]), pal(L, np.array([1.4 + t * 3.4])))
     for i in range(22):
-        X = rs.randint(GW); h = rs.randint(6, 12); c.put(np.full(h, X), 25 - np.arange(h), pal(LG, np.full(h, 2.5))); p = [ramp("8a4a8a d88ad0 ffd0f4"), ramp("a08030 f0d060 fff8c0"), ramp("4a6ab0 8ab4f0 e0f0ff")][i % 3]
+        X = rs.randint(GW); h = rs.randint(3, 6); c.put(np.full(h, X), 25 - np.arange(h), pal(LG, np.full(h, 2.5))); p = [ramp("8a4a8a d88ad0 ffd0f4"), ramp("a08030 f0d060 fff8c0"), ramp("4a6ab0 8ab4f0 e0f0ff")][i % 3]
         for (a, b, l) in ((0, 0, 2), (-1, 0, 1), (1, 0, .5), (0, -1, 1.6), (0, 1, .4)): c.put(np.array([X + a]), np.array([25 - h + b]), pal(p, np.array([l])))
     c.save(P("blades"))
 if __name__ == "__main__": main(sys.argv[1])
