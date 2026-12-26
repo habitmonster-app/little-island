@@ -30,7 +30,7 @@ object World {
         var ht = 0f; var dead = false; var dt = 0f; var cd = 1.2f + Random.nextFloat() * .4f; var lunge = 0f; var t = Random.nextFloat() * 3
         val oy = Random.nextFloat() * 4 - 2; var psnT = 0f; var psnD = 0.0; var frz = 0f; var mark = 0f; var skT = 6f; var warn = 0f; var bounty = false
         /** 보통 몬스터 기술 (2026-12-27): sw 기술 직전 힘 모으기, esT 다음 기술까지 */
-        var sw = 0f; var esT = 2.5f + Random.nextFloat() * 3.5f
+        var sw = 0f; var esT = 1.2f + Random.nextFloat() * 1.6f
     }
     class Fx(val n: String, val cell: Int, val fr: Int, val fps: Float, val row: Int, val x: Float, val y: Float, val sc: Float, val add: Boolean) { var t = 0f }
     class Coin(var x: Float, var y: Float, var vx: Float, var vy: Float, var t: Float, val v: Double, val kind: Int) // 0 골드 1 경험치 2 결정
