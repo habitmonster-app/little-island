@@ -413,7 +413,7 @@ object Game {
             // 보스 체력을 (1-left) 만큼 깎았으니, 힘이 1/(1-left) 배 (+15% 여유) 되면 잡을 수 있다고 봐요
             val need = pw(intArrayOf(bossLv[0], bossLv[1], bossLv[2])) / max(.05, 1 - bossLeft) * 1.15
             var n = 0; val c = l.copyOf()
-            while (pw(c) < need && n < 300) { val s = bestStep(c); if (s < 0) break; c[s]++; n++ }
+            while (pw(c) < need && n < 150) { val s = bestStep(c); if (s < 0) break; c[s]++; n++ }
             val pct = Math.round(bossLeft * 100)
             if (pw(c) >= need) return Rec(first, n, "지난 도전에서 보스 체력이 " + pct + "% 남았어요")
             return Rec(first, -1, "보스가 아직 많이 세요 (체력 " + pct + "% 남음) · 장비와 주사위도 같이 키워요")
@@ -433,7 +433,7 @@ object Game {
     private fun fmtP(v: Double) = Math.round(v).toString()
     /** 두 번째 줄: 다음 고비까지 몇 번 남았는지 */
     private fun msLine(i: Int): String { val m = msNext(i); if (m < 0 || easy) return ""; val left = m - lv[i]
-        return "\n고비 Lv " + m + "까지 " + left + "번 · 닿으면 한 번에 +" + fmtP(msGain(i)) + "%" }
+        return "\n고비 Lv " + m + "까지 " + left + "번 · 한 번에 +" + fmtP(msGain(i)) + "%" }
 
     // ---------- 영웅 ----------
     fun recruitCost(h: Data.Hero): Double { val k = Data.heroes.filter { it.id != "bolt" }.indexOf(h); return if (easy) 500 * 2.1.pow(max(0, k) * 1.0) else floor(300 * (max(0, k) + 1.0).pow(1.7)) }
