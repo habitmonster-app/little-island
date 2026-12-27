@@ -222,16 +222,19 @@ class MainActivity : Activity() {
         sf.addView(moreHint, FrameLayout.LayoutParams(-1, dpi(34f), Gravity.BOTTOM))
         pan.addView(sf, LinearLayout.LayoutParams(-1, 0, 1f))
         // 광고: 앱 화면 맨 아래 배너 (배경화면엔 없음)
-        // 배너 바로 위 얇은 띠: 한 번 누르면 광고 1편 보고 24시간 동안 배너·전면 광고 끄기 (보상 광고는 그대로)
+        // 광고 끄기 띠 + 배너. 애드몹 안내(광고와 누르는 것 사이엔 누를 수 없는 여백): 띠와 배너 사이 16dp 빈 칸 + 가는 선,
+        // 배너 자리는 미리 높이를 잡아 둬서 광고가 늦게 떠도 띠가 배너 쪽으로 밀리지 않아요. 띠는 배너를 가리키지 않아요.
         Ads.banner(this)?.let { ad ->
             val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xFF120B07.toInt()) }
-            val strip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(10f), dpi(3f), dpi(6f), dpi(3f))
-                setOnClickListener { adsOffDay() } }
-            strip.addView(tv(11.5f, 0xFFCFC6B4.toInt()).apply { text = "광고 1편 보면 24시간 동안 이 광고가 사라져요" }, LinearLayout.LayoutParams(0, -2, 1f))
-            strip.addView(tv(11.5f, Color.WHITE).apply { text = "24시간 광고 끄기"; gravity = Gravity.CENTER; background = pill(0xFF2E5578.toInt()); setPadding(dpi(9f), dpi(3f), dpi(9f), dpi(3f)); setShadowLayer(1f, 1f, 1f, 0xFF0A1420.toInt())
+            val strip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(10f), dpi(4f), dpi(8f), dpi(4f)) }
+            strip.addView(tv(11.5f, 0xFFCFC6B4.toInt()).apply { text = "보상 광고 1편 = 24시간 배너·전면 광고 없음" }, LinearLayout.LayoutParams(0, -2, 1f))
+            strip.addView(tv(11.5f, Color.WHITE).apply { text = "24시간 광고 끄기"; gravity = Gravity.CENTER; background = pill(0xFF2E5578.toInt()); setPadding(dpi(9f), dpi(4f), dpi(9f), dpi(4f)); setShadowLayer(1f, 1f, 1f, 0xFF0A1420.toInt())
                 setOnClickListener { adsOffDay() } }, LinearLayout.LayoutParams(-2, -2))
             box.addView(strip, LinearLayout.LayoutParams(-1, -2))
-            box.addView(ad, LinearLayout.LayoutParams(-1, -2).apply { gravity = Gravity.CENTER_HORIZONTAL })
+            box.addView(View(this).apply { setBackgroundColor(0xFF120B07.toInt()) }, LinearLayout.LayoutParams(-1, dpi(15f)))
+            box.addView(View(this).apply { setBackgroundColor(0xFF3A2C1E.toInt()) }, LinearLayout.LayoutParams(-1, dpi(1f)))
+            val adH = try { (ad as com.google.android.gms.ads.AdView).adSize?.getHeightInPixels(this) ?: dpi(50f) } catch (e: Throwable) { dpi(50f) }
+            box.addView(FrameLayout(this).apply { addView(ad, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL)) }, LinearLayout.LayoutParams(-1, adH))
             bannerV = box; box.visibility = if (Game.adsOff()) View.GONE else View.VISIBLE; root.addView(box, LinearLayout.LayoutParams(-1, -2)) }
         // Android 15+는 화면 끝까지 그려요: 상태바·내비게이션 바만큼 안쪽으로
         @Suppress("DEPRECATION")
