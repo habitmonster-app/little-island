@@ -173,6 +173,7 @@ object World {
             for (a in listOf("atk", "proj", "hit", "sk")) l.add("sk/" + id + "_" + a) }
         for (m in z.n + listOf(z.e, z.b)) for (a in listOf("walk", "attack", "hit", "death")) l.add("m/" + m.first + "_" + a)
         for (n in listOf("sky", "cloud", "tower", "mist", "far", "mid", "trees", "ground", "blades")) l.add("bg/" + z.z + "_" + n)
+        l.addAll(listOf("c/m_needle", "c/m_rock", "c/m_orb", "c/m_fire", "c/ember", "c/flame"))
         l.addAll(listOf("e/coin_spin", "e/explosion", "e/hit_spark", "e/glow_spark", "e/xp_gem", "e/coin_burst", "u/steps", "u/coin", "u/gem", "d/gold", "d/xp", "d/hold"))
         for (c in listOf("red", "yellow", "blue", "purple", "green")) { for (i in 1..6) l.add("d/" + c + "_" + i); l.add("d/glow_$c") }
         return l
@@ -548,19 +549,32 @@ object World {
         eshots.add(EShot(m, ma, sx - 10, my, hx + 14, ln - 40, T, dmg))
     }
     private fun drawEShots(c: Canvas) {
-        val u = 2f
         for (e in eshots) {
-            val ma = e.ma
-            when (ma.st) {
-                'n' -> { val ang = Math.toDegrees(atan2((e.ty - e.y0).toDouble(), (e.tx - e.x0).toDouble())).toFloat()
-                    c.save(); c.rotate(ang, e.x, e.y); fill.color = 0xFF140B05.toInt(); c.drawRect(e.x - 9 * u, e.y - 1.5f * u, e.x + 5 * u, e.y + 1.5f * u, fill)
-                    fill.color = ma.col; c.drawRect(e.x - 8 * u, e.y - .5f * u, e.x + 4 * u, e.y + .5f * u, fill); fill.color = 0xFFFFFFFF.toInt(); c.drawRect(e.x + 2 * u, e.y - .5f * u, e.x + 4 * u, e.y + .5f * u, fill); c.restore() }
-                't' -> { c.save(); c.rotate(-tod * 540 % 360, e.x, e.y); fill.color = 0xFF140B05.toInt(); c.drawRect(e.x - 4 * u, e.y - 4 * u, e.x + 4 * u, e.y + 4 * u, fill)
-                    fill.color = ma.col; c.drawRect(e.x - 3 * u, e.y - 3 * u, e.x + 3 * u, e.y + 3 * u, fill); fill.color = 0x66FFFFFF; c.drawRect(e.x - 3 * u, e.y - 3 * u, e.x, e.y - u, fill); c.restore() }
-                else -> { val big = ma.st == 'f'
-                    e.tr.forEachIndexed { i, p -> fill.color = ma.col; fill.alpha = (150 - i * 25).coerceAtLeast(0); val r = ((if (big) 5 else 3) - i * .6f).coerceAtLeast(.5f) * u; c.drawRect(p[0] - r, p[1] - r, p[0] + r, p[1] + r, fill) }; fill.alpha = 255
-                    glow(c, e.x, e.y, if (big) 40f else 28f, ma.col, .7f)
-                    val r = (if (big) 4 else 3) * u; fill.color = ma.col; c.drawRect(e.x - r, e.y - r, e.x + r, e.y + r, fill); fill.color = 0xFFFFFFFF.toInt(); c.drawRect(e.x - r / 2, e.y - r / 2, e.x + r / 2, e.y + r / 2, fill) }
+            val ma = e.ma; val ang = Math.toDegrees(atan2((e.ty - e.y0).toDouble(), (e.tx - e.x0).toDouble())).toFloat()
+            shotArt(c, ma, e.x, e.y, ang, e.tr, ma.st == 'f')
+        }
+    }
+    private val tintP = Paint().apply { isFilterBitmap = false }
+    private val tintF = HashMap<Int, PorterDuffColorFilter>()
+    private val tR = Rect(); private val tD = RectF()
+    /** 몬스터 기술 탄 그림 (c/m_*): 윗줄은 몬스터 색을 곱하고, 아랫줄(흰 빛)은 그대로 얹어요. 그림 1칸 = 2단위 × k */
+    private fun mShot(c: Canvas, name: String, cw: Int, ch: Int, f: Int, x: Float, y: Float, col: Int, ang: Float, k: Float = 1f, al: Int = 255) {
+        val b = Sprites["c/" + name] ?: return
+        c.save(); c.rotate(ang, x, y); tD.set(x - cw * k, y - ch * k, x + cw * k, y + ch * k)
+        tR.set(f * cw, 0, (f + 1) * cw, ch); tintP.colorFilter = tintF.getOrPut(col) { PorterDuffColorFilter(col or 0xFF000000.toInt(), PorterDuff.Mode.MULTIPLY) }; tintP.alpha = al; c.drawBitmap(b, tR, tD, tintP)
+        tR.set(f * cw, ch, (f + 1) * cw, ch * 2); tintP.colorFilter = null; c.drawBitmap(b, tR, tD, tintP); tintP.alpha = 255
+        c.restore()
+    }
+    /** 바늘(n) · 던지기(t) · 구슬(o) · 불덩이(f): 동료와 적이 같은 그림을 써요. ang = 날아가는 방향(도) */
+    private fun shotArt(c: Canvas, ma: Data.MateAtk, x: Float, y: Float, ang: Float, tr: List<FloatArray>, big: Boolean) {
+        val fr = ((tod * 12).toInt()) % 4
+        when (ma.st) {
+            'n' -> mShot(c, "m_needle", 20, 8, 0, x, y, ma.col, ang)
+            't' -> { mShot(c, "m_rock", 14, 14, fr, x, y, ma.col, 0f, .85f) }
+            else -> {
+                tr.forEachIndexed { i, p -> if (i > 0) mShot(c, "m_orb", 14, 14, (fr + i) % 4, p[0], p[1], ma.col, 0f, (if (big) .7f else .55f) - i * .09f, (170 - i * 32).coerceAtLeast(0)) }
+                glow(c, x, y, if (big) 40f else 28f, ma.col, .7f)
+                if (big) mShot(c, "m_fire", 22, 14, fr, x, y, ma.col, ang, .9f) else mShot(c, "m_orb", 14, 14, fr, x, y, ma.col, 0f, .8f)
             }
         }
     }
@@ -970,15 +984,8 @@ object World {
                     'd' -> { val w = Sprites["m/" + s.h.id.removePrefix("m_") + "_walk"]
                         s.tr.forEachIndexed { i, p -> if (i % 2 == 1) { fill.color = 0xFFFFFFFF.toInt(); fill.alpha = 70 - i * 10; c.drawRect(p[0] - 26, p[1] + 14, p[0] - 14, p[1] + 26, fill) } }; fill.alpha = 255
                         sheet(c, w, (tod * 14).toInt() % frames(w), if (s.back) 1 else 2, s.x - 20, s.y + 44 - s.hop, 2f) }
-                    'n' -> { val ang = Math.toDegrees(atan2((ln - 48 - s.y).toDouble(), (s.m.wx - cam - s.x).toDouble())).toFloat()
-                        c.save(); c.rotate(ang, s.x, yy); fill.color = 0xFF140B05.toInt(); c.drawRect(s.x - 9 * u, yy - 1.5f * u, s.x + 5 * u, yy + 1.5f * u, fill)
-                        fill.color = ma.col; c.drawRect(s.x - 8 * u, yy - .5f * u, s.x + 4 * u, yy + .5f * u, fill); fill.color = 0xFFFFFFFF.toInt(); c.drawRect(s.x + 2 * u, yy - .5f * u, s.x + 4 * u, yy + .5f * u, fill); c.restore() }
-                    't' -> { c.save(); c.rotate(tod * 540 % 360, s.x, yy); fill.color = 0xFF140B05.toInt(); c.drawRect(s.x - 4 * u, yy - 4 * u, s.x + 4 * u, yy + 4 * u, fill)
-                        fill.color = ma.col; c.drawRect(s.x - 3 * u, yy - 3 * u, s.x + 3 * u, yy + 3 * u, fill); fill.color = 0x66FFFFFF; c.drawRect(s.x - 3 * u, yy - 3 * u, s.x, yy - u, fill); c.restore() }
-                    else -> { val big = ma.st == 'f'
-                        s.tr.forEachIndexed { i, p -> fill.color = ma.col; fill.alpha = (150 - i * 25).coerceAtLeast(0); val r = ((if (big) 5 else 3) - i * .6f).coerceAtLeast(.5f) * u; c.drawRect(p[0] - r, p[1] - r, p[0] + r, p[1] + r, fill) }; fill.alpha = 255
-                        addP.alpha = 200; cellAt(c, gs, 32, 0, s.h.ess, s.x, yy, if (big) 34f else 24f, addP); addP.alpha = 255
-                        val r = (if (big) 4 else 3) * u; fill.color = ma.col; c.drawRect(s.x - r, yy - r, s.x + r, yy + r, fill); fill.color = 0xFFFFFFFF.toInt(); c.drawRect(s.x - r / 2, yy - r / 2, s.x + r / 2, yy + r / 2, fill) }
+                    else -> { val ang = Math.toDegrees(atan2((ln - 48 - s.y).toDouble(), (s.m.wx - cam - s.x).toDouble())).toFloat()
+                        shotArt(c, ma, s.x, yy, ang, s.tr, ma.st == 'f') }
                 }
                 continue
             }
