@@ -40,17 +40,16 @@ jobs:
           disable-animations: true
           script: |
             mkdir -p tr
-            A="-n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es zone 1 --es wx clear --es tab 0"
             adb install -r old.apk
-            adb shell am start $A; sleep 7; adb exec-out screencap -p > tr/before.png; adb shell am force-stop com.dicemarch.game
-            adb shell am start $A --es sy 250; sleep 7; adb exec-out screencap -p > tr/before_y250.png; adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es zone 1 --es wx clear --es tab 0; sleep 7; adb exec-out screencap -p > tr/before.png; adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es zone 1 --es wx clear --es tab 0 --es sy 250; sleep 7; adb exec-out screencap -p > tr/before_y250.png; adb shell am force-stop com.dicemarch.game
             adb uninstall com.dicemarch.game
             adb install -r dm.apk
-            adb shell am start $A; sleep 7; adb exec-out screencap -p > tr/after.png; adb shell am force-stop com.dicemarch.game
-            adb shell am start $A --es sy 250; sleep 7; adb exec-out screencap -p > tr/after_y250.png; adb shell am force-stop com.dicemarch.game
-            adb shell am start $A --es bl 40; sleep 7; adb exec-out screencap -p > tr/after_boss40.png; adb shell am force-stop com.dicemarch.game
-            adb shell am start $A --es bl 85; sleep 7; adb exec-out screencap -p > tr/after_boss85.png; adb shell am force-stop com.dicemarch.game
-            adb shell am start $A --es bl 40; sleep 5; adb shell input tap 960 470; sleep 1; adb exec-out screencap -p > tr/after_tap.png; adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es zone 1 --es wx clear --es tab 0; sleep 7; adb exec-out screencap -p > tr/after.png; adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es zone 1 --es wx clear --es tab 0 --es sy 250; sleep 7; adb exec-out screencap -p > tr/after_y250.png; adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es zone 1 --es wx clear --es tab 0 --es bl 40; sleep 7; adb exec-out screencap -p > tr/after_boss40.png; adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es zone 1 --es wx clear --es tab 0 --es bl 85; sleep 7; adb exec-out screencap -p > tr/after_boss85.png; adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es zone 1 --es wx clear --es tab 0 --es bl 40; sleep 5; adb shell input tap 960 470; sleep 1; adb exec-out screencap -p > tr/after_tap.png; adb shell am force-stop com.dicemarch.game
             adb logcat -d -s AndroidRuntime:E > tr/crash.txt || true
       - name: 사진 올리기
         if: always()
