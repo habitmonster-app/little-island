@@ -36,6 +36,7 @@ jobs:
           script: |
             mkdir -p st
             adb install -r dm.apk
+            for z in 0 1 2 3 4 5 6 7 8 9 10 11; do for s in 4 9; do adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es wx clear --es tab 0 --es zone $z --es step $s; sleep 7; adb exec-out screencap -p > st/z${z}_s${s}_a.png; sleep 3; adb exec-out screencap -p > st/z${z}_s${s}_b.png; adb shell am force-stop com.dicemarch.game; done; done
             adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es party rumi,kai,serin --es tf 1 --es cast 1.2 --es wx clear --es zone 0; sleep 6; adb shell screenrecord --time-limit 12 --size 720x1600 --bit-rate 8000000 /sdcard/s0.mp4; adb pull /sdcard/s0.mp4 st/skill_0.mp4; adb shell am force-stop com.dicemarch.game
             adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es party bolt,bone,orin --es tf 1 --es cast 1.2 --es wx clear --es zone 0; sleep 6; adb shell screenrecord --time-limit 12 --size 720x1600 --bit-rate 8000000 /sdcard/s1.mp4; adb pull /sdcard/s1.mp4 st/skill_1.mp4; adb shell am force-stop com.dicemarch.game
             adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es party mor,pori,aria --es tf 1 --es cast 1.2 --es wx clear --es zone 0; sleep 6; adb shell screenrecord --time-limit 12 --size 720x1600 --bit-rate 8000000 /sdcard/s2.mp4; adb pull /sdcard/s2.mp4 st/skill_2.mp4; adb shell am force-stop com.dicemarch.game
