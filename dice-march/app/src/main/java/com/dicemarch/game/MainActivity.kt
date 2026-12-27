@@ -151,6 +151,7 @@ class MainActivity : Activity() {
         intent?.getStringExtra("offline")?.toLongOrNull()?.let { m -> ui.postDelayed({ OfflineDice.show(this, Game.gps * m * 60 * .5 + 1234, m, intent.getStringExtra("offroll") == "1") }, 1500) }
         intent?.getStringExtra("cast")?.toFloatOrNull()?.let { World.castEvery = it }
         intent?.getStringExtra("zone")?.toIntOrNull()?.let { Game.zone = it; Game.step = 1; World.keepArt() }
+        intent?.getStringExtra("bl")?.toDoubleOrNull()?.let { Game.bossLost(it / 100) }   // 시험용: 보스에게 체력 bl% 남기고 진 기록
         intent?.getStringExtra("step")?.toIntOrNull()?.let { Game.step = it }   // 시험용: 4 정예, 9 보스
         if (intent?.getStringExtra("mates") == "1") { Data.mates.forEach { Game.owned.add(it.id); Game.book[it.id.substring(2)] = 130 } }   // 시험용: 몬스터 동료를 모두 얻은 상태
         intent?.getStringExtra("gh")?.let { Game.owned.add(it); Game.gearHero = it }
@@ -866,8 +867,10 @@ class MainActivity : Activity() {
         val all = btn("전체 강화", 0, Color.WHITE, 13f); all.background = pill(0xFFC0392B.toInt())
         all.setOnClickListener {
             Ads.maybeInter(this)
+            val l0 = Game.lv.copyOf()
             val n = Game.buyAll()
-            if (n > 0) { World.goldShown = Game.gold; World.heroHp = Game.maxHp(); World.banner("전체 강화! +" + n + "번", 0xFFE6CF9A.toInt()); burst.pop(all, true) } else toast("골드가 모자라요")
+            val ms = (0..3).filter { Game.msHit(it, l0[it], Game.lv[it]) > 0 }
+            if (n > 0) { World.goldShown = Game.gold; World.heroHp = Game.maxHp(); World.banner(if (ms.isNotEmpty()) "전체 강화 +" + n + "번 · 고비 보상! " + ms.joinToString(" ") { TR_NM[it] } else "전체 강화! +" + n + "번", 0xFFE6CF9A.toInt()); burst.pop(all, true) } else toast("골드가 모자라요")
             refresh()
         }
         seg.addView(all, LinearLayout.LayoutParams(dpi(78f), dpi(32f)).apply { leftMargin = dpi(6f) })
@@ -954,7 +957,38 @@ class MainActivity : Activity() {
         re = lastRefill
     }
 
+    private val TR_NM = arrayOf("공격력", "체력", "공격 속도", "골드")
+    /** 훈련 k번 사기. 고비 레벨을 지나면 크게 알려 줘요 */
+    private fun buyTrain(i: Int, k: Int, c: Double): Boolean {
+        if (Game.maxed(i) || k <= 0 || Game.gold < c) return false
+        val a = Game.lv[i]
+        Game.gold -= c; World.goldShown = Game.gold; Game.lv[i] += k; Daily.add(1, k); if (i == 1) World.heroHp = Game.maxHp(); Game.save()
+        val g = Game.msHit(i, a, Game.lv[i])
+        if (g > 0) { World.banner("고비 보상! " + TR_NM[i] + " +" + Math.round(g) + "% 한 번에", 0xFFFFD76A.toInt()); Game.vib(40) }
+        return true
+    }
+
     private fun buildUp() {
+        // 맨 위 추천 한 줄: 다음에 올릴 훈련 하나 (보스에게 졌으면 "보스까지 약 N레벨")
+        if (!Game.newbie() && !Game.easy) row(iconView(die("gold", 6)), false, null, null, {
+            Game.recommend()?.let { r -> val (k, c) = Game.plan(r.i, mul); buyTrain(r.i, k, c) }
+        }) { t1, t2, _, b ->
+            val r = Game.recommend()
+            if (r == null) { t1.text = "추천"; t2.text = "지금은 훈련을 모두 올렸어요"; setBtn(b, "최대", false, true); return@row }
+            val nm = Game.UPS[r.i].nm
+            t1.text = "지금은 " + nm + " 추천"
+            val m = Game.msNext(r.i); val left = if (m > 0) m - Game.lv[r.i] else -1
+            t2.text = when {
+                r.toBoss > 0 -> "보스까지 훈련 약 " + r.toBoss + "레벨 · " + r.why
+                r.toBoss == 0 -> "이제 보스를 잡을 만해요! 다시 도전해 봐요"
+                r.toBoss == -1 -> r.why
+                left in 1..3 -> "고비까지 " + left + "번 · 닿으면 한 번에 +" + Math.round(Game.msGain(r.i)) + "%"
+                else -> "골드 대비 가장 많이 세져요" + (if (left > 0) " · 고비 Lv " + m + "까지 " + left + "번" else "")
+            }
+            t1.setTextColor(0xFFE6CF9A.toInt())
+            val (k, c) = Game.plan(r.i, mul); setBtn(b, Game.fmt(c) + "\n+" + k + " 강화", Game.gold >= c, col = 0xFFA8743A.toInt())
+        }
+        lastCard?.background = nine(R.drawable.pix_card_gold); lastCard?.setPadding(dpi(8f), dpi(7f), dpi(8f), dpi(7f))
         // 오늘 할 일 (매일 접속 보상)
         if (!Game.newbie()) row(iconView(uIcon("ico_daily") ?: die("gold", 6)), false, null, null, { daily() }) { t1, t2, _, b ->
             val n = Daily.waiting()
@@ -987,7 +1021,7 @@ class MainActivity : Activity() {
         for (i in 0..3) {
             row(iconView(dice[i]), false, null, null, {
                 val (k, c) = Game.plan(i, mul)
-                if (!Game.maxed(i) && k > 0 && Game.gold >= c) { Game.gold -= c; World.goldShown = Game.gold; Game.lv[i] += k; Daily.add(1, k); if (i == 1) World.heroHp = Game.maxHp(); Game.save() }
+                buyTrain(i, k, c)
             }) { t1, t2, _, b ->
                 t1.text = Game.UPS[i].nm + "  Lv " + Game.lv[i]; t2.text = Game.eff(i); if (i == 0) trainBtn = b
                 if (Game.maxed(i)) setBtn(b, "최대", false, true)

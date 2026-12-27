@@ -300,7 +300,7 @@ object World {
             for (i in 0 until 24) coins.add(Coin(sx * Z, (y - 30) * Z, (Random.nextFloat() - .5f) * 320, -200 - Random.nextFloat() * 240, -i * .02f, 0.0, 2))
             spawnT = 1.5f
         } else if (m.kind == 'b') {
-            bump("boss", 1.0); Tree.add("boss")
+            bump("boss", 1.0); Tree.add("boss"); Game.bossZ = -1
             Game.zone++; Game.step = 0; boneUsed = false
             banner("보스 처치!", 0xFFFFD76A.toInt())
             // 12구역 문지기를 넘으면 끝이 아니라 다음 회차: 처음 길을 더 센 적들과 다시 걸어요 (방치형이라 끝없이 이어져요)
@@ -527,6 +527,7 @@ object World {
         if (has("bone") && !boneUsed) { boneUsed = true; heroHp = Game.maxHp() * .5; say(slotOf("bone"), "되살아나기!", 0xFFC9A2FF.toInt()); boom(2, hx(), lane() - 30, 1.2f); return }
         bump("revive", 1.0)
         if (bountyT > 0) { bountyT = 0f; Daily.bountyLost() }
+        else mons.firstOrNull { it.kind == 'b' && !it.dead && !it.bounty }?.let { Game.bossLost(it.hp / it.max) }   // 강화 화면 추천 "보스까지 약 N레벨" 계산용
         dead = true; deadT = 0f; sfx.clear(); Cast.list.clear()
         banner("후퇴! 강화하고 다시 도전", 0xFFFF7A6E.toInt())
         later(3.1f) { mons.clear(); Game.step = 0; heroHp = Game.maxHp(); dead = false; spawnT = 1f; boneUsed = false; noHitT = 0f }
