@@ -1,0 +1,49 @@
+name: 다이스 원정대 메뉴 화면 사진
+
+on:
+  push:
+    branches: ["claude/project-thread-bry7q1"]
+    paths: ["dice-march/**", ".github/workflows/dice-menu.yml"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: APK 만들기
+        working-directory: dice-march
+        run: chmod +x gradlew && ./gradlew :app:assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk ../dm.apk
+      - name: KVM 켜기
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: 메뉴 찍기
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            mkdir -p mn
+            adb install -r dm.apk
+            for t in 0 4 1; do for y in 0 250 500 750 1000 1250 1500; do adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es party hoya,peng,m_slime --es zone 11 --es wx clear --es tab $t --es sy $y; sleep 6; adb exec-out screencap -p > mn/t${t}_y${y}.png; adb shell am force-stop com.dicemarch.game; done; done
+            adb logcat -d -s AndroidRuntime:E > mn/crash.txt || true
+      - name: 사진 올리기
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          find mn -size 0 -delete
+          tag="dice-menu-${{ github.run_number }}"
+          gh release create "$tag" mn/* dm.apk --target "${{ github.sha }}" --title "다이스 원정대 메뉴 사진 ${{ github.run_number }}" --notes "커밋 ${{ github.sha }}" --latest=false --prerelease

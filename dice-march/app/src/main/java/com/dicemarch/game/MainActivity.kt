@@ -177,14 +177,14 @@ class MainActivity : Activity() {
         updPf()
         root.addView(gf, LinearLayout.LayoutParams(-1, 0, 60f))
         val pan = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = android.graphics.drawable.LayerDrawable(arrayOf(tile(R.drawable.pix_wood), nine(R.drawable.pix_stone))); setPadding(dpi(7f), dpi(2f), dpi(7f), dpi(7f)) }
-        root.addView(View(this).apply { background = tile(R.drawable.pix_beam) }, LinearLayout.LayoutParams(-1, dpi(4f)))
+        root.addView(View(this).apply { background = rule() }, LinearLayout.LayoutParams(-1, dpi(4f)))
         root.addView(pan, LinearLayout.LayoutParams(-1, 0, 40f))
-        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(4f), dpi(6f), dpi(4f), dpi(6f)); background = tile(R.drawable.pix_beam) }
+        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(4f), dpi(6f), dpi(4f), dpi(6f)); background = tabBarBg() }
         // 탭 아이콘도 전부 주사위 (색 = 그 탭의 성격)
         val tabIcons = (0..5).associateWith { k -> Sprites["u/tab_$k"]?.let { BitmapDrawable(resources, it) } }   // 2026-12-26 밤의 탑: 주사위 대신 가는 선 아이콘
         for ((i, label) in listOf(0 to "강화", 4 to "주사위", 1 to "영웅", 3 to "상점", 2 to "장비", 5 to "패시브")) {
             val t = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(0, dpi(3f), 0, dpi(2f)) }
-            t.addView(ImageView(this).apply { setImageDrawable(tabIcons[i]); scaleType = ImageView.ScaleType.FIT_CENTER }, LinearLayout.LayoutParams(dpi(24f), dpi(24f)))
+            t.addView(ImageView(this).apply { setImageDrawable(tabIcons[i]?.constantState?.newDrawable(resources)?.mutate()); scaleType = ImageView.ScaleType.FIT_CENTER }, LinearLayout.LayoutParams(dpi(24f), dpi(24f)))
             val lt = tv(11.5f, Color.WHITE); lt.gravity = Gravity.CENTER; lt.text = label
             t.addView(lt, LinearLayout.LayoutParams(-2, -2))
             t.tag = i
@@ -248,6 +248,7 @@ class MainActivity : Activity() {
         Ads.init(this)
         intent?.getStringExtra("tab")?.let { tab = it.toIntOrNull() ?: 0 }
         paintTabs(); buildList()
+        intent?.getStringExtra("sy")?.toFloatOrNull()?.let { y -> ui.postDelayed({ scroll.scrollTo(0, dpi(y)) }, 1200) }   // 시험용: 메뉴 목록을 y dp 만큼 내린 화면
     }
 
     private fun btn(t: String, bg: Int, fg: Int, size: Float) = Button(this).apply {
@@ -413,7 +414,9 @@ class MainActivity : Activity() {
     }
     private fun paintTabs() {
         tabBtns.forEach { (v, lt) -> val on = v.tag == tab
-            v.background = if (on) pill(0xFF4E4532.toInt()) else pill(0xFF222833.toInt())
+            // 고른 탭: 금 테두리 카드 + 금빛 아이콘, 나머지: 어두운 칸 + 회색 아이콘 (고른 탭 아이콘이 바탕에 묻히지 않게)
+            v.background = if (on) tabOn() else tabOff()
+            ((v as? LinearLayout)?.getChildAt(0) as? ImageView)?.setColorFilter(if (on) 0xFFF1E2B8.toInt() else 0xFF7E8796.toInt(), android.graphics.PorterDuff.Mode.SRC_IN)
             val i = v.tag as Int; val open = Game.tabOpen(i)
             lt.text = if (open) Game.TAB_NAME[i] else "🔒" + Game.tabNeed(i) + "구역"
             lt.setTextColor(if (on) 0xFFF1E2B8.toInt() else 0xFF8A93A3.toInt()); v.alpha = if (open) 1f else .6f }
@@ -425,9 +428,19 @@ class MainActivity : Activity() {
     /** 도트 입체 버튼: 회색 9칸 그림에 색을 곱해요 (테두리·모서리 깎임·위 밝은 줄·아래 턱) */
     private fun pill(col: Int, r: Float = 0f): android.graphics.drawable.Drawable =
         nine(R.drawable.pix_btn).apply { colorFilter = android.graphics.PorterDuffColorFilter(lighten(col, .12f), android.graphics.PorterDuff.Mode.MULTIPLY) }
+    /** 메뉴 도트 아이콘 (tools/menupix.py, assets/a/u/ico_*) */
+    private fun uIcon(n: String) = Sprites["u/$n"]?.let { BitmapDrawable(resources, it).apply { paint.isFilterBitmap = false } }
     private fun die(c: String, eye: Int) = Sprites[if (c == "gold" || c == "xp") "d/$c" else "d/${c}_$eye"]?.let { BitmapDrawable(resources, it) }
     private fun nine(id: Int) = resources.getDrawable(id, null).mutate().apply { isFilterBitmap = false }
     private fun tile(id: Int) = BitmapDrawable(resources, android.graphics.BitmapFactory.decodeResource(resources, id, android.graphics.BitmapFactory.Options().apply { inScaled = false })).apply { setTileModeXY(android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT); isFilterBitmap = false }
+    /** 금빛 가는 선 (전투 화면과 메뉴판 사이, 창 제목 아래) */
+    private fun rule(): android.graphics.drawable.Drawable = android.graphics.drawable.LayerDrawable(arrayOf(ColorDrawable(0xFF07090D.toInt()), ColorDrawable(0xFF7A6436.toInt()), ColorDrawable(0xFFC9A85E.toInt()))).apply { val h = dpi(4f); setLayerInset(1, 0, h / 4, 0, h / 4); setLayerInset(2, 0, h / 4, 0, h / 2) }
+    /** 탭 줄 바탕: 어두운 남색 띠 + 위 금빛 실선 + 아래 그늘 (예전 나무 판 대신) */
+    private fun tabBarBg(): android.graphics.drawable.Drawable = android.graphics.drawable.LayerDrawable(arrayOf(
+        GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFF1C222C.toInt(), 0xFF12161D.toInt())),
+        ColorDrawable(0xFF4A3E26.toInt()), ColorDrawable(0xFF06080B.toInt()))).apply { setLayerHeight(1, dpi(1f)); setLayerGravity(1, Gravity.TOP); setLayerHeight(2, dpi(1f)); setLayerGravity(2, Gravity.BOTTOM) }
+    private fun tabOn(): android.graphics.drawable.Drawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFF2E3140.toInt(), 0xFF1E212B.toInt())).apply { cornerRadius = dp(5f); setStroke(dpi(1.5f), 0xFFC9A85E.toInt()) }
+    private fun tabOff(): android.graphics.drawable.Drawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFF1F2530.toInt(), 0xFF181D25.toInt())).apply { cornerRadius = dp(5f); setStroke(dpi(1f), 0xFF2C3442.toInt()) }
     private fun slotBg(edge: Int): android.graphics.drawable.Drawable = if (edge == 0) nine(R.drawable.pix_slot) else android.graphics.drawable.LayerDrawable(arrayOf(nine(R.drawable.pix_slot), GradientDrawable().apply { setColor(0); setStroke(dpi(2f), edge) }))
 
     private fun crop(name: String, cell: Int, f: Int, row: Int): BitmapDrawable? {
@@ -713,7 +726,7 @@ class MainActivity : Activity() {
         die("gold", 1)?.let { head.addView(ImageView(this).apply { setImageDrawable(it) }, LinearLayout.LayoutParams(dpi(22f), dpi(22f)).apply { rightMargin = dpi(7f) }) }
         head.addView(TextView(this).apply { text = title; typeface = Sprites.title; textSize = 19f; setTextColor(0xFFE6CF9A.toInt()); setShadowLayer(1f, 2f, 2f, 0xFF140B05.toInt()); gravity = Gravity.CENTER })
         pan.addView(head)
-        pan.addView(View(this).apply { background = tile(R.drawable.pix_beam) }, LinearLayout.LayoutParams(-1, dpi(4f)))
+        pan.addView(View(this).apply { background = rule() }, LinearLayout.LayoutParams(-1, dpi(4f)))
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(2f), dpi(8f), dpi(2f), dpi(8f)) }
         if (top != null) pan.addView(top, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(8f) })
         val maxH = (resources.displayMetrics.heightPixels * (if (top != null) .44f else .6f)).toInt()
@@ -738,9 +751,50 @@ class MainActivity : Activity() {
     private fun dCard(v: View, gold: Boolean = false) = FrameLayout(this).apply { background = nine(if (gold) R.drawable.pix_card_gold else R.drawable.pix_card); setPadding(dpi(11f), dpi(9f), dpi(11f), dpi(10f)); addView(v) }
     private fun dOpt(t: String, col: Int = 0xFF2A313D.toInt(), on: () -> Unit) = btn(t, 0, 0xFFE8E2D4.toInt(), 14.5f).apply { background = pill(col); setPadding(dpi(10f), dpi(9f), dpi(10f), dpi(11f)); setOnClickListener { on() } }
     private fun LinearLayout.gap(v: View, top: Float = 6f) = addView(v, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(top) })
-    private fun iconView(d: android.graphics.drawable.Drawable?, edge: Int = 0) = ImageView(this).apply {
-        setImageDrawable(d); scaleType = ImageView.ScaleType.FIT_CENTER
-        if (d is CardD) background = null else { background = slotBg(edge); val p = dpi(3f); setPadding(p, p, p, p) }
+    private fun iconView(d: android.graphics.drawable.Drawable?, edge: Int = 0): ImageView =
+        if (d is CardD) ImageView(this).apply { setImageDrawable(d); scaleType = ImageView.ScaleType.FIT_CENTER; background = null } else Portrait(this, d, edge)
+    /** 초상화 칸: 어두운 칸 + 테두리(출전이면 금색). 그림은 칸 안쪽에서 잘라서 절대 테두리 밖으로 안 삐져나와요.
+     *  도트 그림은 정수 배로 키워 점이 고르게 보여요. badge = 왼쪽 위 작은 번호 (출전 순서) */
+    inner class Portrait(c: Context, private val d0: android.graphics.drawable.Drawable?, var edge: Int) : ImageView(c) {
+        var badge: String? = null
+            set(v) { if (field != v) { field = v; invalidate() } }
+        private val pf = Paint(Paint.ANTI_ALIAS_FLAG); private val o = android.graphics.RectF(); private val inner = android.graphics.RectF(); private val clip = android.graphics.Path()
+        private var gTop = 0f; private var bg: android.graphics.Shader? = null; private var glow: android.graphics.Shader? = null
+        override fun onDraw(c: Canvas) {
+            val s = min(width, height).toFloat(); if (s <= 0f) return
+            val x0 = (width - s) / 2; val y0 = (height - s) / 2; val r = dp(5f)
+            o.set(x0, y0, x0 + s, y0 + s)
+            pf.shader = null; pf.style = Paint.Style.FILL
+            pf.color = 0xFF06080B.toInt(); c.drawRoundRect(o, r, r, pf)
+            o.inset(dp(1f), dp(1f)); pf.color = if (edge != 0) edge else 0xFF333C4B.toInt(); c.drawRoundRect(o, r - dp(1f), r - dp(1f), pf)
+            inner.set(o); inner.inset(dp(1.5f), dp(1.5f))
+            if (bg == null || gTop != inner.top) { gTop = inner.top
+                bg = android.graphics.LinearGradient(0f, inner.top, 0f, inner.bottom, 0xFF262E3C.toInt(), 0xFF0E1218.toInt(), android.graphics.Shader.TileMode.CLAMP)
+                glow = android.graphics.RadialGradient(inner.centerX(), inner.bottom - inner.height() * .25f, inner.width() * .6f, 0x40E6C578, 0, android.graphics.Shader.TileMode.CLAMP) }
+            val ri = r - dp(2.5f)
+            pf.shader = bg; c.drawRoundRect(inner, ri, ri, pf)
+            if (edge != 0) { pf.shader = glow; c.drawRoundRect(inner, ri, ri, pf) }
+            pf.shader = null
+            c.save(); clip.reset(); clip.addRoundRect(inner, ri, ri, android.graphics.Path.Direction.CW); c.clipPath(clip)
+            d0?.let { d ->
+                val iw = d.intrinsicWidth.toFloat(); val ih = d.intrinsicHeight.toFloat()
+                if (iw > 0 && ih > 0) {
+                    val room = inner.width() - dp(2f); var k = min(room / iw, room / ih)
+                    if (d is BitmapDrawable && !d.paint.isFilterBitmap && k >= 1.5f) k = Math.round(k).toFloat()   // 도트: 정수 배
+                    val w = iw * k; val h = ih * k; val l = inner.centerX() - w / 2; val t = inner.centerY() - h / 2
+                    d.setBounds(l.toInt(), t.toInt(), (l + w).toInt(), (t + h).toInt()); d.draw(c)
+                }
+            }
+            pf.color = 0x66000000; c.drawRect(inner.left, inner.top, inner.right, inner.top + dp(1.5f), pf)   // 위 그늘 (움푹한 칸)
+            c.restore()
+            badge?.let { b ->
+                val br = dp(8.5f); val cx = o.left + br - dp(2f); val cy = o.top + br - dp(2f)
+                pf.color = 0xFF06080B.toInt(); c.drawCircle(cx, cy, br + dp(1f), pf)
+                pf.color = 0xFFE6C578.toInt(); c.drawCircle(cx, cy, br, pf)
+                pf.color = 0xFF2A1800.toInt(); pf.textAlign = Paint.Align.CENTER; pf.typeface = Sprites.title; pf.textSize = dp(11f)
+                c.drawText(b, cx, cy + dp(4f), pf)
+            }
+        }
     }
     private fun tv(size: Float, col: Int) = TextView(this).apply { setTextColor(col); textSize = size; typeface = Sprites.font; maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
 
@@ -899,7 +953,7 @@ class MainActivity : Activity() {
 
     private fun buildUp() {
         // 오늘 할 일 (매일 접속 보상)
-        if (!Game.newbie()) row(iconView(die("gold", 6)), false, null, null, { daily() }) { t1, t2, _, b ->
+        if (!Game.newbie()) row(iconView(uIcon("ico_daily") ?: die("gold", 6)), false, null, null, { daily() }) { t1, t2, _, b ->
             val n = Daily.waiting()
             t1.text = "오늘 할 일" + (if (n > 0) " · 받을 것 " + n + "개" else "")
             t2.text = "매일 받는 보상 · 임무 · 현상금 보스"
@@ -907,7 +961,7 @@ class MainActivity : Activity() {
             setBtn(b, if (n > 0) "열기!" else "보기", true, col = if (n > 0) 0xFFA8743A.toInt() else 0xFF2A313D.toInt())
         }
         // 몬스터 도감
-        if (!Game.newbie()) row(iconView(monIcon(World.ZONES[0].n[0].first, true)), false, null, null, { bookDlg() }) { t1, t2, _, b ->
+        if (!Game.newbie()) row(iconView(uIcon("ico_book") ?: monIcon(World.ZONES[0].n[0].first, true)), false, null, null, { bookDlg() }) { t1, t2, _, b ->
             val n = Game.bookWaiting()
             t1.text = "몬스터 도감" + (if (n > 0) " · 받을 것 " + n + "개" else "")
             t2.text = "잡은 몬스터 기록 · 많이 잡으면 결정 보상"
@@ -915,7 +969,7 @@ class MainActivity : Activity() {
             setBtn(b, if (n > 0) "열기!" else "보기", true, col = if (n > 0) 0xFFA8743A.toInt() else 0xFF2A313D.toInt())
         }
         // 목표 보상
-        row(iconView(die("gold", 0)), false, null, null, { if (Tree.claim()) World.banner("목표 달성! 보상 받기", 0xFFE6CF9A.toInt()) }) { t1, t2, _, b ->
+        row(iconView(uIcon("ico_goal") ?: die("gold", 0)), false, null, null, { if (Tree.claim()) World.banner("목표 달성! 보상 받기", 0xFFE6CF9A.toInt()) }) { t1, t2, _, b ->
             val g = Tree.goal(); val done = g.cur >= g.need
             t1.text = "목표 " + (Tree.goalN + 1) + " · " + g.txt
             t2.text = "진행 " + Game.fmt(min(g.cur, g.need)) + "/" + Game.fmt(g.need) + " · 결정 " + g.cry.toInt() + " + " + Tree.BR.first { it.c == g.essC }.nm + " 정수 " + g.ess.toInt()
@@ -1190,7 +1244,8 @@ class MainActivity : Activity() {
         val order = (Data.heroes + Data.mates.filter { Game.owned.contains(it.id) }).sortedWith(compareBy({ if (Game.inParty(it.id)) Game.party.indexOf(it.id) else 99 }, { if (Game.owned.contains(it.id)) 0 else 1 }, { Game.recruitCost(it) }))
         for (h in order) {
             val id = h.id
-            row(iconView(hIcon(h), if (Game.inParty(id)) 0xFFE6C578.toInt() else 0), true, { detail(h) }, {
+            val pic = iconView(hIcon(h), if (Game.inParty(id)) 0xFFE6C578.toInt() else 0)
+            row(pic, true, { detail(h) }, {
                 if (!Game.owned.contains(id)) return@row
                 if (Game.inParty(id)) { if (Game.party.size > 1) Game.party.remove(id) }
                 else if (Game.canJoin(id)) Game.party.add(id) else { toast(if (Data.isMate(id)) "몬스터 자리 3개가 다 찼어요. 교대할 동료를 골라요" else "영웅 자리 2개가 다 찼어요. 교대할 동료를 골라요"); formation(0); return@row }
@@ -1212,7 +1267,8 @@ class MainActivity : Activity() {
                 }
             }) { t1, t2, a, b ->
                 val own = Game.owned.contains(id); val p = Game.pr(id); val st = Game.st(id)
-                t1.text = (if (Game.tf.contains(id)) h.tf else h.nm) + " · " + h.cls + (if (st > 0) " " + "★".repeat(st) else "") + (if (Game.inParty(id)) "  [" + (Game.party.indexOf(id) + 1) + "번]" else "")
+                t1.text = (if (Game.tf.contains(id)) h.tf else h.nm) + " · " + h.cls + (if (st > 0) " " + "★".repeat(st) else "")
+                val pv0 = pic as? Portrait; pv0?.let { pv -> pv.badge = if (Game.inParty(id)) (Game.party.indexOf(id) + 1).toString() else null; val e = if (Game.inParty(id)) 0xFFE6C578.toInt() else 0; if (pv.edge != e) { pv.edge = e; pv.invalidate() } }   // 출전 번호는 초상화 위 금빛 동그라미
                 t1.setTextColor(if (Game.tf.contains(id)) 0xFFE6CF9A.toInt() else 0xFFF4EFE2.toInt())
                 t2.text = when {
                     !own -> h.ua + ": " + h.uad
@@ -1346,30 +1402,56 @@ class MainActivity : Activity() {
         val ids = Game.party + Game.owned.filter { !Game.inParty(it) }
         for (id in ids) {
             val h = Data.heroById[id] ?: continue
-            val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(8f), dpi(7f), dpi(8f), dpi(8f)); background = nine(if (Dice.awOf(id) > 0) R.drawable.pix_card_gold else R.drawable.pix_card) }
+            // 2026-12-27 다듬기: 큰 초상화(금테·출전 번호) + 이름 + 진화 배지, 각성까지 6칸 막대, 면마다 이름/+숫자 두 줄 (글씨가 칸 밖으로 안 나가게)
+            val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(9f), dpi(8f), dpi(9f), dpi(9f)); background = nine(if (Dice.awOf(id) > 0) R.drawable.pix_card_gold else R.drawable.pix_card) }
             val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            top.addView(iconView(heroIcon(h)), LinearLayout.LayoutParams(dpi(34f), dpi(34f)))
-            val t = tv(14f, 0xFFF4EFE2.toInt()); val star = Dice.lvOf(id, "star")
-            t.text = (if (Dice.awOf(id) > 0) Dice.awName(id) + " · " else "") + h.nm + (if (Game.inParty(id)) "  [출전]" else "") + "   진화 " + Dice.total(id)
-            val t2 = tv(12f, 0xFFFFE9A0.toInt()); t2.text = "★" + star + "/" + Dice.AWAKE_NEED + " 다음 각성까지" + (Dice.lock[id]?.let { "  · 다음 굴림 " + (it + 1) + "번 고정" } ?: "")
-            val tx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(8f), 0, 0, 0) }
-            tx.addView(t); tx.addView(t2); top.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
+            val inP = Game.inParty(id)
+            top.addView(iconView(heroIcon(h), if (inP) 0xFFE6C578.toInt() else 0).apply { (this as? Portrait)?.badge = if (inP) (Game.party.indexOf(id) + 1).toString() else null }, LinearLayout.LayoutParams(dpi(46f), dpi(46f)))
+            val star = Dice.lvOf(id, "star").coerceIn(0, Dice.AWAKE_NEED)
+            val tx = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(9f), 0, 0, 0) }
+            val nmRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            val t = tv(15f, 0xFFF4EFE2.toInt()); t.typeface = Sprites.title; t.setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt())
+            t.text = (if (Dice.awOf(id) > 0) Dice.awName(id) + " · " else "") + h.nm
+            nmRow.addView(t, LinearLayout.LayoutParams(0, -2, 1f))
+            nmRow.addView(tv(11.5f, 0xFFE6CF9A.toInt()).apply { text = "진화 " + Dice.total(id); background = nine(R.drawable.pix_slot); setPadding(dpi(8f), dpi(2f), dpi(8f), dpi(3f)) }, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dpi(6f) })
+            tx.addView(nmRow)
+            val stRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dpi(5f), 0, 0) }
+            stRow.addView(SegBar(this, star, Dice.AWAKE_NEED), LinearLayout.LayoutParams(0, dpi(9f), 1f))
+            val left = Dice.AWAKE_NEED - star
+            stRow.addView(tv(11.5f, 0xFFFFE9A0.toInt()).apply { text = "★ " + star + "/" + Dice.AWAKE_NEED + (if (left > 0) " · 각성까지 " + left else "") }, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dpi(7f) })
+            tx.addView(stRow)
+            Dice.lock[id]?.let { tx.addView(tv(11f, 0xFFB4B9C4.toInt()).apply { text = "다음 굴림 " + (it + 1) + "번 면 고정"; setPadding(0, dpi(3f), 0, 0) }) }
+            top.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
             box.addView(top)
-            val fr = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dpi(6f), 0, 0) }
+            val fr = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dpi(8f), 0, 0) }
             val fs = Dice.facesOf(id)
             for (i in 0 until 6) {
-                val f = Dice.FACES[fs[i]]!!; val locked = Dice.lock[id] == i
-                val c = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(0, dpi(3f), 0, dpi(2f)) }
+                val f = Dice.FACES[fs[i]]!!; val locked = Dice.lock[id] == i; val lv = Dice.lvOf(id, fs[i])
+                val c = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(dpi(1f), dpi(4f), dpi(1f), dpi(4f)) }
                 c.background = slotBg(if (locked) 0xFFFFC94A.toInt() else 0)
                 val im = ImageView(this).apply { setImageDrawable(Sprites[Dice.img(fs[i], i)]?.let { BitmapDrawable(resources, it) }); scaleType = ImageView.ScaleType.FIT_CENTER }
-                c.addView(im, LinearLayout.LayoutParams(dpi(38f), dpi(38f)))
-                val lt = tv(11f, f.col); lt.gravity = Gravity.CENTER; lt.text = (if (locked) "고정 " else "") + f.nm + " +" + Dice.lvOf(id, fs[i])
-                c.addView(lt, LinearLayout.LayoutParams(-1, -2))
+                val df = FrameLayout(this); df.addView(im, FrameLayout.LayoutParams(-1, -1))
+                if (locked) df.addView(tv(9f, 0xFF2A1800.toInt()).apply { text = "고정"; gravity = Gravity.CENTER; background = round(0xFFE6C578.toInt(), 3f); setPadding(dpi(3f), 0, dpi(3f), dpi(1f)) }, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END))
+                c.addView(df, LinearLayout.LayoutParams(dpi(36f), dpi(36f)))
+                val nt = tv(10.5f, f.col); nt.gravity = Gravity.CENTER; nt.text = f.nm
+                val pt = tv(14f, if (lv > 0) Color.WHITE else 0xFF7E8796.toInt()); pt.gravity = Gravity.CENTER; pt.typeface = Sprites.title; pt.text = "+" + lv; pt.setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt())
+                c.addView(nt, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(2f) }); c.addView(pt, LinearLayout.LayoutParams(-1, -2))
                 c.setOnClickListener { faceMenu(id, i) }
-                fr.addView(c, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i < 5) rightMargin = dpi(3f) })
+                fr.addView(c, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i < 5) rightMargin = dpi(4f) })
             }
             box.addView(fr)
             list.addView(box, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(6f) })
+        }
+    }
+    /** 각성까지 칸 막대: 찬 칸은 금빛, 빈 칸은 어두운 홈 */
+    inner class SegBar(c: Context, private val n: Int, private val max: Int) : View(c) {
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG); private val r = android.graphics.RectF()
+        override fun onDraw(c: Canvas) {
+            val gap = dp(3f); val w = (width - gap * (max - 1)) / max; val h = height.toFloat()
+            for (i in 0 until max) { val x = i * (w + gap); r.set(x, 0f, x + w, h)
+                p.color = 0xFF06080B.toInt(); c.drawRoundRect(r, dp(2f), dp(2f), p)
+                r.inset(dp(1f), dp(1f)); p.color = if (i < n) 0xFFC9A85E.toInt() else 0xFF252C38.toInt(); c.drawRoundRect(r, dp(1.5f), dp(1.5f), p)
+                if (i < n) { p.color = 0xFFF1E2B8.toInt(); c.drawRect(r.left + dp(1f), r.top, r.right - dp(1f), r.top + dp(1.5f), p) } }
         }
     }
     private fun faceMenu(id: String, idx: Int) {
