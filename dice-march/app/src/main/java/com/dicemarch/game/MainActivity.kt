@@ -222,7 +222,17 @@ class MainActivity : Activity() {
         sf.addView(moreHint, FrameLayout.LayoutParams(-1, dpi(34f), Gravity.BOTTOM))
         pan.addView(sf, LinearLayout.LayoutParams(-1, 0, 1f))
         // 광고: 앱 화면 맨 아래 배너 (배경화면엔 없음)
-        Ads.banner(this)?.let { bannerV = it; it.visibility = if (Game.adsOff()) View.GONE else View.VISIBLE; root.addView(it, LinearLayout.LayoutParams(-1, -2).apply { gravity = Gravity.CENTER_HORIZONTAL }) }
+        // 배너 바로 위 얇은 띠: 한 번 누르면 광고 1편 보고 24시간 동안 배너·전면 광고 끄기 (보상 광고는 그대로)
+        Ads.banner(this)?.let { ad ->
+            val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xFF120B07.toInt()) }
+            val strip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(10f), dpi(3f), dpi(6f), dpi(3f))
+                setOnClickListener { adsOffDay() } }
+            strip.addView(tv(11.5f, 0xFFCFC6B4.toInt()).apply { text = "광고 1편 보면 24시간 동안 이 광고가 사라져요" }, LinearLayout.LayoutParams(0, -2, 1f))
+            strip.addView(tv(11.5f, Color.WHITE).apply { text = "24시간 광고 끄기"; gravity = Gravity.CENTER; background = pill(0xFF2E5578.toInt()); setPadding(dpi(9f), dpi(3f), dpi(9f), dpi(3f)); setShadowLayer(1f, 1f, 1f, 0xFF0A1420.toInt())
+                setOnClickListener { adsOffDay() } }, LinearLayout.LayoutParams(-2, -2))
+            box.addView(strip, LinearLayout.LayoutParams(-1, -2))
+            box.addView(ad, LinearLayout.LayoutParams(-1, -2).apply { gravity = Gravity.CENTER_HORIZONTAL })
+            bannerV = box; box.visibility = if (Game.adsOff()) View.GONE else View.VISIBLE; root.addView(box, LinearLayout.LayoutParams(-1, -2)) }
         // Android 15+는 화면 끝까지 그려요: 상태바·내비게이션 바만큼 안쪽으로
         @Suppress("DEPRECATION")
         root.setOnApplyWindowInsetsListener { v, ins -> v.setPadding(ins.systemWindowInsetLeft, ins.systemWindowInsetTop, ins.systemWindowInsetRight, ins.systemWindowInsetBottom); ins }
@@ -690,7 +700,7 @@ class MainActivity : Activity() {
         }
     }
     /** 일반 광고(아래 배너 + 전면 광고) 하루 끄기. 끄는 조건을 바꾸려면 여기만 고치면 돼요: 지금은 보상 광고 1편 = 24시간 */
-    private fun adsOffDay(after: () -> Unit = {}) = watchAd { Game.noInterUntil = maxOf(Game.noInterUntil, System.currentTimeMillis()) + Game.ADS_OFF_MS; Game.save(); toast("24시간 동안 일반 광고가 안 나와요"); after() }
+    private fun adsOffDay(after: () -> Unit = {}) = watchAd { Game.noInterUntil = maxOf(Game.noInterUntil, System.currentTimeMillis()) + Game.ADS_OFF_MS; Game.save(); toast("24시간 동안 아래 광고와 전면 광고가 안 나와요"); after() }
     private fun adsLeft(): String { val left = Game.noInterUntil - System.currentTimeMillis(); return "" + (left / 3_600_000L) + "시간 " + (left / 60_000L % 60) + "분" }
     private var lastRefill: (() -> Unit)? = null
     private var dlgSc: ScrollView? = null; private var restoreY = 0; private var skinBarX = 0
