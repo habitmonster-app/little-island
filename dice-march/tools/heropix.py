@@ -697,7 +697,9 @@ def export(a_dir, ids, C=None):
     json.dump(down, open(dj, "w"))
 def portrait(id, p):
     """메뉴용 얼굴 그림 48x48: 촘촘한 도트(K 1.25 이상)로 그린 상반신"""
-    im = draw(id, "idle", 0); bb = np.argwhere(np.array(im)[..., 3] > 0); top = bb[:, 0].min(); x = int(CX * K) - 22; y = max(0, min(top - 2, S - 48)); im.crop((x, y, x + 48, y + 48)).save(p)
+    im = draw(id, "idle", 0); bb = np.argwhere(np.array(im)[..., 3] > 0); top = bb[:, 0].min(); x = int(CX * K) - 22 + PT_DX.get(id.split("_s")[0], 0); y = max(0, min(top - 2, S - 48)); im.crop((x, y, x + 48, y + 48)).save(p)
+# 네 발 동물은 머리가 앞(오른쪽)에 있어서, 얼굴 그림 창을 머리 쪽으로 옮겨요 (꼬리만 보이지 않게)
+PT_DX = dict(hoya=int(__import__("os").environ.get("PT_HOYA", "14")))
 if __name__ == "__main__":
     # python3 heropix.py <폴더> [id...] : 한 줄 시트(미리보기)   /   --game <assets/a> <칸 크기|0> id... : 게임 시트   /   --pt <assets/a> id... : 얼굴 그림
     if sys.argv[1] == "--game": export(sys.argv[2], sys.argv[4:], int(sys.argv[3]) or None)
