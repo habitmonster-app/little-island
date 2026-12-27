@@ -111,13 +111,13 @@ def sheet(frames, rows=None):
     return o
 
 # ================= 불·기운 =================
-def flame(pal, i, n=6, W=18, H=44):
+def flame(pal, i, n=6, W=22, H=44):
     """땅에서 솟는 불꽃 혀 한 칸 (6칸 돌아가며 흔들림)"""
     c = C(W, H); t = 2 * math.pi * i / n; X, Y = c.X, c.Y
     f = (H - Y) / H; cx = W / 2 + np.sin(f * 4.2 - t) * 2.2 * f
-    w = (W / 2 - 1.2) * np.clip(1 - f, 0, 1) ** .55 * np.clip(.55 + f * 5, 0, 1)
+    w = (W / 2 - 1.2) * np.clip(1 - f, 0, 1) ** .42 * np.clip(.7 + f * 5, 0, 1)
     nz = noise(X, Y, t, 3, fx=(1, 2, 4), fy=(2, 3, 5), W=W, H=H)
-    I = 1 - np.abs(X - cx) / np.maximum(w, .1) + nz * (.25 + .5 * f) - f * .62 + .1
+    I = 1 - np.abs(X - cx) / np.maximum(w, .1) + nz * (.25 + .5 * f) - f * .55 + .14
     I = np.where(w > .3, I, -1)
     c.energy(I, pal, cut=(0, .12, .3, .48, .64, .8)); c.outline(P[pal][0], al=200); return c.img()
 def ember(pal, i, n=6, W=10):
@@ -403,10 +403,11 @@ def shroom(W=24, H=28):
 def tornado(i, n=3, W=26, H=34):
     """모래 회오리: 띠가 돌아 올라가요"""
     c = C(W, H); X, Y = c.X, c.Y; f = (H - Y) / H; t = 2 * math.pi * i / n
-    cx = W / 2 + np.sin(f * 5 + t) * 1.6 * f; hw = 2 + 10.5 * f ** 1.3
-    rel = (X - cx) / hw; m = np.abs(rel) <= 1
+    cx = W / 2 + np.sin(f * 5 + t) * 1.6 * f; hw = 2 + 10.5 * f ** 1.3 + noise(X, Y, t, 41, fx=(2, 3, 5), fy=(3, 5, 7), W=W, H=H) * 1.6
+    rel = (X - cx) / hw; m = (np.abs(rel) <= 1) & ~((np.sin(Y * .9 - t * 2 + rel * 2.2) < -.75) & (np.abs(rel) > .7))
     band = np.sin(rel * 2.2 + Y * .9 - t * 2); lv = np.where(band > .45, 4, np.where(band > -.2, 3, 2)); lv = np.where(rel < -.55, lv + 1, np.where(rel > .6, lv - 1, lv))
-    c.put(m, "sand", lv, 235); c.outline(P["sand"][0], al=190)
+    c.put(m, "sand", lv, np.where(np.abs(rel) > .8, 150, 230)); c.outline(P["sand"][0], al=150)
+    for k in range(-3, 4): c.ball(W / 2 + k * 3 + math.sin(t + k) , H - 2, 2.2, 1.4, "sand", .2, lo=2)
     rs = np.random.RandomState(i)
     for k in range(5): c.dot(rs.randint(2, W - 2), rs.randint(1, H - 6), "sand", 1)
     return c.img()

@@ -132,7 +132,7 @@ object Cast {
     private fun flameP(c: Canvas, o: One, x: Float, g: Float, h: Float, row: Int, al: Float, ph: Float) {
         if (h < 6) return
         val fr = ((o.t * 14 + ph).toInt() % 6 + 6) % 6
-        pic(c, "c/flame", 18, 44, fr, x, g + 2, h / 88f, al, row, (ph.toInt() and 1) == 1)
+        pic(c, "c/flame", 22, 44, fr, x, g + 2, h / 80f, al, row, (ph.toInt() and 1) == 1)
     }
     /** 불티 꼬리 (c/ember: 0 불 · 1 용암 · 2 금빛) */
     private fun embers(c: Canvas, x: Float, y: Float, dx: Float, dy: Float, n: Int, gap: Float, k: Float, row: Int) {
@@ -299,8 +299,8 @@ object Cast {
                 for (j in 1..3) box(c, o.hx, g - 30 - j * 14f, (head - o.hx) - 60, 2f, a(o.d.c2, .3f * fade / j))
             }
             "dragon" -> { // 길게 꿰뚫는 얼음 용: 비늘 마디가 물결치며 따라와요
-                for (j in 17 downTo 1) { val x = head - j * 20f; val y = g - 50 + sin(j * .7f + o.t * 12) * 10; val kk = 1.05f - j * .03f
-                    picC(c, "c/dscale", 14, 14, if (j == 17) 2 else j % 2, x, y, kk, fade, 0, false) }
+                for (j in 22 downTo 1) { val x = head - j * 15f; val y = g - 50 + sin(j * .55f + o.t * 12) * 10; val kk = 1.3f - j * .03f
+                    picC(c, "c/dscale", 14, 14, if (j == 22) 2 else j % 2, x, y, kk, fade, 0, false) }
                 val hy2 = g - 50 + sin(o.t * 12) * 10
                 pic(c, "c/dragon", 30, 22, if ((o.t * 6).toInt() % 2 == 0) 1 else 0, head + 6, hy2 + 22 * 1.15f, 1.15f, fade); for (j in 0 until 4) { val f = (o.t * 3 + j * .25f) % 1f; box(c, head + 30 + f * 26, hy2 + 4 + (rnd(o, j + 5) - .5f) * 16, 4f, 2f, a(WHITE, fade * (1 - f))) }
             }
