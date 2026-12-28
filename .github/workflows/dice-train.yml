@@ -52,7 +52,7 @@ jobs:
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es zone 1 --es wx clear --es tab 0 --es bl 40; sleep 5; adb shell input tap 960 470; sleep 1; adb exec-out screencap -p > tr/after_tap.png; adb shell am force-stop com.dicemarch.game
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es hard 1 --es zone 8 --es wx clear --es tab 0 --es sy 600; sleep 7; adb exec-out screencap -p > tr/zone8_y600.png; adb shell am force-stop com.dicemarch.game
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es hard 1 --es zone 13 --es wx clear --es tab 0 --es sy 600; sleep 7; adb exec-out screencap -p > tr/zone13_y600.png; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es hard 1 --es zone 8 --es wx clear --es tab 0 --es sy 900; sleep 7; adb exec-out screencap -p > tr/zone8_y900.png; adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es hard 1 --es zone 13 --es wx clear --es tab 0 --es sy 1000; sleep 7; adb exec-out screencap -p > tr/zone13_y1000.png; adb shell am force-stop com.dicemarch.game
             adb logcat -d -s AndroidRuntime:E > tr/crash.txt || true
       - name: 사진 올리기
         if: always()

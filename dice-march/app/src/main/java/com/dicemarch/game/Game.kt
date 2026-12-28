@@ -412,7 +412,7 @@ object Game {
     fun zCost(k: Int, l: Int = zl[k]) = floor(300.0 * (1 + k * .2) * (l + 1.0).pow(1.5))
     /** 효과 (비율): 보스 피해 +0.02/lv … 열리지 않았으면 0 */
     fun zf(k: Int) = if (easy) 0.0 else zl[k] * ZUPS[k].step / 100
-    fun zEff(k: Int): String { val u = ZUPS[k]; fun v(l: Int) = (if (u.unit == "%p") String.format("%.1f", l * u.step) else Math.round(l * u.step).toString())
+    fun zEff(k: Int): String { val u = ZUPS[k]; fun v(l: Int) = (if (u.unit == "%p") String.format("%.1f", l * u.step) else Math.round(l * u.step).toString()).let { if (l == 0) "0" else it }
         return u.what + " +" + v(zl[k]) + u.unit + (if (zMaxed(k)) " (최대)" else " → +" + v(zl[k] + 1) + u.unit) }
     fun zPlan(k: Int, mul: Int): Pair<Int, Double> {
         var l = zl[k]; var n = 0; var c = 0.0; val lim = if (mul == 0) 100000 else mul
