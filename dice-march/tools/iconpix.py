@@ -30,8 +30,14 @@ class Ic:
         getattr(d, kind)(pts, fill=255, **kw); s.fill(m, c0, c1, ang); return m
     def line(s, pts, col, w):
         d = ImageDraw.Draw(s.im); d.line(pts, fill=C(col), width=w, joint="curve")
-    def done(s, shadow=True):
-        small = s.im.resize((S, S), Image.BOX)
+    def done(s, shadow=False):
+        # 칸에 꽉 차게 (2026-12-28 "크게 채우고"): 그림 있는 부분만 정사각형으로 잘라 48칸 가득 채워요 (도트 굵기는 그대로 48칸)
+        bb = s.im.getchannel("A").point(lambda v: 255 if v > 100 else 0).getbbox()
+        if bb:
+            cx = (bb[0] + bb[2]) / 2; cy = (bb[1] + bb[3]) / 2; h = max(bb[2] - bb[0], bb[3] - bb[1]) / 2 * 48 / 46   # 테두리 1칸씩 자리
+            src = s.im.crop((int(cx - h), int(cy - h), int(cx + h), int(cy + h)))
+        else: src = s.im
+        small = src.resize((S, S), Image.BOX)
         a = np.array(small)
         # 색 가라앉히기 (밤 분위기) → 게임 64색 중 가장 가까운 색
         rgb = a[..., :3].astype(float); g = rgb.mean(-1, keepdims=True)
