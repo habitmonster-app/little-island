@@ -1049,11 +1049,11 @@ class MainActivity : Activity() {
                     t1.setTextColor(0xFF8D8A99.toInt()); setBtn(b, "잠김", false)
                 }
             }
-            // 회차 보상: 탑의 힘
+            // 탑 보상: 탑의 힘 (탑에 들어설 때, 그 뒤 60층마다)
             row(iconView(uIcon("ico_tower") ?: die("gold", 6)).apply { if (Game.laps() == 0) alpha = .35f }, false, null, null, { }) { t1, t2, _, b ->
                 val n = Game.laps()
-                if (n == 0) { t1.text = "탑의 힘"; t2.text = "12구역 문지기를 넘을 때마다 1단계 · 사라지지 않아요"; t1.setTextColor(0xFF8D8A99.toInt()); setBtn(b, "잠김", false) }
-                else { t1.text = "탑의 힘 " + n + "단계"; t2.text = "공격·체력·골드 +" + n * 5 + "% · 다음 회차를 넘으면 +" + (n + 1) * 5 + "%"; t1.setTextColor(0xFFE6CF9A.toInt()); setBtn(b, "영원히", false, true) }
+                if (n == 0) { t1.text = "탑의 힘"; t2.text = "12구역 문지기를 넘어 탑에 들어서면 1단계 · 사라지지 않아요"; t1.setTextColor(0xFF8D8A99.toInt()); setBtn(b, "잠김", false) }
+                else { t1.text = "탑의 힘 " + n + "단계"; t2.text = "공격·체력·골드 +" + n * 5 + "% · 탑 " + Game.nextLapFloor() + "층에 오르면 +" + (n + 1) * 5 + "%"; t1.setTextColor(0xFFE6CF9A.toInt()); setBtn(b, "영원히", false, true) }
             }
         }
         row(iconView(crop("h/bolt_pt", 48, 0, 0)), false, null, null, { setWallpaper() }) { t1, t2, _, b ->
@@ -1187,7 +1187,7 @@ class MainActivity : Activity() {
             for ((zi, z) in World.ZONES.withIndex()) {
                 val ms = z.n.map { Triple(it.first, it.second, 'n') } + Triple(z.e.first, z.e.second, 'e') + Triple(z.b.first, z.b.second, 'b')
                 if (zi > Game.zone && ms.none { Game.bookN(it.first) > 0 }) { hidden++; continue }
-                b.gap(dText(z.nm, 14f, 0xFFE6CF9A.toInt()), 10f)
+                b.gap(dText(World.zLabel(zi), 14f, 0xFFE6CF9A.toInt()), 10f)
                 for ((k, nm, kind) in ms) { val n = Game.bookN(k); val g = Game.bookGot[k] ?: 0; val can = Game.bookCan(k, kind)
                     val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = nine(if (can) R.drawable.pix_card_gold else R.drawable.pix_card); setPadding(dpi(7f), dpi(6f), dpi(7f), dpi(7f)) }
                     r.addView(iconView(monIcon(k, n > 0), if (kind == 'b') 0xFFFF7A6E.toInt() else if (kind == 'e') 0xFFC9A2FF.toInt() else 0), LinearLayout.LayoutParams(dpi(42f), dpi(42f)))
@@ -1201,7 +1201,7 @@ class MainActivity : Activity() {
                     b.gap(r, 5f)
                 }
             }
-            if (hidden > 0) b.gap(dCard(dText("아직 못 가 본 구역이 " + hidden + "곳 더 있어요", 13f, 0xFF8E95A3.toInt())), 10f)
+            if (hidden > 0) b.gap(dCard(dText("아직 못 가 본 곳이 " + hidden + "곳 더 있어요", 13f, 0xFF8E95A3.toInt())), 10f)
         }
         re = lastRefill
     }
