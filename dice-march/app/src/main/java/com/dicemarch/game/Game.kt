@@ -335,7 +335,12 @@ object Game {
     fun teamHpMul() = party.map { Data.heroById[it]!!.hp / 100 + min(pr(it), 4) * .05 }.average().let { if (it.isNaN()) 1.0 else it }
     fun maxHp() = relicMul(2) * (if (easy) (120 + lv[1] * 25) * 1.07.pow(lv[1] * K) else 120 * (1 + tPct(1) / 100)) * towerMul() * (1 + (hl - 1) * .05) * teamHpMul() * (1 + gear("hp") / 100) * Dice.hpMul() * (1 + Tree.f("b1")) * Dice.buffHp()
     fun baseIntv() = .9 / spdF(lv[2])
-    fun gmul() = skinMul() * relicMul(0) * (if (easy) (1 + lv[3] * .15) * 1.04.pow(lv[3] * KG) else 1 + tPct(3) / 100) * towerMul() * (1 + (party.sumOf { Data.heroById[it]!!.mg } + gear("mag")) / 200) * (if (goldBuff > System.currentTimeMillis()) goldBuffMul else 1.0) * Dice.goldMul() * (1 + Tree.f("g2")) * Dice.buffGold()
+    /** 골드 배율. 2026-12-28 "돈이 너무 잘 벌려": 영구 보너스(스킨·황금 주사위 보물·골드 훈련·탑의 힘·영웅/장비·주사위 면·패시브)는
+     *  서로 곱하지 않고 더해요. 잠깐 켜지는 것(물약·광고·피버·주사위 버프)만 곱해요. 그리고 전체에 GOLD_K. */
+    const val GOLD_K = .6
+    fun goldBonus() = skinPct() * .01 + relicPct(0) / 100 + tPct(3) / 100 + laps() * .05 + (party.sumOf { Data.heroById[it]!!.mg } + gear("mag")) / 200 + (Dice.goldMul() - 1) + Tree.f("g2")
+    fun gmul() = (if (easy) skinMul() * relicMul(0) * (1 + lv[3] * .15) * 1.04.pow(lv[3] * KG) * (1 + (party.sumOf { Data.heroById[it]!!.mg } + gear("mag")) / 200) * Dice.goldMul() * (1 + Tree.f("g2"))
+        else (1 + goldBonus()) * GOLD_K) * (if (goldBuff > System.currentTimeMillis()) goldBuffMul else 1.0) * Dice.buffGold()
     fun xpMul() = relicMul(3) * (1 + (party.sumOf { Data.heroById[it]!!.xp } + gear("xp")) / 100) * Dice.goldMul()
     fun walkMul() = 1 + (party.map { Data.heroById[it]!!.sp }.average().let { if (it.isNaN()) 0.0 else it } + gear("spd")) / 100 * (1 + Tree.f("y2"))
     fun xpNeed() = floor(10 * 1.18.pow(hl - 1))
@@ -426,10 +431,9 @@ object Game {
     // ---------- 회차 보상 "탑의 힘": 12구역 문지기를 넘을 때마다 1단계, 사라지지 않아요. 단계마다 공격·체력·골드 +5% (더하기) ----------
     fun laps() = if (easy) 0 else zone / 12
     fun towerMul() = 1 + laps() * .05
-    /** 몬스터 세기 보정 (곱 아님, ml 에 대해 직선): 고비 보상·구역 수련으로 빨라진 만큼 3구역부터 조금씩 세져서 12구역에서 1.25배,
-     *  그 뒤 회차마다 +0.1 (탑의 힘 +5% 가 회차를 너무 빨리 끝내지 않게).
-     *  시뮬레이션(훈련만 사는 대략 계산): 첫 바퀴 44시간(예전 44), 2회차 31시간(예전 44), 3·4회차 24·12시간(예전 24·15), 1~6구역은 예전보다 빨라요 */
-    fun ramp(ml: Int) = 1 + .25 * ((ml - 20) / 100.0).coerceIn(0.0, 1.0) + .1 * max(0.0, (ml - 120) / 120.0)
+    /** 몬스터 세기 보정 (곱 아님, ml 에 대해 직선): 회차마다 +0.1 (탑의 힘 +5% 가 회차를 너무 빨리 끝내지 않게).
+     *  2026-12-28 골드를 줄이면서 첫 바퀴 보정은 뺐어요. 시뮬레이션(/tmp, 대략): 12구역 약 26시간(줄이기 전과 비슷), 1~6구역은 조금 느려요 */
+    fun ramp(ml: Int) = 1 + .1 * max(0.0, (ml - 120) / 120.0)   // 2026-12-28 골드를 줄인 만큼 첫 바퀴 보정(+25%)은 뺐어요
 
     // ---------- 추천 한 줄: 보스에게 졌을 때의 기록으로 "보스까지 약 N레벨"을 계산해요 ----------
     /** 지난 보스 도전: 구역, 남긴 보스 체력 비율, 그때의 훈련 레벨 (보스를 잡으면 지워요) */
