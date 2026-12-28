@@ -24,7 +24,7 @@ jobs:
       - name: APK 만들기 (지금 + 전)
         run: |
           cd dice-march && chmod +x gradlew && ./gradlew :app:assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk ../dm.apk && cd ..
-          git worktree add ../old 940fc8e
+          git worktree add ../old e8f3027
           cd ../old/dice-march && chmod +x gradlew && ./gradlew :app:assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk $GITHUB_WORKSPACE/old.apk
       - name: KVM 켜기
         run: |

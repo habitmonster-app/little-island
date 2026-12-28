@@ -1,13 +1,16 @@
 # 다이스 원정대 강화 탭 아이콘 (2026-12-28 "그림 이모티콘 퀄리티 높일 수 있어?")
-# 크게(256) 그려서 64x64 로 줄이고, 알파를 또렷하게 + 바깥 테두리 1도트 + 바닥 그림자 → 촘촘한 도트 그림 (게임 새 그림과 같은 2px 도트 느낌)
+# 크게(256) 그려서 48x48 로 줄이고 (영웅 얼굴 그림과 같은 도트 크기), 색을 게임 그림(영웅·몬스터·아이템)에서 뽑은 64색으로만 칠해요.
+# 2026-12-28 "우리 그림체랑 저게 맞아?": 매끈한 빛·원색을 빼고, 색을 가라앉히고, 단계 진 음영 + 어두운 테두리로 영웅·몬스터와 맞춤
 # 사용: python3 iconpix.py <assets/a 폴더> [--view out.png]
 #   u/ico_daily, ico_book, ico_goal, ico_rec, ico_t0..3 (훈련), ico_z0..5 (구역 수련), ico_tower
 import sys, math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-B = 256; S = 64; K = B // S
+B = 256; S = 48; K = B // S   # 48 = 메뉴 영웅 얼굴 그림과 같은 도트 크기
 def C(h, a=255): return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), a)
 INK = C("0a0d12")
+
+PAL = np.array([C(h)[:3] for h in ['eff3f4', 'f9f1cf', 'ece2d6', 'fadf9e', 'efd0a8', 'f6cc60', 'f1b494', 'e8b242', 'c9ded4', 'c2c2ba', '9bd5c3', '95bfaa', 'c9ada2', 'd39f42', '9fa9a0', '6cabb4', 'df9270', 'b18c79', 'd16e66', 'a46d59', '8b938f', '897f89', '896786', '886336', '6b8d9a', '4690ba', '69757e', '47757f', '61648b', '6a624d', '3c6199', '3d6059', '9f4e52', '715045', 'a2322e', '703231', '574a69', '59452b', '543756', '582428', '2f4f79', '344c50', '393b55', '40382c', '3a2d51', '3d2c22', '322034', '351628', '234660', '1f3a59', '1d2a3e', '211a28', '141724', '1a1118', '1e0f0f', '111119', '111012', '160c12', '120911', '110b13', '0d0d12', '0d080f', '0a0b12', '08060e']], float)
 
 def grad(c0, c1, ang=135):
     """왼쪽 위 c0 → 오른쪽 아래 c1"""
@@ -28,8 +31,18 @@ class Ic:
     def line(s, pts, col, w):
         d = ImageDraw.Draw(s.im); d.line(pts, fill=C(col), width=w, joint="curve")
     def done(s, shadow=True):
-        small = s.im.resize((S, S), Image.LANCZOS)
+        small = s.im.resize((S, S), Image.BOX)
         a = np.array(small)
+        # 색 가라앉히기 (밤 분위기) → 게임 64색 중 가장 가까운 색
+        rgb = a[..., :3].astype(float); g = rgb.mean(-1, keepdims=True)
+        # 영웅 그림처럼 가장자리 음영: 오른쪽·아래 가장자리는 어둡게, 왼쪽·위는 조금 밝게
+        k0 = a[..., 3] > 100
+        def nb(dy, dx): z = np.zeros_like(k0); ys = slice(max(0, dy), S + min(0, dy)); yd = slice(max(0, -dy), S + min(0, -dy)); xs = slice(max(0, dx), S + min(0, dx)); xd = slice(max(0, -dx), S + min(0, -dx)); z[yd, xd] = k0[ys, xs]; return z
+        dark = k0 & (~nb(1, 0) | ~nb(0, 1)); lite = k0 & (~nb(-1, 0) | ~nb(0, -1)) & ~dark
+        rgb[dark] *= .72; rgb[lite] = rgb[lite] * .85 + 255 * .15
+        rgb = (g + (rgb - g) * 1.0) * .95
+        d = ((rgb[..., None, :] - PAL[None, None]) ** 2 * np.array([.3, .59, .11])).sum(-1)
+        a[..., :3] = PAL[d.argmin(-1)].astype(np.uint8)
         al = a[..., 3]
         keep = al > 100
         a[..., 3] = np.where(keep, 255, 0)
@@ -50,6 +63,7 @@ class Ic:
         return Image.fromarray(a)
 
 def shine(ic, box, a=150):
+    return   # 광택은 넣지 않아요 (게임 그림처럼 단계 음영만)
     m = ic.mask(); ImageDraw.Draw(m).ellipse(box, fill=a); m = m.filter(ImageFilter.GaussianBlur(6))
     ic.im.paste(Image.new("RGBA", (B, B), (255, 255, 255, 255)), (0, 0), Image.fromarray((np.array(m) * (np.array(ic.im)[..., 3] > 0)).astype(np.uint8)))
 
