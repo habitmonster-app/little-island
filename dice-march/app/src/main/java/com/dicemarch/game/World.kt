@@ -208,12 +208,13 @@ object World {
         var k = 1.0
         if (soulT > 0) k *= 1.25
         if (m.kind != 'n' && has("nyang")) k *= 1.2
+        if (m.kind != 'n') k *= 1 + Game.zf(0)   // 구역 수련: 보스 사냥
         return k
     }
 
     /** 영웅 h 의 공격이 m 에 맞음. 범위형이면 둘레 적도 같이. */
     private fun heroStrike(h: Data.Hero, m: Mon, mul: Double, ranged: Boolean) {
-        val crit = Random.nextFloat() < .12f + Game.pts(h.id, 2) * .0003f + Dice.crit(h.id).toFloat() + Tree.f("g1").toFloat() + Dice.buffCrit().toFloat()
+        val crit = Random.nextFloat() < .12f + Game.zf(1).toFloat() + Game.pts(h.id, 2) * .0003f + Dice.crit(h.id).toFloat() + Tree.f("g1").toFloat() + Dice.buffCrit().toFloat()
         if (crit) { critRow++; if (critRow >= 3) { critRow = 0; bump("triple", 1.0) } } else critRow = 0
         val d = Game.heroHit(h) * mul * (if (crit) (2.0 + Game.pts(h.id, 3) * .006) * (1 + Tree.f("r2")) else 1.0) * (.9 + Random.nextDouble() * .2) * (if (slotOf(h.id) > 0) 1 + Tree.f("p2") else 1.0)
         if (Random.nextDouble() < Tree.f("y3")) later(.12f) { mons.filter { !it.dead && it.wx - cam < ww }.randomOrNull()?.let { t -> addFx("hit_spark", 48, 5, 25f, 4, t.wx - cam, lane() - 60, 2f, true); hit(t, d * .6, 4, false) } }
@@ -270,7 +271,7 @@ object World {
         if (Random.nextDouble() < dropP) { dropX = m.wx; later(.4f) { drop() } }
         if (m.kind != 'n') {
             val boss = m.kind == 'b'
-            if (boss || Random.nextFloat() < .6f) { val n = floor((if (boss) 6.0 else 2.0) + Game.zone / (if (boss) 2.0 else 5.0)); Game.stones += n; Game.awayStone += n; toast("i/stone", "강화석 +" + n.toInt(), 0xFF8FC4FF.toInt()) }
+            if (boss || Random.nextFloat() < .6f) { val n = floor(((if (boss) 6.0 else 2.0) + Game.zone / (if (boss) 2.0 else 5.0)) * (1 + Game.zf(4))); Game.stones += n; Game.awayStone += n; toast("i/stone", "강화석 +" + n.toInt(), 0xFF8FC4FF.toInt()) }
             if (Random.nextFloat() < (if (boss) .3f else .04f)) { Game.bless++; toast("i/bless", "축복 주문서 +1", 0xFFFFD76A.toInt()) }
             if (Random.nextFloat() < (if (boss) .2f else .025f)) { Game.protect++; toast("i/protect", "보호 주문서 +1", 0xFF8FC4FF.toInt()) }
             Game.invVer++
@@ -306,6 +307,10 @@ object World {
             // 12구역 문지기를 넘으면 끝이 아니라 다음 회차: 처음 길을 더 센 적들과 다시 걸어요 (방치형이라 끝없이 이어져요)
             val lapUp = Game.zone % ZONES.size == 0
             later(.9f) { fade = 1f; keepArt(); banner(if (lapUp) "탑의 문을 지나 " + (Game.zone / ZONES.size + 1) + "회차 · 적이 더 강해져요" else zone().nm + " 도착", 0xFFBFE6FF.toInt()) }
+            // 보스를 처음 잡으면 새 강화가 열려요 (구역 수련), 12구역마다 탑의 힘
+            val zk = Game.ZUPS.indexOfFirst { it.need == Game.zone }
+            if (zk >= 0 && !Game.easy) later(2.4f) { banner("새 수련이 열렸어요 · " + Game.ZUPS[zk].nm + " (강화 메뉴)", 0xFFFFD76A.toInt()) }
+            if (lapUp && !Game.easy) later(2.4f) { banner("탑의 힘 " + Game.laps() + "단계! 공격·체력·골드 +" + Game.laps() * 5 + "%", 0xFFFFD76A.toInt()) }
             later(3.2f) { rollNow() }
         } else {
             groupLeft--
@@ -326,7 +331,7 @@ object World {
     private var pendingFever = false
     fun addFever(v: Double) {
         if (Dice.feverOn()) return
-        Dice.fever = min(100.0, Dice.fever + v)
+        Dice.fever = min(100.0, Dice.fever + v * (1 + Game.zf(3)))
         if (Dice.fever >= 100) {
             Dice.fever = 0.0; Dice.feverUntil = System.currentTimeMillis() + 30_000
             banner("피버 타임! 공격 속도·골드 x2", 0xFFFFC94A.toInt()); shake = .4f
@@ -664,7 +669,7 @@ object World {
         goldPopT += dt; if (goldPopT > .7f && goldPop >= 1) { num(hx() + 6, lane() - 122, "+" + Game.fmt(goldPop), 0xFFFFCF4A.toInt(), false); goldPop -= kotlin.math.floor(goldPop); goldPopT = 0f }
         else {
             // 회복: 장비 회복, 붕대, 텃밭
-            var reg = maxHp * (if (tg != null) .004 else .03) + maxHp * Game.gear("regen") / 100
+            var reg = (maxHp * (if (tg != null) .004 else .03) + maxHp * Game.gear("regen") / 100) * (1 + Game.zf(2))
             if (has("ramu") && noHitT > 5) reg += maxHp * .03
             heroHp = min(maxHp, heroHp + reg * dt)
             noHitT += dt; bump("nohit", noHitT.toDouble())

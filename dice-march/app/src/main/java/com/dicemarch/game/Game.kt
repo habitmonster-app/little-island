@@ -141,6 +141,7 @@ object Game {
             eco4 = o.optInt("eco", 1) < 4; ecoNote = o.optBoolean("en", false) || eco4
             if (eco4) { gold = 0.0; try { prefs?.edit()?.putString("s_eco3", s)?.apply() } catch (e: Throwable) { } }   // 바꾸기 전 저장은 따로 남겨 둬요 (되돌릴 수 있게)   // 골드 숫자 줄이기: 가진 골드도 같은 비율로
             o.optJSONArray("lv")?.let { l -> for (i in 0 until min(4, l.length())) lv[i] = if (eco4) 0 else l.optInt(i) }
+            o.optJSONArray("zl")?.let { l -> for (i in 0 until min(6, l.length())) zl[i] = l.optInt(i) }
             bossZ = o.optInt("bz", -1); bossLeft = o.optDouble("bl", 0.0); o.optJSONArray("blv")?.let { l -> for (i in 0 until min(3, l.length())) bossLv[i] = l.optInt(i) }
             optShake = o.optBoolean("os", true); optVib = o.optBoolean("ov", true); optWx = o.optBoolean("ow", true); optNum = o.optBoolean("on", true); skinOwned.clear(); skinOn.clear(); frameOwned.clear(); o.optJSONArray("pfw")?.let { for (i in 0 until it.length()) frameOwned.add(it.getInt(i)) }; skinRw = o.optInt("skr"); o.optJSONArray("sko")?.let { for (i in 0 until it.length()) { val k = it.getString(i); skinOwned.add(if (k.contains(':')) k else k + ":" + ((OLD_TIER[k] ?: 0) + 1)) } }   // 예전(영웅마다 1벌) 저장은 같은 옷의 새 번호로
             o.optJSONArray("skn")?.let { for (i in 0 until it.length()) { val k = it.getString(i); skinOn[k] = (OLD_TIER[k] ?: 0) + 1 } }
@@ -182,7 +183,7 @@ object Game {
         dirty = false; lastSaveMs = android.os.SystemClock.uptimeMillis()
         last = System.currentTimeMillis()
         val o = JSONObject()
-        o.put("gold", gold); o.put("awk", awayK); o.put("awm", JSONArray(awayMates)); o.put("aws", awayStone); o.put("awg", JSONArray(awayGear)); o.put("bk", JSONObject(book as Map<*, *>)); o.put("bkg", JSONObject(bookGot as Map<*, *>)); o.put("eco", 4); o.put("en", ecoNote); o.put("gold0", goldOld); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("bz", bossZ); o.put("bl", bossLeft); o.put("blv", JSONArray(bossLv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("os", optShake); o.put("ov", optVib); o.put("ow", optWx); o.put("on", optNum); o.put("skr", skinRw); o.put("pfw", JSONArray(frameOwned.toList())); o.put("sko", JSONArray(skinOwned.toList())); o.put("skn2", JSONObject(skinOn as Map<*, *>)); o.put("ofl", optFlash); o.put("ord", optRed); o.put("osk", optSkill); o.put("obg", optBgm); o.put("hpt", JSONObject().apply { for ((k, v) in heroPts) put(k, JSONArray(v.toList())) }); o.put("ist", introSeen); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
+        o.put("gold", gold); o.put("awk", awayK); o.put("awm", JSONArray(awayMates)); o.put("aws", awayStone); o.put("awg", JSONArray(awayGear)); o.put("bk", JSONObject(book as Map<*, *>)); o.put("bkg", JSONObject(bookGot as Map<*, *>)); o.put("eco", 4); o.put("en", ecoNote); o.put("gold0", goldOld); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("zl", JSONArray(zl.toList())); o.put("bz", bossZ); o.put("bl", bossLeft); o.put("blv", JSONArray(bossLv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("os", optShake); o.put("ov", optVib); o.put("ow", optWx); o.put("on", optNum); o.put("skr", skinRw); o.put("pfw", JSONArray(frameOwned.toList())); o.put("sko", JSONArray(skinOwned.toList())); o.put("skn2", JSONObject(skinOn as Map<*, *>)); o.put("ofl", optFlash); o.put("ord", optRed); o.put("osk", optSkill); o.put("obg", optBgm); o.put("hpt", JSONObject().apply { for ((k, v) in heroPts) put(k, JSONArray(v.toList())) }); o.put("ist", introSeen); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
         o.put("own", JSONArray(owned.toList())); o.put("party", JSONArray(party))
         o.put("promo", JSONObject(promo as Map<*, *>)); o.put("stars", JSONObject(stars as Map<*, *>)); o.put("cnt", JSONObject(cnt as Map<*, *>))
         o.put("tf", JSONArray(tf.toList())); o.put("tails", tails); o.put("hk", hoyaKills)
@@ -312,8 +313,9 @@ object Game {
             var best = -1; var bc = Double.MAX_VALUE
             for (i in 0..3) if (!maxed(i)) { val c = cost(i, lv[i]); if (c < bc) { bc = c; best = i } }
             for (i in RELICS.indices) { val c = relicCost(i); if (c < bc) { bc = c; best = 10 + i } }
+            for (k in ZUPS.indices) if (zOpen(k) && !zMaxed(k)) { val c = zCost(k); if (c < bc) { bc = c; best = 100 + k } }
             if (best < 0 || bc > gold) break
-            gold -= bc; if (best < 10) lv[best]++ else relic[best - 10]++; n++
+            gold -= bc; if (best >= 100) zl[best - 100]++ else if (best < 10) lv[best]++ else relic[best - 10]++; n++
         }
         if (n > 0) { Daily.add(1, n); save() }
         return n
@@ -324,16 +326,16 @@ object Game {
     /** 몬스터 체력·공격·골드 (ml = 구역*10 + 전투). 구역이 올라갈수록 훈련보다 빨리 세져서 벽이 생겨요.
      *  계산으로 맞춘 임시 값: 혼자서 1구역 4분, 5구역 20분쯤, 8구역부터는 몇 시간. 예전 값은 1.16 / 1.14 / 1.15 (12구역까지 7분) */
     var easy = false   // 시험용 화면(demo)은 예전 값 그대로
-    fun mHp(ml: Int) = if (easy) 22 * 1.16.pow(ml * K) else 22 * (1 + ml / 20.0).pow(1.5)   // 실제 폰 의견(2026-12-18): 초반인데 피해 숫자가 너무 큼 → 몬스터·영웅 성장 폭을 같이 낮춤
-    fun mAtk(ml: Int) = if (easy) 5 * 1.14.pow(ml * K) else 5 * (1 + ml / 20.0).pow(.8)
+    fun mHp(ml: Int) = if (easy) 22 * 1.16.pow(ml * K) else 22 * (1 + ml / 20.0).pow(1.5) * ramp(ml)   // 실제 폰 의견(2026-12-18): 초반인데 피해 숫자가 너무 큼 → 몬스터·영웅 성장 폭을 같이 낮춤
+    fun mAtk(ml: Int) = if (easy) 5 * 1.14.pow(ml * K) else 5 * (1 + ml / 20.0).pow(.8) * ramp(ml)
     /** 실제 폰 의견(2026-12-18): "골드가 너무 많이 나오니 광고를 볼 필요가 있을까? 골드를 확 줄여, 광고 2·3·4배가 있으니까" → 기본 골드를 40%로 (첫 구역은 그대로, 2구역은 70%: 처음 안내가 느려지지 않게) */
     fun goldCut(ml: Int) = if (easy || ml < 10) 1.0 else if (ml < 20) .7 else .4
     fun mGold(ml: Int) = if (easy) 3.0 * 1.15.pow(ml * KG) else 1 + ml / 20.0   // 한 마리에 1골드부터, 구역마다 +0.5   // 실제 폰 의견(2026-12-17): 초반 골드가 너무 많음 → 절반 + 느리게
-    fun dmg() = skinMul() * relicMul(1) * (if (easy) (8 + lv[0] * 4) * 1.07.pow(lv[0] * K) else 8 * (1 + tPct(0) / 100)) * (1 + (hl - 1) * .05) * (if (atkBuff > System.currentTimeMillis()) 2.0 else 1.0) * (1 + Tree.f("r1")) * Dice.buffDmg()
+    fun dmg() = skinMul() * relicMul(1) * (if (easy) (8 + lv[0] * 4) * 1.07.pow(lv[0] * K) else 8 * (1 + tPct(0) / 100)) * towerMul() * (1 + (hl - 1) * .05) * (if (atkBuff > System.currentTimeMillis()) 2.0 else 1.0) * (1 + Tree.f("r1")) * Dice.buffDmg()
     fun teamHpMul() = party.map { Data.heroById[it]!!.hp / 100 + min(pr(it), 4) * .05 }.average().let { if (it.isNaN()) 1.0 else it }
-    fun maxHp() = relicMul(2) * (if (easy) (120 + lv[1] * 25) * 1.07.pow(lv[1] * K) else 120 * (1 + tPct(1) / 100)) * (1 + (hl - 1) * .05) * teamHpMul() * (1 + gear("hp") / 100) * Dice.hpMul() * (1 + Tree.f("b1")) * Dice.buffHp()
+    fun maxHp() = relicMul(2) * (if (easy) (120 + lv[1] * 25) * 1.07.pow(lv[1] * K) else 120 * (1 + tPct(1) / 100)) * towerMul() * (1 + (hl - 1) * .05) * teamHpMul() * (1 + gear("hp") / 100) * Dice.hpMul() * (1 + Tree.f("b1")) * Dice.buffHp()
     fun baseIntv() = .9 / spdF(lv[2])
-    fun gmul() = skinMul() * relicMul(0) * (if (easy) (1 + lv[3] * .15) * 1.04.pow(lv[3] * KG) else 1 + tPct(3) / 100) * (1 + (party.sumOf { Data.heroById[it]!!.mg } + gear("mag")) / 200) * (if (goldBuff > System.currentTimeMillis()) goldBuffMul else 1.0) * Dice.goldMul() * (1 + Tree.f("g2")) * Dice.buffGold()
+    fun gmul() = skinMul() * relicMul(0) * (if (easy) (1 + lv[3] * .15) * 1.04.pow(lv[3] * KG) else 1 + tPct(3) / 100) * towerMul() * (1 + (party.sumOf { Data.heroById[it]!!.mg } + gear("mag")) / 200) * (if (goldBuff > System.currentTimeMillis()) goldBuffMul else 1.0) * Dice.goldMul() * (1 + Tree.f("g2")) * Dice.buffGold()
     fun xpMul() = relicMul(3) * (1 + (party.sumOf { Data.heroById[it]!!.xp } + gear("xp")) / 100) * Dice.goldMul()
     fun walkMul() = 1 + (party.map { Data.heroById[it]!!.sp }.average().let { if (it.isNaN()) 0.0 else it } + gear("spd")) / 100 * (1 + Tree.f("y2"))
     fun xpNeed() = floor(10 * 1.18.pow(hl - 1))
@@ -393,6 +395,42 @@ object Game {
     /** a → b 레벨로 올릴 때 지나간 고비들의 보상 합 (0이면 고비 없음) */
     fun msHit(i: Int, a: Int, b: Int) = if (easy || b <= a) 0.0 else msBonus(i, b) - msBonus(i, a)
 
+    // ---------- 구역 수련 (2026-12-28): 6~11구역 보스를 처음 잡을 때마다 새 강화가 하나씩 열려요 ----------
+    // 1~5구역 보스는 메뉴(주사위·영웅·상점·장비·패시브)를 열고, 12구역 보스는 회차와 탑의 힘. 그래서 1~12구역 모두 보스를 잡으면 뭔가 열려요.
+    // 값은 더하기로만 올라요 (작은 숫자 규칙). 숫자는 계산으로 맞춘 제 값이에요 (/tmp 시뮬레이션, 폰에서 해 보며 다시 맞춰요)
+    class ZUp(val nm: String, val need: Int, val step: Double, val max: Int, val unit: String, val what: String)
+    val ZUPS = listOf(
+        ZUp("보스 사냥", 6, 2.0, 0, "%", "보스·정예에게 피해"),
+        ZUp("급소 찌르기", 7, .2, 100, "%p", "치명타 확률"),
+        ZUp("회복 수련", 8, 3.0, 100, "%", "체력 회복"),
+        ZUp("주사위 감각", 9, 2.0, 50, "%", "피버 게이지 차는 속도"),
+        ZUp("강화석 줍기", 10, 3.0, 100, "%", "강화석 얻는 양"),
+        ZUp("쉬는 동안", 11, 2.0, 100, "%", "쉬는 동안 쌓이는 골드"))
+    val zl = IntArray(6)
+    fun zOpen(k: Int) = zone >= ZUPS[k].need
+    fun zMaxed(k: Int) = ZUPS[k].max > 0 && zl[k] >= ZUPS[k].max
+    fun zCost(k: Int, l: Int = zl[k]) = floor(300.0 * (1 + k * .2) * (l + 1.0).pow(1.5))
+    /** 효과 (비율): 보스 피해 +0.02/lv … 열리지 않았으면 0 */
+    fun zf(k: Int) = if (easy) 0.0 else zl[k] * ZUPS[k].step / 100
+    fun zEff(k: Int): String { val u = ZUPS[k]; fun v(l: Int) = (if (u.unit == "%p") String.format("%.1f", l * u.step) else Math.round(l * u.step).toString())
+        return u.what + " +" + v(zl[k]) + u.unit + (if (zMaxed(k)) " (최대)" else " → +" + v(zl[k] + 1) + u.unit) }
+    fun zPlan(k: Int, mul: Int): Pair<Int, Double> {
+        var l = zl[k]; var n = 0; var c = 0.0; val lim = if (mul == 0) 100000 else mul
+        while (n < lim && !(ZUPS[k].max > 0 && l >= ZUPS[k].max)) { val x = zCost(k, l); if (mul == 0 && c + x > gold) break; c += x; l++; n++ }
+        if (mul == 0 && n == 0) { n = 1; c = zCost(k) }
+        return n to c
+    }
+    /** 다음에 열릴 구역 수련 (없으면 -1) */
+    fun zNext() = ZUPS.indexOfFirst { zone < it.need }
+
+    // ---------- 회차 보상 "탑의 힘": 12구역 문지기를 넘을 때마다 1단계, 사라지지 않아요. 단계마다 공격·체력·골드 +5% (더하기) ----------
+    fun laps() = if (easy) 0 else zone / 12
+    fun towerMul() = 1 + laps() * .05
+    /** 몬스터 세기 보정 (곱 아님, ml 에 대해 직선): 고비 보상·구역 수련으로 빨라진 만큼 3구역부터 조금씩 세져서 12구역에서 1.25배,
+     *  그 뒤 회차마다 +0.1 (탑의 힘 +5% 가 회차를 너무 빨리 끝내지 않게).
+     *  시뮬레이션(훈련만 사는 대략 계산): 첫 바퀴 44시간(예전 44), 2회차 31시간(예전 44), 3·4회차 24·12시간(예전 24·15), 1~6구역은 예전보다 빨라요 */
+    fun ramp(ml: Int) = 1 + .25 * ((ml - 20) / 100.0).coerceIn(0.0, 1.0) + .1 * max(0.0, (ml - 120) / 120.0)
+
     // ---------- 추천 한 줄: 보스에게 졌을 때의 기록으로 "보스까지 약 N레벨"을 계산해요 ----------
     /** 지난 보스 도전: 구역, 남긴 보스 체력 비율, 그때의 훈련 레벨 (보스를 잡으면 지워요) */
     var bossZ = -1; var bossLeft = 0.0; val bossLv = intArrayOf(0, 0, 0)
@@ -449,7 +487,7 @@ object Game {
     fun offlineGold(): Pair<Double, Long> {
         val away = (System.currentTimeMillis() - last) / 1000
         if (away < 300 || gps <= 0) return Pair(0.0, away)   // 5분은 지나야 "다녀오셨어요" (광고 보고 오거나 잠깐 나갔다 올 땐 안 떠요)
-        return Pair(gps * min(away.toDouble(), OFF_HOURS * 3600.0) * .5 * (1 + Tree.f("y4")) * relicMul(5), away)
+        return Pair(gps * min(away.toDouble(), OFF_HOURS * 3600.0) * .5 * (1 + Tree.f("y4")) * relicMul(5) * (1 + zf(5)), away)
     }
 
     /** 큰 수 단위: 만 억 조 경 해 자 양 구 간 정 재 극 … (4자리마다 바뀌어서 숫자는 늘 4자리 이하) */

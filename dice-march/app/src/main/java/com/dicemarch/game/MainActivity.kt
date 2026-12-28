@@ -46,9 +46,12 @@ class MainActivity : Activity() {
     private val rows = ArrayList<() -> Unit>()
     private val mulBtns = ArrayList<Button>()
     private val tabBtns = ArrayList<Pair<LinearLayout, TextView>>(); private val tabDots = HashMap<Int, View>()
+    private var builtZk = -1
+    /** 구역 수련이 새로 열리거나 탑의 힘이 오르면 강화 목록을 다시 만들어요 */
+    private fun zKey() = Game.zNext() * 1000 + Game.laps()
     private var builtInv = -1; private var builtHero = -1; private var builtShop = -1
     private val tick = object : Runnable { override fun run() {
-        if ((tab == 2 && builtInv != Game.invVer) || (tab == 1 && builtHero != Game.heroVer) || (tab == 3 && builtShop != Game.shopVer) || (tab == 4 && builtDice != Dice.ver)) buildList()   // 패시브 판은 스스로 다시 그려서 새로 만들 필요가 없어요 (새로 만들면 보던 자리가 맨 위로 튕김)
+        if ((tab == 2 && builtInv != Game.invVer) || (tab == 1 && builtHero != Game.heroVer) || (tab == 3 && builtShop != Game.shopVer) || (tab == 4 && builtDice != Dice.ver) || (tab == 0 && builtZk != zKey())) buildList()   // 패시브 판은 스스로 다시 그려서 새로 만들 필요가 없어요 (새로 만들면 보던 자리가 맨 위로 튕김)
         refresh(); updDots(); guideTick(); bannerV?.let { val v = if (Game.adsOff()) View.GONE else View.VISIBLE; if (it.visibility != v) it.visibility = v }; moreT++; updMore(); ui.postDelayed(this, 250)
     } }
 
@@ -341,6 +344,7 @@ class MainActivity : Activity() {
                 7 -> tabStep(7, 2, 8, "장비를 입힐 수\n있어요! 눌러 보세요", "4구역 보스를 잡으면 [장비] 메뉴가 열려요", "gear")
                 8 -> tabStep(8, 5, 99, "마지막 메뉴예요!\n눌러 보세요", "5구역 보스를 잡으면 [패시브] 메뉴가 열려요", "tree")
                 else -> if (!Game.tabFree && Game.tabsSeen < 5) { val n = Game.tabsSeen + 1; hint = n.toString() + "구역 보스를 잡으면 [" + Game.TAB_NAME[Game.TAB_ORDER[n]] + "] 메뉴가 열려요" }
+                    else if (!Game.tabFree && !Game.easy && Game.zNext() >= 0) { val u = Game.ZUPS[Game.zNext()]; hint = u.need.toString() + "구역 보스를 잡으면 [" + u.nm + "] 수련이 열려요" }
             }
         }
         guideTarget = target; guideText = txt; guideMode = mode
@@ -848,7 +852,7 @@ class MainActivity : Activity() {
     private fun buildList() {
         list.removeAllViews(); rows.clear(); trainBtn = null
         when (tab) { 0 -> buildUp(); 1 -> buildHeroes(); 2 -> buildGear(); 4 -> buildDice(); 5 -> buildTree(); else -> buildShop() }
-        builtInv = Game.invVer; builtHero = Game.heroVer; builtShop = Game.shopVer; builtDice = Dice.ver; builtTree = Tree.ver
+        builtZk = zKey(); builtInv = Game.invVer; builtHero = Game.heroVer; builtShop = Game.shopVer; builtDice = Dice.ver; builtTree = Tree.ver
         refresh()
     }
 
@@ -1026,6 +1030,30 @@ class MainActivity : Activity() {
                 t1.text = Game.UPS[i].nm + "  Lv " + Game.lv[i]; t2.text = Game.eff(i); if (i == 0) trainBtn = b
                 if (Game.maxed(i)) setBtn(b, "최대", false, true)
                 else { val (k, c) = Game.plan(i, mul); setBtn(b, Game.fmt(c) + "\n+" + k + " 강화", Game.gold >= c) }
+            }
+        }
+        // 구역 수련: 6~11구역 보스를 잡으면 하나씩 열려요. 다음 것 하나만 잠긴 채로 보여요
+        if (!Game.newbie() && !Game.easy) {
+            header("구역 수련 · 보스를 잡으면 하나씩 열려요", null, null)
+            for (k in Game.ZUPS.indices) {
+                val u = Game.ZUPS[k]
+                if (Game.zOpen(k)) row(iconView(die("purple", k + 1)), false, null, null, {
+                    val (n, c) = Game.zPlan(k, mul)
+                    if (!Game.zMaxed(k) && Game.gold >= c) { Game.gold -= c; World.goldShown = Game.gold; Game.zl[k] += n; Daily.add(1, n); Game.save() }
+                }) { t1, t2, _, b ->
+                    t1.text = u.nm + "  Lv " + Game.zl[k]; t2.text = Game.zEff(k)
+                    if (Game.zMaxed(k)) setBtn(b, "최대", false, true) else { val (n, c) = Game.zPlan(k, mul); setBtn(b, Game.fmt(c) + "\n+" + n + " 강화", Game.gold >= c) }
+                }
+                else if (k == Game.zNext()) row(iconView(die("purple", k + 1)).apply { alpha = .35f }, false, null, null, { }) { t1, t2, _, b ->
+                    t1.text = u.nm; t2.text = u.need.toString() + "구역 보스를 잡으면 열려요 · " + u.what + " UP"
+                    t1.setTextColor(0xFF8D8A99.toInt()); setBtn(b, "잠김", false)
+                }
+            }
+            // 회차 보상: 탑의 힘
+            row(iconView(die("gold", 6)).apply { if (Game.laps() == 0) alpha = .35f }, false, null, null, { }) { t1, t2, _, b ->
+                val n = Game.laps()
+                if (n == 0) { t1.text = "탑의 힘"; t2.text = "12구역 문지기를 넘을 때마다 1단계 · 사라지지 않아요"; t1.setTextColor(0xFF8D8A99.toInt()); setBtn(b, "잠김", false) }
+                else { t1.text = "탑의 힘 " + n + "단계"; t2.text = "공격·체력·골드 +" + n * 5 + "% · 다음 회차를 넘으면 +" + (n + 1) * 5 + "%"; t1.setTextColor(0xFFE6CF9A.toInt()); setBtn(b, "영원히", false, true) }
             }
         }
         row(iconView(crop("h/bolt_pt", 48, 0, 0)), false, null, null, { setWallpaper() }) { t1, t2, _, b ->
