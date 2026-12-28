@@ -1373,7 +1373,7 @@ object World {
         // 홈 화면: 나무 줄 위에 작은 한 줄만 (지역 · 전투 n/10). 골드·피버는 앱에서
         val gy = (gTop() - 240) * Z; val z = zone()
         // 탑 안은 뒤 그림이 촘촘해서 한 줄 글씨 뒤에 어두운 띠를 깔아요 (2026-12-28 시계탑 글씨가 톱니와 겹쳤어요)
-        if (inTower()) { fill.shader = LinearGradient(0f, 0f, vw * .8f, 0f, 0x99000000.toInt(), 0x00000000, Shader.TileMode.CLAMP); c.drawRect(0f, gy - 15, vw * .8f, gy + 6, fill); fill.shader = null }
+        if (inTower()) { fill.shader = LinearGradient(0f, 0f, vw * .85f, 0f, intArrayOf(0xD9000000.toInt(), 0xB3000000.toInt(), 0x00000000), floatArrayOf(0f, .6f, 1f), Shader.TileMode.CLAMP); c.drawRect(0f, gy - 17, vw * .85f, gy + 7, fill); fill.shader = null }
         outlined(c, (if (inTower()) "탑 " + floorOf() + "층 " + z.nm + wxName() + " · 보스 " + (floorOf(Game.zone, 9)) + "층" else (Game.zone + 1).toString() + "구역 " + z.nm + wxName() + " · 전투 " + (Game.step + 1) + "/10"), 12f, gy, 10.5f, 0xFFEDE3CC.toInt(), Paint.Align.LEFT, 3f)
         // 참고 영상처럼 글자는 이 한 줄뿐 (2026-12-22: 진행 칸 10개와 피버 막대는 홈 화면에서 뺌, 앱에는 그대로)
         // 새 전투: "전투 n" 이 잠깐 떠올라요
@@ -1390,7 +1390,7 @@ object World {
         val t0 = top
         val z = zone()
         // 2026-12-28 탑 안은 위쪽 벽 그림(큰 시계, 톱니, 책장)이 밝아서 글씨 뒤를 위에서 아래로 어둡게 깔아요
-        if (inTower()) { fill.shader = LinearGradient(0f, t0, 0f, t0 + 150, 0xB3000000.toInt(), 0x00000000, Shader.TileMode.CLAMP); c.drawRect(0f, t0 - 40, vw, t0 + 150, fill); fill.shader = null }
+        if (inTower()) { fill.shader = LinearGradient(0f, t0 + 40, 0f, t0 + 190, intArrayOf(0xE6000000.toInt(), 0x99000000.toInt(), 0x00000000), floatArrayOf(0f, .45f, 1f), Shader.TileMode.CLAMP); c.drawRect(0f, t0 - 40, vw, t0 + 190, fill); fill.shader = null }
         outlined(c, (if (inTower()) "탑 " + floorOf() + "층 · " + z.nm else (Game.zone + 1).toString() + "구역 · " + z.nm) + wxName(), 14f, t0 + 26, 15f, 0xFFE8DCC0.toInt(), Paint.Align.LEFT, 3f, Sprites.title)
         outlined(c, "영웅 레벨 " + Game.hl, vw - 14, t0 + 24, 13f, 0xFFC4CAD6.toInt(), Paint.Align.RIGHT, 3f)
         fill.color = 0x88000000.toInt(); c.drawRect(vw - 106, t0 + 30, vw - 14, t0 + 35, fill)
