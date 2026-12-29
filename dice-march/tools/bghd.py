@@ -1,6 +1,7 @@
 # 다이스 원정대 촘촘한 배경 (1080 화면에서 도트 2px, 화면 540x1170). 지금은 1구역 초원의 밤만 있어요.
 # 사용: python3 bghd.py <출력 폴더>  → sky, tower, cloud, far, mid, trees, ground, blades, mist .png
 #       python3 bghd.py --game <assets/a/bg>  → grass_*.png 로 게임에 바로 저장. 2~6구역은 이어서 bgzone.py
+#       멀리 보이는 탑(<구역>_tower.png)은 12구역 모두 towerpix.py 가 그려요
 # 빛은 왼쪽 위 달에서 와요. 잎은 덩어리마다 작은 잎 조각을 뒤에서 앞으로 겹쳐 찍어요.
 import sys, os, math
 import numpy as np
@@ -154,6 +155,6 @@ if __name__ == "__main__":
         import tempfile
         with tempfile.TemporaryDirectory() as d:
             main(d)
-            for n in ("sky", "tower", "cloud", "far", "mid", "trees", "ground", "blades", "mist"):
+            for n in ("sky", "cloud", "far", "mid", "trees", "ground", "blades", "mist"):
                 im = Image.open(os.path.join(d, n + ".png")); (im.crop((0, 0, W, GT)) if n == "sky" else im).save(os.path.join(sys.argv[2], "grass_" + n + ".png"))
     else: main(sys.argv[1])

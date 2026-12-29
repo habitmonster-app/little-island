@@ -228,4 +228,4 @@ if __name__ == "__main__":
     for z in sys.argv[2:] or list(Z_):
         P = lambda n: os.path.join(O, z + "_" + n + ".png"); s, far, mid, t, g, b, CR, ca, TR, mi = Z_[z](np.random.RandomState(21)); Image.fromarray(np.clip(s, 0, 255).astype(np.uint8)).save(P("sky"))
         for n, c in (("far", far), ("mid", mid), ("trees", t), ("ground", g), ("blades", b)): c.save(P(n))
-        remap(Image.open(os.path.join(O, "grass_cloud.png")).convert("RGBA"), CR, 1.05, a=ca).save(P("cloud")); remap(Image.open(os.path.join(O, "grass_tower.png")).convert("RGBA"), TR, 1.0, True).save(P("tower")); mi.save(P("mist"))
+        remap(Image.open(os.path.join(O, "grass_cloud.png")).convert("RGBA"), CR, 1.05, a=ca).save(P("cloud")); mi.save(P("mist"))   # 탑은 towerpix.py
