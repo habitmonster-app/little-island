@@ -91,7 +91,7 @@ object World {
     private fun collectPick(p: Pick) {
         val gx = p.gx; val gy = p.gy
         val e = if (p.col == "gold") 6 else p.eye
-        val g = max(gpsNow, Game.gps) * (20 + e * 10) + 10
+        val g = if (wpCapped()) 0.0 else max(gpsNow, Game.gps) * (20 + e * 10) + 10
         fun rain(v: Double, kind: Int, n: Int) { for (k in 0 until n) coins.add(Coin(gx, gy, (Random.nextFloat() - .5f) * 260, -260f - Random.nextFloat() * 160, -k * .03f, v / n, kind)) }
         when (p.col) {
             "yellow" -> { rain(g, 0, 8); num(gx / Z, gy / Z - 20, "+" + Game.fmt(g) + " 골드", 0xFFFFD23F.toInt(), true) }
@@ -254,11 +254,11 @@ object World {
     private fun kill(m: Mon) {
         m.dead = true; m.dt = 0f
         val sx = m.wx - cam; val y = lane()
-        var g = m.gold * Game.gmul()
+        var g = if (wpCapped()) 0.0 else m.gold * Game.gmul()
         if (m.kind != 'n' && has("gob")) g *= 1.3
         addFx("coin_burst", 192, 12, 11f, 0, sx, y - 20, .6f, false)
         if (m.kind != 'n') boom(zone().c, sx, y - 40, 1.3f)
-        val n = when (m.kind) { 'b' -> 8; 'e' -> 4; else -> 1 }
+        val n = if (g <= 0) 0 else when (m.kind) { 'b' -> 8; 'e' -> 4; else -> 1 }
         for (i in 0 until n) coins.add(Coin(sx * Z, (y - 30) * Z, (Random.nextFloat() - .5f) * 260, -180 - Random.nextFloat() * 200, -i * .03f, g / n, 0))
         val gn = if (m.kind == 'n') 1 else 4
         for (i in 0 until gn) coins.add(Coin(sx * Z, (y - 20) * Z, (Random.nextFloat() - .5f) * 160, -150 - Random.nextFloat() * 120, 0f, m.xp * Game.xpMul() / gn, 1))
@@ -340,7 +340,7 @@ object World {
     }
     fun rollNow(fever: Boolean = false) {
         if (rollRes != null) { if (fever) pendingFever = true; return }
-        val r = Dice.roll(fever, max(gpsNow, Game.gps)) ?: return
+        val r = Dice.roll(fever, if (wpCapped()) 0.0 else max(gpsNow, Game.gps)) ?: return
         rains.clear(); countT = 0f
         rollRes = r; rollT = 0f; shown = false; reels.clear(); sparks.clear()
         val n = r.ids.size
@@ -607,7 +607,12 @@ object World {
     private var hitFlash = 0f
 
     private var goldPop = 0.0; private var goldPopT = 0f   // 주운 골드를 모아서 머리 위에 작게 "+N"
-    fun gainGold(v: Double) { Game.gold += v; earn.addLast(Pair(tod, v)) }
+    /** live = 지금 싸워서 번 골드 (초당 골드 계산에 넣어요). 쉬는 동안 골드·주사위 보상은 false: 넣으면 초당 골드가 부풀어서
+     *  다음 쉬는 동안 골드가 또 커지는 눈덩이가 돼요 (2026-12-28 "며칠 두니 돈이 막 올라가"의 원인) */
+    fun gainGold(v: Double, live: Boolean = true) { Game.gold += v; if (live) earn.addLast(Pair(tod, v)) }
+    /** 배경화면은 앱을 연 뒤 8시간이 지나면 골드를 더 안 벌어요 (싸움은 계속 보여요) */
+    fun wpCapped() = wallpaper && Game.idleFull()
+    private var fullShown = false
     private fun gainXp(v: Double) {
         Game.xp += v; gemCount++; bump("gems", 1.0)
         if (has("lilia") && Random.nextFloat() < .08f) { flowers.add(floatArrayOf(3f, .5f)); bump("flowers", 1.0); say(slotOf("lilia"), "독꽃!", 0xFF7EE08A.toInt()) }
@@ -1348,6 +1353,9 @@ object World {
         val gy = (gTop() - 240) * Z; val z = zone()
         val lapW = Game.zone / ZONES.size
         outlined(c, (Game.zone + 1).toString() + "구역 " + z.nm + (if (lapW > 0) " " + (lapW + 1) + "회차" else "") + wxName() + " · 전투 " + (Game.step + 1) + "/10", 12f, gy, 10.5f, 0xFFEDE3CC.toInt(), Paint.Align.LEFT, 3f)
+        // 8시간 가득: 짧은 표시 한 줄 + 처음 한 번 알림 띠
+        if (Game.idleFull()) { outlined(c, "골드 가득 · 앱을 열면 다시 모아요", 12f, gy + 14f, 9.5f, 0xFFFFCF4A.toInt(), Paint.Align.LEFT, 3f)
+            if (!fullShown) { fullShown = true; banner("골드가 꽉 찼어요! 앱을 열어 받아 가세요", 0xFFFFCF4A.toInt()) } } else fullShown = false
         // 참고 영상처럼 글자는 이 한 줄뿐 (2026-12-22: 진행 칸 10개와 피버 막대는 홈 화면에서 뺌, 앱에는 그대로)
         // 새 전투: "전투 n" 이 잠깐 떠올라요
         if (wpStep != Game.step) { if (wpStep >= 0) wpStepAt = tod; wpStep = Game.step }

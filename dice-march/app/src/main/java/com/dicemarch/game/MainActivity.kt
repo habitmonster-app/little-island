@@ -154,7 +154,8 @@ class MainActivity : Activity() {
         intent?.getStringExtra("offline")?.toLongOrNull()?.let { m -> ui.postDelayed({ OfflineDice.show(this, Game.gps * m * 60 * .5 + 1234, m, intent.getStringExtra("offroll") == "1") }, 1500) }
         intent?.getStringExtra("cast")?.toFloatOrNull()?.let { World.castEvery = it }
         intent?.getStringExtra("zone")?.toIntOrNull()?.let { Game.zone = it; Game.step = 1; World.keepArt() }
-        intent?.getStringExtra("bl")?.toDoubleOrNull()?.let { Game.bossLost(it / 100) }   // 시험용: 보스에게 체력 bl% 남기고 진 기록
+        intent?.getStringExtra("bl")?.toDoubleOrNull()?.let { Game.bossLost(it / 100) }
+        intent?.getStringExtra("idle")?.toLongOrNull()?.let { h -> val n = System.currentTimeMillis(); Game.appSeen = n - h * 3_600_000L; Game.last = n - h * 3_600_000L; Game.gps = 3.0 }   // 시험용: h 시간 전에 앱을 닫은 것처럼   // 시험용: 보스에게 체력 bl% 남기고 진 기록
         intent?.getStringExtra("step")?.toIntOrNull()?.let { Game.step = it }   // 시험용: 4 정예, 9 보스
         if (intent?.getStringExtra("mates") == "1") { Data.mates.forEach { Game.owned.add(it.id); Game.book[it.id.substring(2)] = 130 } }   // 시험용: 몬스터 동료를 모두 얻은 상태
         intent?.getStringExtra("gh")?.let { Game.owned.add(it); Game.gearHero = it }
@@ -1740,6 +1741,18 @@ class MainActivity : Activity() {
                 val card = FrameLayout(this).apply { background = nine(R.drawable.pix_card); setPadding(dpi(10f), dpi(7f), dpi(9f), dpi(8f)); addView(r, FrameLayout.LayoutParams(-1, -2)) }
                 b.gap(card, if (i == 0) 0f else 5f)
             }
+            run { // 골드 가득 알림 (2026-12-28): 켠 사람에게만, 밤엔 안 보내요
+                val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                die("gold", 6)?.let { r.addView(ImageView(this).apply { setImageDrawable(it) }, LinearLayout.LayoutParams(dpi(30f), dpi(30f)).apply { rightMargin = dpi(9f) }) }
+                r.addView(dText("", 15f).apply { text = android.text.SpannableString("골드 가득 알림\n8시간이 차면 한 번 알려요 (밤 10시~아침 9시는 안 보내요)").apply {
+                    setSpan(android.text.style.ForegroundColorSpan(0xFFAAB0BC.toInt()), 8, length, 0); setSpan(android.text.style.RelativeSizeSpan(.82f), 8, length, 0) } }, LinearLayout.LayoutParams(0, -2, 1f))
+                val tg = btn("", 0, Color.WHITE, 14f)
+                fun paint() { val on = Notif.isOn(this); tg.text = if (on) "켜짐" else "꺼짐"; tg.background = pill(if (on) 0xFF3F6E58.toInt() else 0xFF5A5560.toInt()); tg.setTextColor(if (on) Color.WHITE else 0xFFCFCBE0.toInt()) }
+                paint()
+                tg.setOnClickListener { Notif.enable(this, !Notif.isOn(this)); paint() }
+                r.addView(tg, LinearLayout.LayoutParams(dpi(66f), dpi(38f)))
+                b.gap(FrameLayout(this).apply { background = nine(R.drawable.pix_card); setPadding(dpi(10f), dpi(7f), dpi(9f), dpi(8f)); addView(r, FrameLayout.LayoutParams(-1, -2)) }, 5f)
+            }
             run { // 배경음악 (앱 안에서만)
                 val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
                 die("blue", 3)?.let { r.addView(ImageView(this).apply { setImageDrawable(it) }, LinearLayout.LayoutParams(dpi(30f), dpi(30f)).apply { rightMargin = dpi(9f) }) }
@@ -1864,7 +1877,7 @@ class MainActivity : Activity() {
         val sb = StringBuilder()
         for ((_, nm, v) in statList()) sb.append(nm).append("  ").append(v).append("\n")
         sb.append("골드 배율  x").append(Game.fmt(Game.gmul())).append("\n")
-        sb.append("쉬는 동안 골드  초당 골드의 50%, 최대 12시간\n\n")
+        sb.append("쉬는 동안 골드  초당 골드의 50%, 앱을 연 뒤 8시간까지 (배경화면 골드도 같이)\n\n")
         sb.append("[ 영웅별 한 방 ]\n")
         for (id in Game.party) { val h = Data.heroById[id] ?: continue
             sb.append(if (Game.tf.contains(id)) h.tf else h.nm).append("  ").append(Game.fmt(Game.heroHit(h))).append(" · 치명 ").append(Math.round(Dice.crit(id) * 100)).append("%\n") }
@@ -2197,6 +2210,11 @@ class MainActivity : Activity() {
             if (k > 0) top.addView(box(Game.fmt(k.toDouble()), "잡은 적"), LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dpi(5f) })
             b.addView(top)
             b.gap(box("골드 +" + Game.fmt(gold), "다음 창에서 주사위를 굴리면 더 받아요", true), 5f)
+            if (wasFull) {
+                b.gap(dCard(dText("골드가 꽉 찼어요 · 8시간까지만 모여요\n8시간마다 들러 주세요", 13f, 0xFFFFCF4A.toInt())), 5f)
+                if (!Notif.isOn(this) && !Notif.asked(this)) { Notif.setAsked(this)
+                    b.gap(btn("꽉 차면 알려 주세요", 0xFF3F6E58.toInt(), Color.WHITE, 14f).apply { setOnClickListener { Notif.enable(this@MainActivity, true); toast("알림을 켰어요. 밤에는 보내지 않아요"); isEnabled = false; text = "알림 켰어요" } }, 6f) }
+            }
             if (st > 0) b.gap(dCard(dText("강화석 +" + st.toInt(), 14f, 0xFF8FC4FF.toInt())), 5f)
             for (h in mates) { val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = nine(R.drawable.pix_card_gold); setPadding(dpi(7f), dpi(5f), dpi(9f), dpi(6f)) }
                 r.addView(iconView(heroIcon(h), 0xFFE6C578.toInt()), LinearLayout.LayoutParams(dpi(38f), dpi(38f)))
@@ -2218,6 +2236,7 @@ class MainActivity : Activity() {
             step() }
     }
 
+    private var wasFull = false
     private fun welcomeBack() {
         if (Attend.canClaim() && BuildConfig.DEBUG.not() || (Attend.canClaim() && intent?.getStringExtra("demo") == null && intent?.getStringExtra("tab") == null && intent?.getStringExtra("guide") == null && intent?.getStringExtra("wp") == null)) { if (Game.guide >= 3) Attend.show(this) }
         if (Game.ecoNote) { Game.ecoNote = false; Game.save()
@@ -2225,6 +2244,7 @@ class MainActivity : Activity() {
                 b.addView(dCard(dText("골드와 강화 숫자가 너무 커져서\n작은 숫자로 다시 짰어요.", 15f)))
                 b.gap(dCard(dText("처음부터: 골드, 훈련, 보물, 구역\n그대로: 영웅, 장비, 주사위, 패시브, 스킨, 결정, 영웅 레벨", 13.5f, 0xFFE8D8B0.toInt())), 5f) } }
         val (g, away) = Game.offlineGold()
+        wasFull = Game.idleFull(); Game.appSeen = System.currentTimeMillis()   // 앱을 열었으니 8시간 새로 시작
         if (g > 0) {
             Game.last = System.currentTimeMillis()
             awaySummary(g, away) { OfflineDice.show(this, g, away / 60) }
@@ -2239,5 +2259,5 @@ class MainActivity : Activity() {
         Bgm.start(this)
     }
 
-    override fun onPause() { super.onPause(); ui.removeCallbacks(tick); Bgm.stop(); Game.awayReset(); Game.save() }
+    override fun onPause() { super.onPause(); ui.removeCallbacks(tick); Bgm.stop(); Game.awayReset(); Game.appSeen = System.currentTimeMillis(); Game.save(); Notif.schedule(this) }
 }

@@ -29,7 +29,7 @@ class MarchWallpaperService : WallpaperService() {
             visible = v
             if (v) {
                 val (g, away) = Game.offlineGold()
-                if (g > 0) { World.gainGold(g); World.banner((away / 60).toString() + "분 동안 +" + Game.fmt(g) + " 골드", 0xFFFFCF4A.toInt()) }
+                if (g > 0) { World.gainGold(g, false); Game.last = System.currentTimeMillis(); World.banner((away / 60).toString() + "분 동안 +" + Game.fmt(g) + " 골드", 0xFFFFCF4A.toInt()) }
                 drawFrame()
             } else { handler.removeCallbacks(frame); Game.save() }
         }
