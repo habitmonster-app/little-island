@@ -22,7 +22,7 @@ object OfflineDice {
     fun show(a: Activity, gold: Double, awayMin: Long, auto: Boolean = false) {
         val d = Dialog(a, android.R.style.Theme_Translucent_NoTitleBar_Fullscreen)
         // 보상은 굴리는 순간 먼저 주고 저장해요 (창 보는 중에 앱이 꺼져도 받게)
-        val v = DV(a, gold, awayMin, false, { mul -> World.gainGold(gold * mul); Game.save() }) { d.dismiss() }
+        val v = DV(a, gold, awayMin, false, { mul -> World.gainGold(gold * mul, false); Game.save() }) { d.dismiss() }
         v.onAd = {
             if (auto) v.roll()
             else if (!Ads.showReward(a) { v.roll() }) Toast.makeText(a, "광고를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요", Toast.LENGTH_SHORT).show()

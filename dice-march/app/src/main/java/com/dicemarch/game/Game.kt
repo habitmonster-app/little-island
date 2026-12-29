@@ -141,6 +141,7 @@ object Game {
             eco4 = o.optInt("eco", 1) < 4; ecoNote = o.optBoolean("en", false) || eco4
             if (eco4) { gold = 0.0; try { prefs?.edit()?.putString("s_eco3", s)?.apply() } catch (e: Throwable) { } }   // 바꾸기 전 저장은 따로 남겨 둬요 (되돌릴 수 있게)   // 골드 숫자 줄이기: 가진 골드도 같은 비율로
             o.optJSONArray("lv")?.let { l -> for (i in 0 until min(4, l.length())) lv[i] = if (eco4) 0 else l.optInt(i) }
+            appSeen = o.optLong("aps", 0L)
             o.optJSONArray("zl")?.let { l -> for (i in 0 until min(6, l.length())) zl[i] = l.optInt(i) }
             bossZ = o.optInt("bz", -1); bossLeft = o.optDouble("bl", 0.0); o.optJSONArray("blv")?.let { l -> for (i in 0 until min(3, l.length())) bossLv[i] = l.optInt(i) }
             optShake = o.optBoolean("os", true); optVib = o.optBoolean("ov", true); optWx = o.optBoolean("ow", true); optNum = o.optBoolean("on", true); skinOwned.clear(); skinOn.clear(); frameOwned.clear(); o.optJSONArray("pfw")?.let { for (i in 0 until it.length()) frameOwned.add(it.getInt(i)) }; skinRw = o.optInt("skr"); o.optJSONArray("sko")?.let { for (i in 0 until it.length()) { val k = it.getString(i); skinOwned.add(if (k.contains(':')) k else k + ":" + ((OLD_TIER[k] ?: 0) + 1)) } }   // 예전(영웅마다 1벌) 저장은 같은 옷의 새 번호로
@@ -183,7 +184,7 @@ object Game {
         dirty = false; lastSaveMs = android.os.SystemClock.uptimeMillis()
         last = System.currentTimeMillis()
         val o = JSONObject()
-        o.put("gold", gold); o.put("awk", awayK); o.put("awm", JSONArray(awayMates)); o.put("aws", awayStone); o.put("awg", JSONArray(awayGear)); o.put("bk", JSONObject(book as Map<*, *>)); o.put("bkg", JSONObject(bookGot as Map<*, *>)); o.put("eco", 4); o.put("en", ecoNote); o.put("gold0", goldOld); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("zl", JSONArray(zl.toList())); o.put("bz", bossZ); o.put("bl", bossLeft); o.put("blv", JSONArray(bossLv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("os", optShake); o.put("ov", optVib); o.put("ow", optWx); o.put("on", optNum); o.put("skr", skinRw); o.put("pfw", JSONArray(frameOwned.toList())); o.put("sko", JSONArray(skinOwned.toList())); o.put("skn2", JSONObject(skinOn as Map<*, *>)); o.put("ofl", optFlash); o.put("ord", optRed); o.put("osk", optSkill); o.put("obg", optBgm); o.put("hpt", JSONObject().apply { for ((k, v) in heroPts) put(k, JSONArray(v.toList())) }); o.put("ist", introSeen); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
+        o.put("gold", gold); o.put("awk", awayK); o.put("awm", JSONArray(awayMates)); o.put("aws", awayStone); o.put("awg", JSONArray(awayGear)); o.put("bk", JSONObject(book as Map<*, *>)); o.put("bkg", JSONObject(bookGot as Map<*, *>)); o.put("eco", 4); o.put("en", ecoNote); o.put("gold0", goldOld); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("zl", JSONArray(zl.toList())); o.put("aps", appSeen); o.put("bz", bossZ); o.put("bl", bossLeft); o.put("blv", JSONArray(bossLv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("os", optShake); o.put("ov", optVib); o.put("ow", optWx); o.put("on", optNum); o.put("skr", skinRw); o.put("pfw", JSONArray(frameOwned.toList())); o.put("sko", JSONArray(skinOwned.toList())); o.put("skn2", JSONObject(skinOn as Map<*, *>)); o.put("ofl", optFlash); o.put("ord", optRed); o.put("osk", optSkill); o.put("obg", optBgm); o.put("hpt", JSONObject().apply { for ((k, v) in heroPts) put(k, JSONArray(v.toList())) }); o.put("ist", introSeen); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
         o.put("own", JSONArray(owned.toList())); o.put("party", JSONArray(party))
         o.put("promo", JSONObject(promo as Map<*, *>)); o.put("stars", JSONObject(stars as Map<*, *>)); o.put("cnt", JSONObject(cnt as Map<*, *>))
         o.put("tf", JSONArray(tf.toList())); o.put("tails", tails); o.put("hk", hoyaKills)
@@ -494,11 +495,20 @@ object Game {
         else -> cnt[h.id] ?: 0.0
     }
 
-    const val OFF_HOURS = 12   // 쉬는 동안 골드는 12시간까지만 쌓여요 (하루 한두 번 받으러 오게)
+    /** 2026-12-28 "몇 일 냅두니 돈이 막 올라가", "모을 수 있는 시간도 8시간", "8시간에 한 번씩은 접속하게", "꽉 찼어요":
+     *  앱을 마지막으로 연 때부터 8시간까지만 방치 골드가 모여요 (쉬는 동안 + 배경화면이 버는 골드 둘 다). 앱을 열면 다시 8시간. */
+    const val OFF_HOURS = 8
+    const val IDLE_MS = OFF_HOURS * 3_600_000L
+    var appSeen = 0L   // 앱을 마지막으로 보고 있던 때 (저장 "aps")
+    fun idleEnd() = (if (appSeen > 0) appSeen else last) + IDLE_MS
+    fun idleFull(now: Long = System.currentTimeMillis()) = now >= idleEnd()
     fun offlineGold(): Pair<Double, Long> {
-        val away = (System.currentTimeMillis() - last) / 1000
+        val now = System.currentTimeMillis()
+        val away = (now - last) / 1000
         if (away < 300 || gps <= 0) return Pair(0.0, away)   // 5분은 지나야 "다녀오셨어요" (광고 보고 오거나 잠깐 나갔다 올 땐 안 떠요)
-        return Pair(gps * min(away.toDouble(), OFF_HOURS * 3600.0) * .5 * (1 + Tree.f("y4")) * relicMul(5) * (1 + zf(5)), away)
+        // 마지막 저장(last)부터 8시간 끝(idleEnd)까지만 세요. 이미 배경화면에서 받은 시간은 last 가 앞당겨져서 두 번 안 세요
+        val sec = max(0L, min(now, idleEnd()) - last) / 1000.0
+        return Pair(gps * sec * .5 * (1 + Tree.f("y4")) * relicMul(5) * (1 + zf(5)), away)
     }
 
     /** 큰 수 단위: 만 억 조 경 해 자 양 구 간 정 재 극 … (4자리마다 바뀌어서 숫자는 늘 4자리 이하) */

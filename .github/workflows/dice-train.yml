@@ -24,7 +24,7 @@ jobs:
       - name: APK 만들기 (지금 + 전)
         run: |
           cd dice-march && chmod +x gradlew && ./gradlew :app:assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk ../dm.apk && cd ..
-          git worktree add ../old 6f218bd
+          git worktree add ../old HEAD
           cd ../old/dice-march && chmod +x gradlew && ./gradlew :app:assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk $GITHUB_WORKSPACE/old.apk
       - name: KVM 켜기
         run: |
@@ -40,21 +40,11 @@ jobs:
           disable-animations: true
           script: |
             mkdir -p tr
-            adb install -r old.apk
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es zone 1 --es wx clear --es tab 0; sleep 7; adb exec-out screencap -p > tr/before.png; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es zone 1 --es wx clear --es tab 0 --es sy 250; sleep 7; adb exec-out screencap -p > tr/before_y250.png; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es hard 1 --es zone 13 --es wx clear --es tab 0 --es sy 600; sleep 7; adb exec-out screencap -p > tr/before_z13_600.png; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es hard 1 --es zone 13 --es wx clear --es tab 0 --es sy 1000; sleep 7; adb exec-out screencap -p > tr/before_z13_1000.png; adb shell am force-stop com.dicemarch.game
-            adb uninstall com.dicemarch.game
             adb install -r dm.apk
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es zone 1 --es wx clear --es tab 0; sleep 7; adb exec-out screencap -p > tr/after.png; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es zone 1 --es wx clear --es tab 0 --es sy 250; sleep 7; adb exec-out screencap -p > tr/after_y250.png; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es zone 1 --es wx clear --es tab 0 --es bl 40; sleep 7; adb exec-out screencap -p > tr/after_boss40.png; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es zone 1 --es wx clear --es tab 0 --es bl 85; sleep 7; adb exec-out screencap -p > tr/after_boss85.png; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es zone 1 --es wx clear --es tab 0 --es bl 40; sleep 5; adb shell input tap 960 470; sleep 1; adb exec-out screencap -p > tr/after_tap.png; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es hard 1 --es zone 8 --es wx clear --es tab 0 --es sy 600; sleep 7; adb exec-out screencap -p > tr/zone8_y600.png; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es hard 1 --es zone 13 --es wx clear --es tab 0 --es sy 600; sleep 7; adb exec-out screencap -p > tr/zone13_y600.png; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es hard 1 --es zone 13 --es wx clear --es tab 0 --es sy 1000; sleep 7; adb exec-out screencap -p > tr/zone13_y1000.png; adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es zone 1 --es wx clear --es tab 0 --es idle 3; sleep 8; adb exec-out screencap -p > tr/idle3h.png; adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es zone 1 --es wx clear --es tab 0 --es idle 30; sleep 8; adb exec-out screencap -p > tr/idle30h.png; adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es zone 1 --es wx clear --es wp 1 --es idle 9; sleep 8; adb exec-out screencap -p > tr/wp_full.png; adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es zone 1 --es wx clear --es wp 1 --es idle 2; sleep 8; adb exec-out screencap -p > tr/wp_ok.png; adb shell am force-stop com.dicemarch.game
             adb logcat -d -s AndroidRuntime:E > tr/crash.txt || true
       - name: 사진 올리기
         if: always()
