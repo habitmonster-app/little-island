@@ -104,10 +104,21 @@ def classic(t, S, CN, mat="brick"):
     for sg in (-1, 1): t.cyl(236, 400, 9, 11, S, -.3 * (sg > 0), mat, ox=sg * 27); t.cone(196, 238, 13, CN, X=sg * 27)
     t.cyl(300, 400, 27, 34, S, 0, mat); t.ring(294, 31, S); t.cyl(180, 294, 21, 25, S, 0, mat); t.ring(176, 26, S); t.cyl(96, 176, 16, 19, S, 0, mat); t.ring(90, 21, S); t.cyl(66, 90, 11, 12, S, 0, mat); t.cone(18, 68, 17, CN)
 WINS = [(0, 120, 2, 5), (-7, 150, 2, 5), (5, 206, 2, 5), (-8, 236, 2, 5), (3, 266, 2, 5), (0, 76, 2, 4), (-27, 262, 1, 4), (27, 270, 1, 4)]
-def grass(t):     # 초원: 담쟁이 덮인 돌탑, 곁탑에 깃발
-    S = ramp("16243e 20324f 2c4262 3d587a 587899 86a5bc bdd2d8"); classic(t, S, ramp("141833 1e2548 2c3862 445284 6b7eae 9db4d4")); t.win(WINS)
+def grass(t):     # 초원: 풍차 날개를 단 따뜻한 돌탑, 담쟁이, 곁탑에 깃발
+    S = ramp("1e2238 2c3248 404660 5a6078 7e8494 aeb0b4 dcd8cc"); classic(t, S, ramp("3a1418 5a2020 7e3028 a4483a c86a50 e8987a")); t.win(WINS)
     IV = ramp("0a2224 12362c 1e5236 337842 58a04e 94c868"); t.vines(300, 400, 30, IV, 9); t.vines(180, 290, 22, IV, 5); t.vines(240, 400, 9, IV, 2)
-    t.flag(-27, 196, 22, 10, ramp("5a1a24 8a2a30 c04a40 e47a5a"), -1); t.flag(27, 196, 22, 10, ramp("1a3a6a 2a5a9a 4a86c4 8ab8e4")); t.beacon(); t.fog("6f93aa")
+    t.flag(-27, 196, 22, 10, ramp("5a1a24 8a2a30 c04a40 e47a5a"), -1); t.flag(27, 196, 22, 10, ramp("1a3a6a 2a5a9a 4a86c4 8ab8e4"))
+    WD = ramp("1a120c 2e2014 4a3420 6a4c2e 8e6a40"); SL = ramp("6a5a48 9a8a6e c8b894 ecdcb4 fff4dc"); hx_, hy = t.cx, t.px(140); L = t.px(92)
+    for k in range(4):           # 풍차 날개 (살짝 돌아간 X자)
+        a = .45 + k * 1.5708; ca, sa = math.cos(a), math.sin(a)
+        for j in range(int(L)):
+            X, Y = hx_ + ca * j, hy + sa * j; t.c.put(np.array([int(X), int(X) + 1]), np.array([int(Y)] * 2), pal(WD, np.array([3.0, 2.0])))
+            if j > L * .22:
+                w = t.px(20) * (1 if j < L * .95 else .5)
+                for q in range(1, int(w)):
+                    px_, py_ = X - sa * q, Y + ca * q; lat = (j % max(3, int(t.px(9))) == 0) or q == int(w) - 1
+                    t.c.put(np.array([int(px_)]), np.array([int(py_)]), WD[2] if lat else pal(SL, np.array([3.2 - q / w * 1.2 - (k % 2) * .6]))[0])
+    ball(t.c, hx_, hy, t.px(4), t.px(4), WD, .5); t.beacon(); t.fog("6f93aa", .3)
 def moss(t):      # 이끼숲: 뿌리가 감싸고 이끼가 덮인 탑, 버섯
     S = ramp("0c1c20 16302e 24483f 386354 578470 86ac8c b8d4ac"); MO = ramp("0e2a1a 184424 26602e 3a843a 5eaa4a 96d064 d0f09a"); classic(t, S, ramp("0c1c18 142a22 1e3e2c 2c5638 447448 6a9a62"))
     for (Y, r) in ((294, 31), (176, 26), (90, 21)):     # 이끼 덮인 띠
@@ -159,29 +170,42 @@ def lava(t):      # 화산: 현무암 기둥 탑, 금 간 틈으로 용암 빛, 
     t.drip(300, 32, LV, 9, 20, rs=rs); t.drip(182, 26, LV, 6, 14, rs=rs); t.win(WINS, ramp("8a1a0a e0501a ff9a3a ffe08a"), "0a0406")
     for i in range(10): X = t.X(rs.uniform(-30, 30)); Y = t.px(rs.uniform(60, 300)); t.c.put(np.array([int(X)]), np.array([int(Y)]), hx("ffb04a"), .9)
     t.beacon(); t.fog("7a2a1a", .4)
-def grave(t):     # 묘지: 무너져 가는 고딕 탑, 부서진 띠, 박쥐
-    S = ramp("120e24 1e1836 2e264c 443a68 64588a 8c80ac bab0d0"); CN = ramp("0e0a1c 181430 26204a 3a3266 564c88 8076ac")
-    for sg in (-1, 1): t.cyl(226, 400, 8, 11, S, -.3 * (sg > 0), ox=sg * 28); t.cone(176, 228, 10, CN, X=sg * 28, p=1.0, stripe=4)
-    t.cyl(300, 400, 27, 34, S); t.ring(294, 31, S); t.cyl(180, 294, 20, 25, S); t.ring(176, 26, S); t.cyl(96, 176, 15, 19, S); t.ring(90, 21, S); t.cyl(60, 90, 10, 12, S); t.cone(4, 62, 14, CN, p=.95, stripe=4)
-    for (x, y, r) in ((-22, 250, 5), (19, 140, 4), (-12, 340, 4)):   # 무너진 구멍
-        yy, xx = np.mgrid[-int(t.px(r)):int(t.px(r)) + 1, -int(t.px(r)):int(t.px(r)) + 1]; e = (xx ** 2 + yy ** 2 * 1.4 + np.sin(xx * 2) * 3 < t.px(r) ** 2); t.c.put(xx[e] + int(t.X(x)), yy[e] + int(t.px(y)), hx("0a0816"))
-    for (Y, r) in ((294, 31), (176, 26)):      # 부서진 띠 이 빠짐
-        for X in (int(t.px(r) * .6), -int(t.px(r) * .2)): t.c.a[int(t.px(Y)) - 4:int(t.px(Y)) + 1, t.cx + X:t.cx + X + 4] = 0
-    t.win(WINS, ramp("5a2a8a 9a5ae0 d0a0ff f4e8ff"), "0a0818")
-    for (x, y) in ((-40, 140), (-46, 120), (44, 170), (38, 60)):     # 박쥐
-        X, Y = int(t.X(x)), int(t.px(y)); t.c.put(np.array([X - 3, X - 2, X - 1, X, X + 1, X + 2, X + 3, X]), np.array([Y - 1, Y, Y, Y, Y, Y, Y - 1, Y + 1]), hx("0c0a14"))
-    for (Y, r) in ((294, 31), (176, 26), (90, 21)):
+def grave(t):     # 묘지: 꼭대기가 부러진 고딕 탑, 큰 첨탑들, 보랏빛 유령불, 박쥐
+    S = ramp("1e1a2a 302a3e 4a4258 6c6478 948ca0 bcb4c4 e4dcdc"); CN = ramp("0e0a1c 181430 26204a 3a3266 564c88 8076ac"); GH = ramp("5a2a8a 9a5ae0 d0a0ff f4e8ff")
+    for sg in (-1, 1): t.cyl(206, 400, 9, 12, S, -.3 * (sg > 0), ox=sg * 31); t.cone(140, 208, 12, CN, X=sg * 31, p=.85, stripe=4)
+    t.cyl(300, 400, 27, 34, S); t.ring(294, 31, S); t.cyl(180, 294, 20, 25, S); t.ring(176, 26, S); t.cyl(96, 176, 15, 19, S); t.ring(90, 21, S); t.cyl(60, 90, 12, 13, S)
+    yy, xx = np.mgrid[0:t.c.h, 0:t.c.w]                           # 부러진 꼭대기: 들쭉날쭉한 끝
+    top = t.px(60) - (np.abs(np.sin((xx - t.cx) * 1.3)) * t.px(10) + (xx - t.cx) * .25)
+    t.c.a[(yy < top) & (yy > t.px(30)) & (np.abs(xx - t.cx) < t.px(14))] = 0
+    X0, Y0 = t.X(-4), t.px(56); a = -2.3; L_ = t.px(44); W_ = t.px(15)      # 부러져 옆으로 기운 지붕 조각
+    tx, ty = X0 + math.cos(a) * L_, Y0 + math.sin(a) * L_; nx, ny = -math.sin(a), math.cos(a)
+    poly(t.c, [(X0 - nx * W_, Y0 - ny * W_), (tx, ty), (X0 + nx * W_, Y0 + ny * W_)], ramp("26204a 3e3466 5c5088 8476b0 b0a4d4"), lambda a_, b_: 3.4 - ((a_ - X0) * nx + (b_ - Y0) * ny > 0) * 1.6 - ((a_ + b_).astype(int) % 5 == 0) * .7)
+    t.c.put(np.full(int(t.px(54)), t.cx), np.arange(int(t.px(54))) + 6, hx("3a3448"))     # 쇠 장대에 걸린 주사위 불빛
+    for (Y, r, h) in ((294, 31, 74), (176, 26, 60), (90, 21, 40)):    # 큰 첨탑
         for sg in (-1, 1):
             if Y == 176 and sg > 0: continue     # 하나는 부러졌어요
-            q = t.cx; t.cx = q + int(t.px(r - 3) * sg); t.cyl(Y - 18, Y + 2, 3, 3.5, S, -.4 * (sg > 0)); t.cone(Y - 40, Y - 17, 5, CN, p=.9, stripe=4); t.cx = q
-    t.c.put(np.array([int(t.X(24)), int(t.X(26)), int(t.X(25))]), np.array([int(t.px(170))] * 3), S[3])
-    t.vines(300, 400, 30, ramp("121a1a 1e3028 30483a 4a6a4c"), 5); t.glowdots([(-40, 200), (40, 110), (-36, 300)], ramp("6a4aa8 b090f0 f0e8ff")); t.beacon(); t.fog("3e3668", .5)
-def crystal(t):   # 수정협곡: 보라 돌탑에 수정이 자라 나와요, 지붕도 수정
-    S = ramp("120e2a 1e1840 2e265a 443a78 625898 8a80b8 b8b0dc"); CR = ramp("2a1a5a 4a2a9a 7a4ad0 b080f0 e0c0ff ffffff"); CB = ramp("1a3a6a 2a6aa8 4aa0d8 90dcf4 e0ffff")
-    for sg in (-1, 1): t.cyl(240, 400, 9, 11, S, -.3 * (sg > 0), ox=sg * 27); t.crystals(sg * 27, 242, 30, CR if sg < 0 else CB, 3, sg * .1)
+            q = t.cx; t.cx = q + int(t.px(r - 2) * sg); t.cyl(Y - h * .45, Y + 2, 5, 6, S, -.4 * (sg > 0)); t.cone(Y - h, Y - h * .45 + 1, 8, CN, p=.8, stripe=4); t.cx = q
+    for (x, y, w, h) in ((0, 210, 7, 22), (0, 330, 6, 18)):          # 보랏빛 아치 창
+        X, Y = t.X(x), t.px(y); W_, H_ = t.px(w), t.px(h); poly(t.c, [(X - W_, Y + H_), (X - W_, Y), (X, Y - W_ * 1.3), (X + W_, Y), (X + W_, Y + H_)], GH, lambda a, b, Y=Y, H_=H_: 3.3 - (b - Y) / H_ * 1.8)
+        t.c.put(np.full(int(H_ + W_), int(X)), int(Y - W_) + np.arange(int(H_ + W_)), hx("1a1430"))
+    for (x, y, r) in ((-22, 250, 5), (19, 140, 4)):   # 무너진 구멍
+        yy, xx = np.mgrid[-int(t.px(r)):int(t.px(r)) + 1, -int(t.px(r)):int(t.px(r)) + 1]; e = (xx ** 2 + yy ** 2 * 1.4 + np.sin(xx * 2) * 3 < t.px(r) ** 2); t.c.put(xx[e] + int(t.X(x)), yy[e] + int(t.px(y)), hx("0a0816"))
+    t.win([w_ for w_ in WINS if w_[0] != 0], GH, "0a0818")
+    for (x, y) in ((-44, 100), (-52, 80), (46, 130), (40, 40), (-36, 30), (54, 70)):     # 박쥐
+        X, Y = int(t.X(x)), int(t.px(y)); t.c.put(np.array([X - 4, X - 3, X - 2, X - 1, X, X + 1, X + 2, X + 3, X + 4, X]), np.array([Y - 2, Y - 1, Y, Y, Y, Y, Y, Y - 1, Y - 2, Y + 1]), hx("0c0a14"))
+    t.vines(300, 400, 30, ramp("121a1a 1e3028 30483a 4a6a4c"), 5)
+    for (x, y) in ((-44, 200), (44, 120), (-40, 300), (14, 40), (-12, 50)): ball(t.c, t.X(x), t.px(y), 2, 2, GH, .6)
+    t.beacon(); t.fog("3e3668", .3)
+def crystal(t):   # 수정협곡: 몸통을 뚫고 커다란 수정이 솟은 탑, 지붕도 큰 수정
+    S = ramp("120e2a 1e1840 2e265a 443a78 625898 8a80b8 b8b0dc"); CR = ramp("3a1a6a 6a2ab0 a050e8 d090ff f4d8ff ffffff"); CB = ramp("1a4a7a 2a80c0 4ac0f0 a0f0ff f0ffff")
+    for sg in (-1, 1): t.cyl(240, 400, 9, 11, S, -.3 * (sg > 0), ox=sg * 27); t.crystals(sg * 27, 242, 40, CR if sg < 0 else CB, 3, sg * .15)
     t.cyl(300, 400, 27, 34, S); t.ring(294, 31, S); t.cyl(180, 294, 21, 25, S); t.ring(176, 26, S); t.cyl(96, 176, 16, 19, S); t.ring(90, 21, S); t.cyl(66, 90, 11, 12, S)
-    t.crystals(0, 70, 56, CR, 5); t.crystals(-26, 330, 22, CB, 3, -1.0); t.crystals(25, 230, 20, CR, 3, 1.0); t.crystals(-18, 160, 16, CB, 3, -.9); t.crystals(-32, 400, 30, CR, 4, -.4); t.crystals(34, 400, 24, CB, 3, .4)
-    t.win(WINS, ramp("4a2a9a 9a6ae8 d8b0ff fff0ff"), "0e0a22"); t.beacon(); t.fog("7a6aa8", .45)
+    t.crystals(0, 72, 66, CR, 5)
+    for (x, y, h, R, n, lean) in ((-20, 150, 52, CB, 3, -1.05), (20, 120, 44, CR, 3, 1.0), (-24, 270, 58, CR, 4, -1.1), (24, 225, 50, CB, 3, 1.05), (-30, 360, 40, CB, 3, -1.0), (30, 340, 44, CR, 3, 1.1)): t.crystals(x, y, h, R, n, lean)
+    t.crystals(-34, 400, 34, CR, 4, -.4); t.crystals(36, 400, 28, CB, 3, .4)
+    t.win(WINS, ramp("4a2a9a 9a6ae8 d8b0ff fff0ff"), "0e0a22")
+    for (x, y) in ((-58, 120), (58, 90), (-62, 250), (60, 220), (-6, 30), (8, 40)): ball(t.c, t.X(x), t.px(y), 1.5, 1.5, CB, 1)
+    t.beacon(); t.fog("7a6aa8", .25)
 def coast(t):     # 폭풍해안: 붉은 띠 등대 탑, 아래엔 파도 부서지는 바위
     S = ramp("0e141e 182230 26344a 3a4c64 546a80 7a909e a8bcc4"); RD = ramp("2a0c10 4a141a 7a2028 a83434 cc5a4a e48a70 f4b8a0")
     yy, xx = np.mgrid[0:t.c.h, 0:t.c.w]; RK = ramp("0a1018 141e2a 222e3c 34404e 4a5662")
@@ -196,21 +220,25 @@ def coast(t):     # 폭풍해안: 붉은 띠 등대 탑, 아래엔 파도 부서
     for i in range(int(90 * t.k)):        # 물보라
         X = rs.randint(t.c.w); Y = int(t.c.h - t.px(30) - rs.rand() ** 2 * t.px(40)); t.c.put(np.array([X]), np.array([Y]), hx("e8f4f8"), rs.uniform(.4, .9))
     t.win([(x, y, w, h) for (x, y, w, h) in WINS if y > 110 and abs(x) < 20]); t.beacon(); t.fog("a8c0cc", .4)
-def cloud(t):     # 구름다리: 떠 있는 바위섬 위의 탑, 허리를 감는 구름
-    S = ramp("141c40 1e2a56 2c3c70 40528e 5a70a8 8094c4 b0c0e0"); CL = ramp("6274a4 8494c0 a8b4d8 ccd4ec eef2fa ffffff"); RK = ramp("1a1830 2a2644 3e3858 5a5070 7a6e88")
+def cloud(t):     # 구름다리: 하늘에 떠 있는 바위섬 위의 탑, 섬에서 떨어지는 폭포, 아래에 구름
+    S = ramp("1e2a56 2c3c70 40528e 5a70a8 8094c4 b0c0e0 e0e8f8"); CL = ramp("6274a4 8494c0 a8b4d8 ccd4ec eef2fa ffffff"); RK = ramp("1a1830 2a2644 3e3858 5a5070 7a6e88 a094a8")
     classic(t, S, ramp("1a1a48 262a64 383e84 5058a4 7a80c4 aab0e0"), "block")
     for sg in (-1, 1): t.flag(sg * 27, 196, 20, 9, ramp("a08030 d0b040 f0d870 fff4c0"), sg)
     t.win(WINS)
-    yy, xx = np.mgrid[0:t.c.h, 0:t.c.w]; u = (xx - t.cx) / t.px(48)          # 바위섬 (아래가 뾰족)
-    isl = (np.abs(u) < 1) & (yy > t.c.h - t.px(40)) & (yy < t.c.h - t.px(40) + t.px(40) * (1 - u * u) ** .7 * (.8 + .2 * np.sin(xx * .4))); t.c.c[isl] = pal(RK, 3.3 - u[isl] * 1.5 - (yy[isl] - t.c.h + t.px(40)) / t.px(14)); t.c.a[isl] = 1
-    t.c.a[(yy > t.c.h - t.px(40) + t.px(40) * np.clip(1 - u * u, 0, 1) ** .7) & (yy > t.c.h - t.px(36))] = 0
-    t.c.c[(yy > t.c.h - t.px(41)) & (yy < t.c.h - t.px(38)) & isl] = hx("6a9a5a")
-    for (x, y, r) in ((-62, 300, 6), (64, 250, 5), (-58, 180, 4)):          # 떠다니는 돌
-        X, Y, R_ = t.X(x), t.px(y), t.px(r); pts = [(X - R_ * 1.4, Y), (X + R_ * 1.4, Y), (X + R_ * .2, Y + R_ * 2)]; poly(t.c, pts, RK, lambda a, b, X=X: 3 - (a > X) * 1.3); t.c.put(np.arange(int(X - R_ * 1.4), int(X + R_ * 1.4)), np.full(int(X + R_ * 1.4) - int(X - R_ * 1.4), int(Y)), hx("6a9a5a"))
+    B = t.px(400); yy, xx = np.mgrid[0:t.c.h, 0:t.c.w]; u = (xx - t.cx) / t.px(54)          # 바위섬 (아래가 뾰족)
+    dep = t.px(70) * np.clip(1 - u * u, 0, 1) ** .8 * (.75 + .25 * np.sin(xx * .35))
+    isl = (np.abs(u) < 1) & (yy >= B - 2) & (yy < B + dep); t.c.c[isl] = pal(RK, 3.6 - u[isl] * 1.4 - (yy[isl] - B) / t.px(16) - ((xx[isl] + (yy[isl] // 4) * 3) % 9 == 0) * .6); t.c.a[isl] = 1
+    gr = (np.abs(u) < 1) & (yy >= B - 3) & (yy < B + 1); t.c.c[gr] = pal(ramp("2a5a3a 4a8a4a 7ab860 b0e080"), 2.5 - u[gr]); t.c.a[gr] = 1
+    WF = ramp("4a6aa0 8ab0e0 cce4f8 ffffff")
+    for x0 in (-40, 38):     # 폭포
+        X = int(t.X(x0))
+        for j in range(int(t.c.h - B)): w = 2 + j // 40; xs = np.arange(X, X + w); t.c.put(xs, np.full(len(xs), int(B) + j), pal(WF, 3 - (xs - X) * .6 - ((j + xs * 3) % 7 == 0) * 1.2), max(.15, .95 - j / (t.c.h - B) * .8))
+    for (x, y, r) in ((-66, 300, 7), (68, 250, 6), (-62, 170, 5), (64, 400, 6)):          # 떠다니는 돌
+        X, Y, R_ = t.X(x), t.px(y), t.px(r); pts = [(X - R_ * 1.4, Y), (X + R_ * 1.4, Y), (X + R_ * .2, Y + R_ * 2)]; poly(t.c, pts, RK, lambda a, b, X=X: 3.2 - (a > X) * 1.3); t.c.put(np.arange(int(X - R_ * 1.4), int(X + R_ * 1.4)), np.full(int(X + R_ * 1.4) - int(X - R_ * 1.4), int(Y)), hx("6aa05a"))
     rs = np.random.RandomState(3)
-    for (Y, w) in ((262, 60), (330, 70)):                                     # 허리 구름
-        for i in range(12): X = t.cx + rs.uniform(-1, 1) * t.px(w); ry = t.px(rs.uniform(5, 9)); ball(t.c, X, t.px(Y) + rs.uniform(-1, 1) * t.px(5), ry * 1.6, ry, CL, -.2)
-    t.beacon(); t.fog("8494c0", .25)
+    for (Y, w) in ((262, 56),):                                     # 허리 구름
+        for i in range(10): X = t.cx + rs.uniform(-1, 1) * t.px(w); ry = t.px(rs.uniform(5, 8)); ball(t.c, X, t.px(Y) + rs.uniform(-1, 1) * t.px(5), ry * 1.6, ry, CL, -.2)
+    t.beacon(); t.fog("8494c0", .15, 40)
 def swamp(t):     # 역병늪: 썩은 판자로 덧댄 탑, 늘어진 이끼, 독버섯, 초록 창
     S = ramp("0c120a 162012 223018 32441e 4a5e2e 6e7e4e 98a478"); WD = ramp("100c08 1e1810 2e2618 423822 5a4c30 786640"); MO = ramp("1a2a10 2a401a 3e5a24 587a32 7a9a48 a8c070")
     for sg in (-1, 1): t.cyl(236, 400, 9, 11, WD, -.3 * (sg > 0), "wood", ox=sg * 27); t.cone(200, 238, 13, WD, X=sg * 27, p=.9)
@@ -245,7 +273,8 @@ def spire(t):     # 탑의 문턱: 바로 그 탑. 흰 돌과 금테, 많은 창
     t.win(WINS + [(-12, 330, 2, 6), (12, 330, 2, 6), (-10, 215, 2, 5), (9, 130, 2, 5), (0, 360, 3, 8)]); t.beacon(); t.fog("6a76b0", .4)
 ZT = dict(grass=grass, moss=moss, sand=sand, snow=snow, lava=lava, grave=grave, crystal=crystal, coast=coast, cloud=cloud, swamp=swamp, shadow=shadow, spire=spire)
 WU = {}
+HU = dict(cloud=500)   # 구름다리 탑은 땅에서 떠 있어요 (아래 100단위는 폭포와 빈 하늘)
 if __name__ == "__main__":
     O = sys.argv[1]
     for z in sys.argv[2:] or list(ZT):
-        t = T(K[z], WU.get(z, 176)); ZT[z](t); t.c.outline(hx("080a14"), .55) if False else None; t.save(os.path.join(O, z + "_tower.png")); print(z, t.c.w, t.c.h)
+        t = T(K[z], WU.get(z, 176), HU.get(z, 400)); ZT[z](t); t.c.outline(hx("080a14"), .55) if False else None; t.save(os.path.join(O, z + "_tower.png")); print(z, t.c.w, t.c.h)
