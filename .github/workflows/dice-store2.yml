@@ -1,0 +1,55 @@
+name: 다이스 원정대 스토어 사진·영상 (새 그림)
+
+on:
+  push:
+    branches: ["claude/project-thread-wa3jq4"]
+    paths: [".github/workflows/dice-store2.yml", "dice-march/tools/storeshots.sh", "dice-march/store-ref.txt"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: APK 만들기 (store-ref.txt 의 커밋)
+        run: |
+          REF=$(cat dice-march/store-ref.txt | tr -d ' \n')
+          cp dice-march/tools/storeshots.sh /tmp/storeshots.sh
+          git fetch origin "$REF" || true
+          git worktree add ../tgt "$REF"
+          cd ../tgt/dice-march && chmod +x gradlew && ./gradlew :app:assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk $GITHUB_WORKSPACE/dm.apk
+          echo "REF=$REF" >> $GITHUB_ENV
+      - name: KVM 켜기
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: 찍기
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disable-animations: false
+          script: bash /tmp/storeshots.sh > st.log 2>&1 || true
+      - name: 올리기
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p st; cp st.log st/ || true
+          find st -size 0 -delete
+          tar czf store.tgz st
+          gh release create "dice-store2-${{ github.run_number }}" store.tgz --target "${{ github.sha }}" --title "다이스 원정대 스토어 사진·영상 ${{ github.run_number }}" --notes "빌드 커밋 $REF" --latest=false --prerelease
