@@ -36,7 +36,7 @@ adb install -r dm.apk
 # 1) 판 깔기: 영웅 셋 + 몬스터 동료, 탑까지 온 모습
 run --es guide 99 --es demo 2 --es hard 1 --es mates 1 --es party bolt,rumi,m_wolf,m_goblin_shaman,m_slime --es tf 1 --es zone 3; sleep 14; stop
 
-if [ "$MODE" != flow ]; then
+if [ "$MODE" = full ]; then
 # 2) 첫 이야기 + 시작 화면 (탑으로 가는 이야기)
 recbg intro 50; run --es splash 1 --es intro 1; for k in 0 1 2 3 4 5 6 7; do sleep 4.8; cap story_$k; done; sleep 5; cap title; recpull intro; stop
 
@@ -81,6 +81,18 @@ app party 9 --es tab 0 --es zone 3 --es dlg party; stop
 app detail 9 --es tab 1 --es zone 3 --es dlg hero; stop
 
 fi
+if [ "$MODE" = boss ]; then
+# 보스 장면 (party 를 주면 step 이 1로 돌아가서, demo 2 기본 부대 그대로)
+FX="--es fixdt 0.0333"
+WPB="--es wp 1 --es demo 2 --es hard 1 --es mates 1 --es cast 2"
+run $WPB --es wx ash --es zone 4 --es step 9; sleep 9; cap wp_z4b_0; sleep 1.5; cap wp_z4b_1; sleep 1.5; cap wp_z4b_2; stop
+run $WPB --es wx clear --es zone 14 --es step 9; sleep 9; cap wp_t14b_0; sleep 1.5; cap wp_t14b_1; sleep 1.5; cap wp_t14b_2; stop
+run $WPB --es wx clear --es zone 11 --es step 9; sleep 9; cap wp_z11b_0; sleep 1.5; cap wp_z11b_1; stop
+run $FX $WPB --es wx ash --es zone 4 --es step 9; sleep 6; rec c_boss 60; stop
+run $FX $WPB --es wx clear --es zone 14 --es step 9; sleep 6; rec c_towerboss 60; stop
+run $FX $WPB --es wx clear --es zone 11 --es step 9; sleep 6; rec c_z11boss 60; stop
+fi
+if [ "$MODE" = full ] || [ "$MODE" = flow ]; then
 # 5) 앱 사용 영상 (홈 → 앱 서랍 → 아이콘 → 시작 → 출석 → 강화 → 배경화면 설정 → 홈 화면)
 run --es guide 99 --es demo 2 --es hard 1 --es mates 1 --es party bolt,rumi,m_wolf,m_goblin_shaman,m_slime --es tf 1 --es zone 3 --es tab 0; sleep 50; stop
 run --es splash 1 --es intro 1; sleep 5; adb shell input tap 907 168; sleep 3; stop
@@ -103,5 +115,6 @@ tapt "홈 화면 및 잠금 화면" 540 1290; sleep 3; cap u12_after
 adb shell input keyevent HOME; sleep 6; cap u13_home; sleep 6; cap u14_home
 recpull use
 adb shell settings put system show_touches 0
+fi
 adb logcat -d -s AndroidRuntime:E > st/crash.txt || true
 ls -la st
