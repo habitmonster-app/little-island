@@ -86,17 +86,17 @@ run --es guide 99 --es demo 2 --es hard 1 --es mates 1 --es party bolt,rumi,m_wo
 run --es splash 1 --es intro 1; sleep 5; adb shell input tap 907 168; sleep 3; stop
 adb shell settings put system show_touches 1
 adb shell input keyevent HOME; sleep 2
-recbg use 100
+recbg use 110
 sleep 2; cap u00_home
 adb shell input swipe 540 1900 540 700 350; sleep 2; cap u01_drawer
 adb shell input tap 336 400; sleep 1.2; cap u02_splash; sleep 2.6; cap u03_story
 adb shell input tap 907 168; sleep 1.8; cap u04_title
-adb shell input tap 540 1764; sleep 1.8; cap u05_attend; dump u05_attend
+adb shell input tap 540 1764; sleep 1.8; cap u05_attend
 adb shell input tap 540 1770; sleep 2.5; cap u06_claimed
-adb shell input tap 540 1770; sleep 2; cap u07_main; dump u07_main
-for k in 1 2 3 4 5 6; do tapt "+1" 888 1480; sleep .7; done; cap u08_upg
-for k in 1 2 3 4 5 6; do adb shell input swipe 540 1750 540 1150 450; sleep 1.2; done; cap u09_bottom; dump u09_bottom
-grep -q "배경화면으로 쓰기" st/u09_bottom.xml 2>/dev/null && tapt "배경화면으로 쓰기" || adb shell am start -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT com.dicemarch.game/.MarchWallpaperService
+adb shell input tap 540 1770; sleep 2; cap u07_main
+for k in 1 2 3 4 5 6; do adb shell input tap 888 1480; sleep .9; done; cap u08_upg
+for k in 1 2 3 4 5 6; do adb shell input swipe 540 1750 540 1150 450; sleep 1.2; done; sleep 1; cap u09_bottom
+adb shell input tap 892 1852
 sleep 6; cap u10_picker
 tapt "배경화면 설정" 540 2184; sleep 2.5; cap u11_set
 tapt "홈 화면 및 잠금 화면" 540 1290; sleep 3; cap u12_after
