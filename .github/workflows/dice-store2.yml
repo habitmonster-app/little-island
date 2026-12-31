@@ -3,7 +3,7 @@ name: 다이스 원정대 스토어 사진·영상 (새 그림)
 on:
   push:
     branches: ["claude/project-thread-wa3jq4"]
-    paths: [".github/workflows/dice-store2.yml", ".github/store/storeshots.sh", ".github/store/ref.txt", ".github/store/mode.txt"]
+    paths: [".github/workflows/dice-store2.yml", ".github/store/storeshots.sh", ".github/store/ref.txt", ".github/store/mode.txt", ".github/store/patch.py"]
   workflow_dispatch: {}
 
 permissions:
@@ -28,6 +28,7 @@ jobs:
           cp .github/store/storeshots.sh /tmp/storeshots.sh; cp .github/store/mode.txt /tmp/store-mode || true
           git fetch origin "$REF" || true
           git worktree add ../tgt "$REF"
+          python3 .github/store/patch.py ../tgt
           cd ../tgt/dice-march && chmod +x gradlew && ./gradlew :app:assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk $GITHUB_WORKSPACE/dm.apk
           echo "REF=$REF" >> $GITHUB_ENV
       - name: KVM 켜기
@@ -42,6 +43,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           ram-size: 4096M
+          cores: 4
           disable-animations: false
           script: bash /tmp/storeshots.sh > st.log 2>&1 || true
       - name: 올리기
