@@ -1015,7 +1015,7 @@ class MainActivity : Activity() {
             for (i in 0..6) {
                 val tk = Journal.TASKS[i]; val open = Journal.open(i); val got = Journal.got(i); val can = Journal.can(i); val big = i == 6
                 val icon = if (tk.icon.startsWith("i/")) ico(tk.icon.substring(2)) else if (tk.icon == "d/gold") die("gold", 6) else tk.icon.substring(2).split("_").let { die(it[0], it[1].toInt()) }
-                val sub = "보상: " + tk.reward + if (!open) " · " + (i - Journal.dayNow()) + "일 뒤 열려요" else ""
+                val sub = "보상: " + tk.reward + if (!open) " · " + (i - Journal.dayNow()) + "일 뒤" else ""
                 b.gap(chipLine(icon, (i + 1).toString() + "일째 · " + (if (open) tk.nm else "???"), sub, "", gold = big, dim = !open,
                     act = if (got) "받았어요" else if (can) "받기" else if (!open) "잠김" else "하는 중", actCol = if (big) 0xFFA8743A.toInt() else 0xFF574878.toInt(), on = can) {
                     val box = Journal.claim(i); refresh(); re?.invoke(); if (box > 0) openBox(box, true) }, if (i == 0) 6f else 5f)
