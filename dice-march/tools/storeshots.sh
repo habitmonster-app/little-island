@@ -1,6 +1,7 @@
 #!/bin/bash
 # 스토어 사진·영상 찍기 (CI 에뮬레이터 pixel_6 1080x2400). 결과: st/
 set -x
+MODE=$(cat /tmp/store-mode 2>/dev/null)
 A=com.dicemarch.game/.MainActivity; P=com.dicemarch.game
 mkdir -p st
 run(){ adb shell am start -n $A "$@" >/dev/null; }
@@ -35,6 +36,7 @@ adb install -r dm.apk
 # 1) 판 깔기: 영웅 셋 + 몬스터 동료, 탑까지 온 모습
 run --es guide 99 --es demo 2 --es hard 1 --es mates 1 --es party bolt,rumi,m_wolf,m_goblin_shaman,m_slime --es tf 1 --es zone 3; sleep 14; stop
 
+if [ "$MODE" != flow ]; then
 # 2) 첫 이야기 + 시작 화면 (탑으로 가는 이야기)
 recbg intro 50; run --es splash 1 --es intro 1; for k in 0 1 2 3 4 5 6 7; do sleep 4.8; cap story_$k; done; sleep 5; cap title; recpull intro; stop
 
@@ -64,22 +66,28 @@ app away 9 --es tab 0 --es zone 3 --es dlg away; stop
 app party 9 --es tab 0 --es zone 3 --es dlg party; stop
 app detail 9 --es tab 1 --es zone 3 --es dlg hero; stop
 
-# 5) 앱 사용 영상 (홈 → 앱 열기 → 강화 → 배경화면 설정 → 홈 화면)
+fi
+# 5) 앱 사용 영상 (홈 → 앱 서랍 → 아이콘 → 시작 → 출석 → 강화 → 배경화면 설정 → 홈 화면)
+run --es guide 99 --es demo 2 --es hard 1 --es mates 1 --es party bolt,rumi,m_wolf,m_goblin_shaman,m_slime --es tf 1 --es zone 3 --es tab 0; sleep 50; stop
 adb shell settings put system show_touches 1
 adb shell input keyevent HOME; sleep 2
-recbg use 120
-sleep 3; run; sleep 1.5; cap u01_splash; sleep 4; cap u02_title
-adb shell input tap 540 1848; sleep 3; cap u03_main; dump u03_main
-sleep 2; cap u04_main2; dump u04_main2
-adb shell input keyevent BACK; sleep 2; cap u05_afterback; dump u05_afterback
-tapt "강화" 900 900; sleep 1; tapt "강화" 900 900; sleep 1; cap u06_upg; dump u06_upg
-adb shell input swipe 540 1900 540 700 400; sleep 1.5; adb shell input swipe 540 1900 540 700 400; sleep 1.5; cap u07_scroll; dump u07_scroll
-tapt "배경화면으로 쓰기" 540 1700; sleep 5; cap u08_picker; dump u08_picker
-tapt "배경화면 설정" 540 2200; sleep 3; cap u09_after_set; dump u09_after_set
-tapt "홈 화면 및 잠금 화면" 540 1300; sleep 3; cap u10_after_dialog; dump u10_after_dialog
-adb shell input keyevent HOME; sleep 6; cap u11_home; sleep 6; cap u12_home2
+recbg use 150
+sleep 2; cap u00_home
+adb shell input swipe 540 1900 540 700 350; sleep 2; cap u01_drawer
+adb shell input tap 336 400; sleep 1.2; cap u02_splash; sleep 3.5; cap u03_title
+adb shell input tap 540 1764; sleep 2; cap u04_attend; sleep 1; cap u04b
+adb shell input tap 540 1770; sleep 2.5; cap u05_claimed
+adb shell input tap 540 1770; sleep 2; cap u06_main
+for k in 1 2 3 4 5; do adb shell input tap 888 1480; sleep .8; done; cap u07_upg
+adb shell input swipe 540 1700 540 1250 500; sleep 1.5; cap u08_s1
+adb shell input swipe 540 1700 540 1250 500; sleep 1.5; cap u09_s2
+adb shell input swipe 540 1700 540 1250 500; sleep 1.5; cap u10_s3
+adb shell input swipe 540 1700 540 1250 500; sleep 1.5; cap u11_s4
+adb shell input swipe 540 1700 540 1250 500; sleep 1.5; cap u12_s5
+adb shell input swipe 540 1700 540 1250 500; sleep 1.5; cap u13_s6
+adb shell am start -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT com.dicemarch.game/.MarchWallpaperService; sleep 4; cap u14_picker; dump u14_picker
+sleep 3; cap u15_picker2
 recpull use
 adb shell settings put system show_touches 0
-adb shell input keyevent HOME; sleep 4; cap home_wp_0; sleep 3; cap home_wp_1
 adb logcat -d -s AndroidRuntime:E > st/crash.txt || true
 ls -la st
