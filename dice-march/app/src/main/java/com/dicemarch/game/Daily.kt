@@ -45,7 +45,7 @@ object Daily {
         return true
     }
     fun bountyWin() {
-        bounty = 1; Game.crystals += B_CRY; Game.bless += B_BLESS; Game.protect += B_PROTECT; Game.stones += B_STONE
+        bounty = 1; Journal.mark(4); Game.crystals += B_CRY; Game.bless += B_BLESS; Game.protect += B_PROTECT; Game.stones += B_STONE
         Game.shopVer++; Game.invVer++; Game.save()
     }
     fun bountyLost() { if (bounty != 1) bounty = 2; Game.shopVer++; Game.save() }
