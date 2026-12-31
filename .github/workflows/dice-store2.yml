@@ -3,7 +3,7 @@ name: 다이스 원정대 스토어 사진·영상 (새 그림)
 on:
   push:
     branches: ["claude/project-thread-wa3jq4"]
-    paths: [".github/workflows/dice-store2.yml", "dice-march/tools/storeshots.sh", "dice-march/store-ref.txt", "dice-march/store-mode.txt"]
+    paths: [".github/workflows/dice-store2.yml", ".github/store/storeshots.sh", ".github/store/ref.txt", ".github/store/mode.txt"]
   workflow_dispatch: {}
 
 permissions:
@@ -24,8 +24,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: APK 만들기 (store-ref.txt 의 커밋)
         run: |
-          REF=$(cat dice-march/store-ref.txt | tr -d ' \n')
-          cp dice-march/tools/storeshots.sh /tmp/storeshots.sh; cp dice-march/store-mode.txt /tmp/store-mode || true
+          REF=$(cat .github/store/ref.txt | tr -d ' \n')
+          cp .github/store/storeshots.sh /tmp/storeshots.sh; cp .github/store/mode.txt /tmp/store-mode || true
           git fetch origin "$REF" || true
           git worktree add ../tgt "$REF"
           cd ../tgt/dice-march && chmod +x gradlew && ./gradlew :app:assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk $GITHUB_WORKSPACE/dm.apk

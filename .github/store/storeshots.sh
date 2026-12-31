@@ -69,24 +69,22 @@ app detail 9 --es tab 1 --es zone 3 --es dlg hero; stop
 fi
 # 5) 앱 사용 영상 (홈 → 앱 서랍 → 아이콘 → 시작 → 출석 → 강화 → 배경화면 설정 → 홈 화면)
 run --es guide 99 --es demo 2 --es hard 1 --es mates 1 --es party bolt,rumi,m_wolf,m_goblin_shaman,m_slime --es tf 1 --es zone 3 --es tab 0; sleep 50; stop
+run --es splash 1 --es intro 1; sleep 5; adb shell input tap 907 168; sleep 3; stop
 adb shell settings put system show_touches 1
 adb shell input keyevent HOME; sleep 2
 recbg use 150
 sleep 2; cap u00_home
 adb shell input swipe 540 1900 540 700 350; sleep 2; cap u01_drawer
 adb shell input tap 336 400; sleep 1.2; cap u02_splash; sleep 3.5; cap u03_title
-adb shell input tap 540 1764; sleep 2; cap u04_attend; sleep 1; cap u04b
+adb shell input tap 540 1764; sleep 1.5; cap u04_attend; sleep 1; cap u04b
 adb shell input tap 540 1770; sleep 2.5; cap u05_claimed
 adb shell input tap 540 1770; sleep 2; cap u06_main
 for k in 1 2 3 4 5; do adb shell input tap 888 1480; sleep .8; done; cap u07_upg
-adb shell input swipe 540 1700 540 1250 500; sleep 1.5; cap u08_s1
-adb shell input swipe 540 1700 540 1250 500; sleep 1.5; cap u09_s2
-adb shell input swipe 540 1700 540 1250 500; sleep 1.5; cap u10_s3
-adb shell input swipe 540 1700 540 1250 500; sleep 1.5; cap u11_s4
-adb shell input swipe 540 1700 540 1250 500; sleep 1.5; cap u12_s5
-adb shell input swipe 540 1700 540 1250 500; sleep 1.5; cap u13_s6
-adb shell am start -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT com.dicemarch.game/.MarchWallpaperService; sleep 4; cap u14_picker; dump u14_picker
-sleep 3; cap u15_picker2
+for k in 1 2 3 4 5 6; do adb shell input swipe 540 1700 540 1250 500; sleep 1.5; cap u08_s$k; done
+adb shell am start -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT com.dicemarch.game/.MarchWallpaperService; sleep 6; cap u14_picker
+tapt "배경화면 설정" 540 2184; sleep 3; cap u15_set; dump u15_set
+tapt "홈 화면 및 잠금 화면" 540 1300; sleep 3; cap u16_after; dump u16_after
+adb shell input keyevent HOME; sleep 5; cap u17_home; sleep 5; cap u18_home
 recpull use
 adb shell settings put system show_touches 0
 adb logcat -d -s AndroidRuntime:E > st/crash.txt || true
