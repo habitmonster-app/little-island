@@ -93,6 +93,50 @@ run $FX $WPB --es wx clear --es zone 14 --es step 9; sleep 6; rec c_towerboss 60
 run $FX $WPB --es wx clear --es zone 11 --es step 9; sleep 6; rec c_z11boss 60; stop
 fi
 if [ "$MODE" = full ] || [ "$MODE" = flow ]; then
+if [ "$MODE" = v2 ]; then
+# 영상 2판: 게임 글씨 숨김(clean), 기술 자주, 한 화면 = 1/30초
+V="--es wp 1 --es demo 2 --es hard 1 --es mates 1 --es tf 1 --es cast 1.1 --es clean 1 --es fixdt 0.0333"
+vc(){ n=$1; shift; run $V "$@"; sleep 5; rec $n 40; stop; }
+vc v_a --es party rumi,kai,m_wolf,m_goblin_shaman,m_slime --es wx clear --es zone 0
+vc v_b --es party bolt,orin,m_wolf,m_goblin_shaman,m_slime --es wx clear --es zone 1
+vc v_c --es party lilia,phoenix,m_wolf,m_goblin_shaman,m_slime --es wx ash --es zone 4
+vc v_d --es party frost,yeti,m_wolf,m_goblin_shaman,m_slime --es wx snow --es zone 3
+vc v_e --es party mor,aria,m_wolf,m_goblin_shaman,m_slime --es wx clear --es zone 5
+vc v_f --es party volt,rumi,m_wolf,m_goblin_shaman,m_slime --es wx clear --es zone 7
+vc v_g --es party jar,echo,m_wolf,m_goblin_shaman,m_slime --es wx clear --es zone 9
+vc v_h --es party magma,serin,m_wolf,m_goblin_shaman,m_slime --es wx clear --es zone 11
+vc v_t1 --es party bolt,phoenix,m_wolf,m_goblin_shaman,m_slime --es wx clear --es zone 12
+vc v_t2 --es party rumi,volt,m_wolf,m_goblin_shaman,m_slime --es wx clear --es zone 13
+vc v_t3 --es party kai,lilia,m_wolf,m_goblin_shaman,m_slime --es wx clear --es zone 14
+vc v_boss --es wx clear --es zone 2 --es step 9
+vc v_boss2 --es wx clear --es zone 8 --es step 9
+vc v_roll --es party bolt,rumi,m_wolf,m_goblin_shaman,m_slime --es wx clear --es zone 6 --es roll 4
+run --es wp 1 --es demo 2 --es hard 1 --es party bolt,rumi,serin --es wx clear --es zone 1 --es promo 2 --es clean 1 --es fixdt 0.0333; sleep 1; rec v_promo 30; stop
+# 앱 사용 영상 2판: 파일로 fixdt 를 켜 두고 아이콘으로 열기 (배경화면도 같은 값)
+run --es guide 99 --es demo 2 --es hard 1 --es mates 1 --es party bolt,rumi,m_wolf,m_goblin_shaman,m_slime --es tf 1 --es zone 3 --es tab 0; sleep 40; stop
+run --es splash 1 --es intro 1; sleep 5; adb shell input tap 907 228; sleep 3; stop
+adb shell "mkdir -p /sdcard/Android/data/com.dicemarch.game/files; echo 0.0333 > /sdcard/Android/data/com.dicemarch.game/files/fixdt"
+adb shell settings put system show_touches 1
+tp(){ adb shell input swipe $1 $2 $1 $2 350; }
+adb shell input keyevent HOME; sleep 2
+recbg use2 178
+sleep 6; cap w00_home
+adb shell input swipe 540 1900 540 700 900; sleep 6; cap w01_drawer
+tp 336 400; sleep 12; cap w02_title
+tp 540 1764; sleep 8; cap w03_attend
+tp 540 1710; sleep 9; cap w04_claimed
+tp 540 1710; sleep 7; cap w05_main
+for k in 1 2 3 4; do tp 888 1480; sleep 4; done; cap w06_upg
+for k in 1 2 3 4 5 6; do adb shell input swipe 540 1750 540 1150 700; sleep 2.5; done; sleep 4; cap w07_bottom
+tp 892 1852; sleep 14; cap w08_picker
+tp 540 2184; sleep 7; cap w09_dialog
+tp 540 1290; sleep 7; cap w10_after
+adb shell input keyevent HOME; sleep 10; cap w11_home
+recpull use2
+adb shell settings put system show_touches 0
+adb shell input keyevent HOME; sleep 3; rec v_home 60; cap w12_home
+adb shell rm -f /sdcard/Android/data/com.dicemarch.game/files/fixdt
+fi
 # 5) 앱 사용 영상 (홈 → 앱 서랍 → 아이콘 → 시작 → 출석 → 강화 → 배경화면 설정 → 홈 화면)
 run --es guide 99 --es demo 2 --es hard 1 --es mates 1 --es party bolt,rumi,m_wolf,m_goblin_shaman,m_slime --es tf 1 --es zone 3 --es tab 0; sleep 50; stop
 run --es splash 1 --es intro 1; sleep 5; adb shell input tap 907 228; sleep 3; stop
