@@ -26,7 +26,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download dice-build-129 -p dice-march.apk -O old129.apk -R ${{ github.repository }}
+          gh release download dice-build-140 -p dice-march.apk -O old140.apk -R ${{ github.repository }}
           gh release download dice-build-203 -p dice-march.apk -O old203.apk -R ${{ github.repository }}
       - name: KVM 켜기
         run: |
@@ -42,10 +42,10 @@ jobs:
           disable-animations: true
           script: |
             mkdir -p up
-            adb install -r old129.apk
+            adb install -r old140.apk
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es hard 1 --es zone 3
             sleep 40
-            adb exec-out screencap -p > up/a0_old129.png
+            adb exec-out screencap -p > up/a0_old140.png
             adb shell am force-stop com.dicemarch.game
             adb install -r old203.apk
             adb shell am start -n com.dicemarch.game/.MainActivity
@@ -79,4 +79,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           find up -size 0 -delete
-          gh release create "dice-upgrade-${{ github.run_number }}" up/* --target "${{ github.sha }}" --title "예전 저장 이어 하기 시험 ${{ github.run_number }}" --notes "129 → 203(116) → 새 버전" --latest=false --prerelease
+          gh release create "dice-upgrade-${{ github.run_number }}" up/* --target "${{ github.sha }}" --title "예전 저장 이어 하기 시험 ${{ github.run_number }}" --notes "140(12월 24일) → 203(116) → 새 버전" --latest=false --prerelease
