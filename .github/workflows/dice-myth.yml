@@ -1,0 +1,50 @@
+name: 다이스 원정대 신화책 이야기 영상
+
+on:
+  push:
+    branches: ["claude/project-thread-b4ytxp"]
+    paths: ["dice-march/app/**", ".github/workflows/dice-myth.yml"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: APK 만들기
+        working-directory: dice-march
+        run: chmod +x gradlew && ./gradlew :app:assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk ../dm.apk
+      - name: KVM 켜기
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: 이야기 찍기
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            mkdir -p mn
+            adb install -r dm.apk
+            S="-n com.dicemarch.game/.MainActivity --es splash 1 --es intro 1 --es party bolt,rumi,serin,m_goblin_shaman,m_ice_golem"
+            adb shell am start $S; sleep 6; adb shell am force-stop com.dicemarch.game
+            adb shell am start $S; sleep 4; adb exec-out screencap -p > mn/page_0.png; for k in 1 2 3 4 5 6 7 8 9; do adb shell input tap 540 1400; sleep 2.6; adb exec-out screencap -p > mn/page_$k.png; done; adb shell am force-stop com.dicemarch.game
+            (adb shell screenrecord --time-limit 58 --bit-rate 8000000 /sdcard/story.mp4 &) ; sleep 1; adb shell am start $S; sleep 60; adb pull /sdcard/story.mp4 mn/story.mp4 || true; adb shell am force-stop com.dicemarch.game
+            adb logcat -d -s AndroidRuntime:E > mn/crash.txt || true
+      - name: 사진 올리기
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: myth
+          path: mn/
