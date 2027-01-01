@@ -5,7 +5,7 @@ name: 다이스 원정대 출시 AAB (서명)
 #   DICE_KEYSTORE_PASSWORD : 키 비밀번호 (키_비밀번호.txt)
 on:
   push:
-    branches: [claude/project-thread-x682zd, claude/project-thread-utjmlf]
+    branches: [claude/project-thread-x682zd, claude/project-thread-utjmlf, claude/project-thread-si2dks]
     paths: ["dice-march/release.txt"]   # 이 파일을 고치면 새 AAB를 만들어요
   workflow_dispatch: {}
 
