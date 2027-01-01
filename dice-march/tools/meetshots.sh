@@ -1,0 +1,10 @@
+#!/bin/sh
+mkdir -p mn
+adb install -r dm.apk
+S="adb shell am force-stop com.dicemarch.game"
+C="adb shell pm clear com.dicemarch.game"
+A="-n com.dicemarch.game/.MainActivity --es demo 2 --es wx clear"
+$C; adb shell am start $A --es zone 1 --es own bolt,rumi; sleep 7; adb exec-out screencap -p > mn/road_banner.png; sleep 3; adb exec-out screencap -p > mn/road_follow.png; $S
+$C; adb shell am start $A --es zone 1 --es own bolt,rumi --es mprog 2; sleep 12; adb exec-out screencap -p > mn/road_follow2.png; $S
+$C; adb shell am start $A --es zone 1 --es own bolt,rumi --es mjoin pori; sleep 4; adb exec-out screencap -p > mn/join_banner.png; sleep 3; adb exec-out screencap -p > mn/join_dialog.png; $S
+$C; adb shell am start $A --es zone 3 --es own bolt,rumi,pori,jar --es calls atk:3,hp:4,crit:1; sleep 7; adb shell input tap 447 1365; sleep 3; adb exec-out screencap -p > mn/hero_list_0.png; adb shell input swipe 540 2000 540 1500 400; sleep 2; adb exec-out screencap -p > mn/hero_list_1.png; adb shell input swipe 540 2000 540 1500 400; sleep 2; adb exec-out screencap -p > mn/hero_list_2.png; adb shell input swipe 540 2000 540 1500 400; sleep 2; adb exec-out screencap -p > mn/hero_list_3.png; $S
