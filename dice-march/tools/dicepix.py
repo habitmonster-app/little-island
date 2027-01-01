@@ -55,7 +55,7 @@ def face(d, x0, y0, s, col, mark):
 def die3d(col, mark):
     hi, base, lo, side, _, _ = [C(v) for v in PAL[col]]
     im = Image.new("RGBA", (44, 44), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    d.ellipse([5, 37, 38, 42], fill=(0, 0, 0, 80))                                # 바닥 그림자
+    # 바닥 그림자는 안 그려요: 공중에 뜬 주사위(이야기·제목 화면)에 그림자가 붙어 어색해서
     x0, y0, s, dx, dy = 7, 12, 25, 6, 6
     top = [(x0 + 1, y0), (x0 + dx + 1, y0 - dy), (x0 + s + dx - 1, y0 - dy), (x0 + s - 1, y0)]
     d.polygon(top, fill=hi, outline=INK)

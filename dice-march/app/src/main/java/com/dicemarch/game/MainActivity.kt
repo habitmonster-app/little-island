@@ -530,7 +530,8 @@ class MainActivity : Activity() {
         }
         private fun hero(c: Canvas, id: String, cx: Float, bottom: Float, sz: Float, t: Float, al: Int, dark: Boolean = false) = cell(c, Sprites["h/" + id + "_walk"] ?: Sprites["h/bolt_walk"], 2, cx, bottom, sz, t, al, dark)
         private fun die(c: Canvas, key: String, x: Float, y: Float, sz: Float, rot: Float, al: Int) {
-            Sprites[key]?.let { b -> px.alpha = al; c.save(); c.rotate(rot * .5f, x, y); dst.set(x - sz / 2, y - sz / 2, x + sz / 2, y + sz / 2); c.drawBitmap(b, null, dst, px); c.restore() }
+            Sprites[key]?.let { b -> px.alpha = al; c.save(); if (key.contains("glow")) c.rotate(rot, x, y)   // 도트 주사위는 안 기울여요 (돌리면 점이 뭉개져요)
+               ; dst.set(x - sz / 2, y - sz / 2, x + sz / 2, y + sz / 2); c.drawBitmap(b, null, dst, px); c.restore() }
         }
         private fun text(c: Canvas, s: String, x: Float, y: Float, size: Float, col: Int, al: Int, tf: android.graphics.Typeface, sh: Int = 0x140B05) {
             tp.typeface = tf; tp.textSize = size; tp.color = (al shl 24) or (col and 0xFFFFFF); tp.setShadowLayer(1f, size * .07f, size * .07f, (al shl 24) or sh); c.drawText(s, x, y, tp)
