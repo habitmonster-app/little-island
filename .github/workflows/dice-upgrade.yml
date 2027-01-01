@@ -47,7 +47,7 @@ jobs:
             sleep 40
             adb exec-out screencap -p > up/a0_old140.png
             adb shell am force-stop com.dicemarch.game
-            adb install -r old203.apk
+            adb install -r -d old203.apk
             adb shell am start -n com.dicemarch.game/.MainActivity
             sleep 25
             adb exec-out screencap -p > up/a1_old203.png
@@ -56,7 +56,7 @@ jobs:
             adb exec-out screencap -p > up/a2_old203_play.png
             adb shell am force-stop com.dicemarch.game
             adb logcat -c
-            adb install -r new.apk
+            adb install -r -d new.apk
             adb shell am start -n com.dicemarch.game/.MainActivity
             sleep 12
             adb exec-out screencap -p > up/b0_new.png
