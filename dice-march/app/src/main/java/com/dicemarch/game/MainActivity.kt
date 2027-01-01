@@ -634,6 +634,7 @@ class MainActivity : Activity() {
             u = minOf(w / PG_W, (h - dp(40f)) / 500f); bx0 = (w - PG_W * u) / 2
             pgT = dp(30f); pgB = h - dp(16f)
             plX = bx0 + 15 * u; plY = pgT + 30 * u
+            px.alpha = 255   // 앞 그림에서 남은 흐림을 지워요 (안 지우면 양피지가 비쳐 어두워져요)
             // 가죽 바탕 (화면 전체)
             Sprites["story/leather"]?.let { b -> var y = 0f; val bh = b.height * u; while (y < h) { dst.set(bx0 - PG_W * u, y, bx0, y + bh); c.drawBitmap(b, null, dst, px); dst.set(bx0, y, bx0 + PG_W * u, y + bh); c.drawBitmap(b, null, dst, px); dst.set(bx0 + PG_W * u, y, bx0 + 2 * PG_W * u, y + bh); c.drawBitmap(b, null, dst, px); y += bh } }
             if (si == 0) { cover(c, w, h, lt, oa); return }
@@ -668,7 +669,7 @@ class MainActivity : Activity() {
         /** 한 쪽: 양피지, 장 제목, 금테 그림, 글 */
         private fun page(c: Canvas, i: Int, lt: Float, oa: Int) {
             val l = bx0 + 4 * u; val r = bx0 + (PG_W - 4) * u
-            Sprites["story/page"]?.let { b -> val bh = pgB - pgT; val cut = minOf(b.height, (bh / u).toInt()); val top = cut - 30
+            px.alpha = oa; Sprites["story/page"]?.let { b -> val bh = pgB - pgT; val cut = minOf(b.height, (bh / u).toInt()); val top = cut - 30
                 src.set(0, 0, b.width, top); dst.set(l, pgT, r, pgT + top * u); c.drawBitmap(b, src, dst, px)
                 src.set(0, b.height - 30, b.width, b.height); dst.set(l, pgB - 30 * u, r, pgB); c.drawBitmap(b, src, dst, px)
                 if (pgT + top * u < pgB - 30 * u) { src.set(0, top - 60, b.width, top); dst.set(l, pgT + top * u, r, pgB - 30 * u); c.drawBitmap(b, src, dst, px) } }
