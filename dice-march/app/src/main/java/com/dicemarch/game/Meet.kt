@@ -54,7 +54,7 @@ object Meet {
         if (r == null) { cur = ""; return null }
         if (r.id != cur) {
             cur = r.id; prog = 0; ver++; Game.save()
-            World.banner("길가에 누군가 서 있어요 · 부탁: " + ask(r), 0xFFBFE6FF.toInt())
+            World.banner("? 부탁: " + ask(r), 0xFFBFE6FF.toInt()); World.toast(null, "길가의 누군가가 파티를 따라와요. 부탁을 들어주면 합류해요", 0xFFBFE6FF.toInt())
         }
         return r
     }
@@ -92,7 +92,7 @@ object Meet {
         if (Game.owned.contains(id)) return
         Game.owned.add(id); if (Game.canJoin(id)) Game.party.add(id)
         joined = id; Game.heroVer++; ver++
-        World.banner(h.nm + " 합류! " + why, 0xFFFFD76A.toInt())
+        World.banner(h.nm + " 합류!", 0xFFFFD76A.toInt()); World.toast(null, why, 0xFFFFD76A.toInt())
         World.keepArt(); World.heroHp = Game.maxHp()
         Game.save()
         check()

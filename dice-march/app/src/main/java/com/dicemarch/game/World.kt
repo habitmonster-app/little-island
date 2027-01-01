@@ -1019,7 +1019,7 @@ object World {
         data class E(val y: Float, val f: () -> Unit)
         val ents = ArrayList<E>()
         for (i in 0 until min(5, Game.party.size)) { val id = Game.party[i]; val yy = slotY(i); if (shots.any { it.mk != null && it.mk!!.st == 'd' && it.slot == i }) continue; ents.add(E(yy) { drawHero(c, i, id, slotX(i), yy) }) }
-        if (!dead) Meet.active()?.let { r -> val yy = lane() + 1; ents.add(E(yy) { drawStranger(c, r, slotX(min(5, Game.party.size)) - 14, yy) }) }
+        if (!dead) Meet.active()?.let { r -> val yy = lane() + 1; ents.add(E(yy) { drawStranger(c, r, max(150f, slotX(min(5, Game.party.size)) - 10), yy) }) }
         for (m in mons) ents.add(E(ln + (if (m.kind == 'b') 6 else 0) + m.oy) { drawMon(c, m) })
         ents.sortBy { it.y }; ents.forEach { it.f() }
         if (shield) { addP.alpha = 120; cellAt(c, gs, 32, 0, 3, hx, ln - 40, 110f, addP); addP.alpha = 255 }
@@ -1340,8 +1340,8 @@ object World {
         shadow(c, x, y, 22f)
         if (b != null) { val f = (tod * (if (a == "walk") 16f else 6f)).toInt(); sheetExt(c, b, f, x, y, 2f, b.height / 4, shadeP) }
         val u = 1f / Z; val bob = sin(tod * 3f) * 2f * u
-        outlined(c, "?", x, y - 100 + bob, 15f * u, 0xFFFFE27A.toInt(), Paint.Align.CENTER, 3f * u)
-        if (!wallpaper) outlined(c, Meet.ask(r) + Meet.progTxt(r), x, y - 120 * 1f + bob - 6 * u, 7.5f * u, 0xFFBFE6FF.toInt(), Paint.Align.CENTER, 2.2f * u)
+        outlined(c, "?", x, y - 100 + bob, 17f * u, 0xFFFFE27A.toInt(), Paint.Align.CENTER, 3f * u)
+        if (!wallpaper) outlined(c, "부탁: " + Meet.ask(r) + Meet.progTxt(r), max(4 * u, x - 20 * u), y - 100 + bob - 20 * u, 9f * u, 0xFFBFE6FF.toInt(), Paint.Align.LEFT, 2.5f * u)
     }
     private fun drawHero(c: Canvas, i: Int, id: String, x: Float, y: Float) {
         val s = acts[i]; val sc = 2f; if (!dead) shadow(c, x, y, 24f)

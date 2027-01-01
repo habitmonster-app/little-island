@@ -38,15 +38,12 @@ jobs:
             mkdir -p mn
             adb install -r dm.apk
             S="adb shell am force-stop com.dicemarch.game"
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es wx clear --es zone 1; sleep 8; adb exec-out screencap -p > mn/base.png; $S
+            C="adb shell pm clear com.dicemarch.game"
             A="-n com.dicemarch.game/.MainActivity --es demo 2 --es wx clear"
-            adb shell am start $A --es zone 1 --es own bolt,rumi --es mprog 1; sleep 4; adb exec-out screencap -p > mn/road_banner.png; sleep 4; adb exec-out screencap -p > mn/road_follow.png; $S
-            adb shell am start $A --es zone 2 --es own bolt,rumi,pori; sleep 9; adb exec-out screencap -p > mn/road_zone3.png; $S
-            adb shell am start $A --es zone 1 --es own bolt,rumi --es mjoin pori; sleep 5; adb exec-out screencap -p > mn/join_banner.png; sleep 3; adb exec-out screencap -p > mn/join_dialog.png; $S
-            for y in 0 500 1100; do adb shell am start $A --es zone 3 --es own bolt,rumi,pori,jar --es calls atk:3,hp:4,crit:1 --es tab 1 --es sy $y; sleep 7; adb exec-out screencap -p > mn/hero_list_y$y.png; $S; done
-            adb shell am start $A --es zone 3 --es own bolt,rumi,pori,jar --es tab 1 --es sy 500; sleep 7; adb shell input tap 300 1400; sleep 2; adb exec-out screencap -p > mn/meet_info.png; $S
-            adb shell am start $A --es zone 3 --es own bolt,rumi,pori,jar --es calls atk:4 --es roll 1; sleep 9; adb exec-out screencap -p > mn/roll.png; $S
-            adb shell am start $A --es zone 3 --es own bolt,rumi,pori,jar; sleep 4; adb shell input keyevent 3; sleep 2; adb shell am start $A --es zone 3 --es own bolt,rumi,pori,jar; sleep 30; adb exec-out screencap -p > mn/later30.png; $S
+            $C; adb shell am start $A --es zone 1 --es own bolt,rumi; sleep 7; adb exec-out screencap -p > mn/road_banner.png; sleep 3; adb exec-out screencap -p > mn/road_follow.png; $S
+            $C; adb shell am start $A --es zone 1 --es own bolt,rumi --es mprog 2; sleep 12; adb exec-out screencap -p > mn/road_follow2.png; $S
+            $C; adb shell am start $A --es zone 1 --es own bolt,rumi --es mjoin pori; sleep 4; adb exec-out screencap -p > mn/join_banner.png; sleep 3; adb exec-out screencap -p > mn/join_dialog.png; $S
+            $C; adb shell am start $A --es zone 3 --es own bolt,rumi,pori,jar --es calls atk:3,hp:4,crit:1; sleep 7; adb shell input tap 447 1365; sleep 3; adb exec-out screencap -p > mn/hero_list_0.png; adb shell input swipe 540 2000 540 1500 400; sleep 2; adb exec-out screencap -p > mn/hero_list_1.png; adb shell input swipe 540 2000 540 1500 400; sleep 2; adb exec-out screencap -p > mn/hero_list_2.png; adb shell input swipe 540 2000 540 1500 400; sleep 2; adb exec-out screencap -p > mn/hero_list_3.png; $S
             adb logcat -d | grep -A30 -E 'FATAL|AndroidRuntime' | head -200 > mn/crash.txt || true
       - name: 사진 올리기
         if: always()
