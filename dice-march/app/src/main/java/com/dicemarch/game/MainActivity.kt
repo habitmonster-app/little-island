@@ -1485,7 +1485,7 @@ class MainActivity : Activity() {
                 }
             }) { t1, t2, a, b ->
                 val own = Game.owned.contains(id); val p = Game.pr(id); val st = Game.st(id)
-                t1.text = if (!own) "??? · " + (if (Meet.road(id) != null) "길에서 만나는 영웅" else "주사위로 부르는 영웅") else (if (Game.tf.contains(id)) h.tf else h.nm) + " · " + h.cls + (if (st > 0) " " + "★".repeat(st) else "")
+                t1.text = if (!own) (if (Meet.road(id) != null) "??? · 길에서 만나요" else "??? · 주사위로 불러요") else (if (Game.tf.contains(id)) h.tf else h.nm) + " · " + h.cls + (if (st > 0) " " + "★".repeat(st) else "")
                 val pv0 = pic as? Portrait; pv0?.let { pv -> pv.badge = if (Game.inParty(id)) (Game.party.indexOf(id) + 1).toString() else null; val e = if (Game.inParty(id)) 0xFFE6C578.toInt() else 0; if (pv.edge != e) { pv.edge = e; pv.invalidate() } }   // 출전 번호는 초상화 위 금빛 동그라미
                 t1.setTextColor(if (Game.tf.contains(id)) 0xFFE6CF9A.toInt() else 0xFFF4EFE2.toInt())
                 t2.text = when {
