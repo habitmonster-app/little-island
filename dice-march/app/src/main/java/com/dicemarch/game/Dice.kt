@@ -171,7 +171,7 @@ object Dice {
         o.optJSONObject("f")?.let { f -> for (k in f.keys()) { val a = f.getJSONArray(k); if (a.length() == 6 && Data.heroById.containsKey(k)) faces[k] = Array(6) { a.getString(it) } } }
         o.optJSONObject("e")?.let { e -> for (k in e.keys()) { val m = HashMap<String, Int>(); val x = e.getJSONObject(k); for (f in x.keys()) m[f] = x.getInt(f); evo[k] = m } }
         o.optJSONObject("a")?.let { a -> for (k in a.keys()) aw[k] = a.getInt(k) }
-        o.optJSONObject("l")?.let { a -> for (k in a.keys()) lock[k] = a.getInt(k) }
+        o.optJSONObject("l")?.let { a -> if (a.length() > 0) Game.crystals += LOCK_COST * a.length() }   // 면 고정은 없앴어요: 예전에 고정해 둔 건 결정으로 돌려주고 풀어요
         rolls = o.optInt("r")
         buffK = o.optString("bk", ""); buffMul = o.optDouble("bm", 1.0); streak = o.optInt("st"); fever = o.optDouble("fv", 0.0); feverUntil = o.optLong("fu")
     }

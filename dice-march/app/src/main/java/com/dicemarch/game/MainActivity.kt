@@ -517,7 +517,7 @@ class MainActivity : Activity() {
         private val t0 = SystemClock.uptimeMillis(); private var closeAt = 0L
         private var phase = if (storyOnly) 1 else 0; private var pT = t0; private var si = 0; private var sT = t0
         private val px = android.graphics.Paint().apply { isFilterBitmap = false }
-        private val fill = android.graphics.Paint().apply { isAntiAlias = true }
+        private val fill = android.graphics.Paint().apply { isAntiAlias = false }   // 도트 그림체: 가장자리 번짐 없이
         private val tp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textAlign = android.graphics.Paint.Align.CENTER }
         private val src = android.graphics.Rect(); private val dst = android.graphics.RectF(); private val btnR = android.graphics.RectF(); private val setR = android.graphics.RectF(); private val skipR = android.graphics.RectF()
         private var sky: android.graphics.Shader? = null; private var skyH = 0f
@@ -527,6 +527,7 @@ class MainActivity : Activity() {
             "흩어진 조각이 떨어진 곳마다\n몬스터가 깨어났어요.", "몬스터들은 조각을 빼앗아\n탑으로 올라갔어요.", "그때, 마지막 남은 주사위 하나가\n한 영웅을 골랐어요.",
             "굴려라! 같은 색이 모이면\n원정대는 더 강해진다!", "탑 꼭대기에서 황금 주사위를 되찾자!\n다이스 원정대, 출발!")
         private val SLIDE_MS = 4800L
+        private val boxD = nine(R.drawable.pix_card_gold); private val skipD = nine(R.drawable.pix_card)
         init { isClickable = true }
         /** 시트 한 칸 그리기 (row 1 = 왼쪽 보기, 2 = 오른쪽 보기) */
         private fun cell(c: Canvas, b: android.graphics.Bitmap?, row: Int, cx: Float, bottom: Float, sz: Float, t: Float, al: Int, dark: Boolean = false) {
@@ -535,7 +536,8 @@ class MainActivity : Activity() {
         }
         private fun hero(c: Canvas, id: String, cx: Float, bottom: Float, sz: Float, t: Float, al: Int, dark: Boolean = false) = cell(c, Sprites["h/" + id + "_walk"] ?: Sprites["h/bolt_walk"], 2, cx, bottom, sz, t, al, dark)
         private fun die(c: Canvas, key: String, x: Float, y: Float, sz: Float, rot: Float, al: Int) {
-            Sprites[key]?.let { b -> px.alpha = al; c.save(); c.rotate(rot * .5f, x, y); dst.set(x - sz / 2, y - sz / 2, x + sz / 2, y + sz / 2); c.drawBitmap(b, null, dst, px); c.restore() }
+            Sprites[key]?.let { b -> px.alpha = al; c.save(); if (key.contains("glow")) c.rotate(rot, x, y)   // 도트 주사위는 안 기울여요 (돌리면 점이 뭉개져요)
+               ; dst.set(x - sz / 2, y - sz / 2, x + sz / 2, y + sz / 2); c.drawBitmap(b, null, dst, px); c.restore() }
         }
         private fun text(c: Canvas, s: String, x: Float, y: Float, size: Float, col: Int, al: Int, tf: android.graphics.Typeface, sh: Int = 0x140B05) {
             tp.typeface = tf; tp.textSize = size; tp.color = (al shl 24) or (col and 0xFFFFFF); tp.setShadowLayer(1f, size * .07f, size * .07f, (al shl 24) or sh); c.drawText(s, x, y, tp)
@@ -562,6 +564,8 @@ class MainActivity : Activity() {
             when (phase) {
                 0 -> {   // ① 불러오는 화면
                     val k = (t / SPLASH_MS).coerceIn(0f, 1f); val al = 255; val cy = h * .42f
+                    sky(c, w, cy + dp(6f), (out * 255).toInt(), intArrayOf(0x0B0B18, 0x1B1436, 0x3A2044), floatArrayOf(0f, .6f, 1f)); stars(c, w, cy * .8f, t, (out * 255).toInt(), 30)   // 도트 밤하늘 + 땅
+                    rect(c, 0f, cy, w, cy + dp(4f), 0x3A2A3E, (out * 255).toInt())
                     hero(c, party[0], w / 2, cy, dp(132f), t, al)
                     text(c, "다이스 원정대", w / 2, cy + dp(48f), dp(36f), 0xFFD76A, al, Sprites.title)
                     text(c, if (k < 1f) "원정 준비 중" + ".".repeat(1 + (t / 350f).toInt() % 3) else "준비 끝!", w / 2, cy + dp(80f), dp(15.5f), 0xD8D2EC, al, Sprites.font)
@@ -579,9 +583,13 @@ class MainActivity : Activity() {
             intArrayOf(0x0A0610, 0x30121A, 0x7A2E1A), intArrayOf(0x05050C, 0x0E0E22, 0x1E1A3A), intArrayOf(0x0A0A1E, 0x221A44, 0x3A2A5E), intArrayOf(0x1A1236, 0x6A3A5E, 0xE08A4A))
         private fun snap(v: Float) = (v / dp(3f)).toInt() * dp(3f)    // 도트 칸에 맞추기
         private fun rect(c: Canvas, l: Float, t: Float, r: Float, b: Float, col: Int, al: Int) { fill.color = (al shl 24) or (col and 0xFFFFFF); c.drawRect(snap(l), snap(t), snap(r), snap(b), fill) }
-        private fun sky(c: Canvas, w: Float, bot: Float, al: Int, k: IntArray) {
-            fill.shader = android.graphics.LinearGradient(0f, 0f, 0f, bot, intArrayOf((al shl 24) or k[0], (al shl 24) or k[1], (al shl 24) or k[2]), floatArrayOf(0f, .55f, 1f), android.graphics.Shader.TileMode.CLAMP)
-            c.drawRect(0f, 0f, w, bot, fill); fill.shader = null
+        /** 하늘: 매끈한 그라데이션 대신 전투 배경처럼 계단 띠 (도트 그림체) */
+        private fun sky(c: Canvas, w: Float, bot: Float, al: Int, k: IntArray, stops: FloatArray = floatArrayOf(0f, .55f, 1f)) {
+            val n = 14; val bh = bot / n
+            for (i in 0 until n) { val t = (i + .5f) / n; var j = 0; while (j < k.size - 2 && t > stops[j + 1]) j++
+                val f = ((t - stops[j]) / (stops[j + 1] - stops[j])).coerceIn(0f, 1f); val a = k[j]; val b = k[j + 1]
+                val col = Color.rgb((Color.red(a) + (Color.red(b) - Color.red(a)) * f).toInt(), (Color.green(a) + (Color.green(b) - Color.green(a)) * f).toInt(), (Color.blue(a) + (Color.blue(b) - Color.blue(a)) * f).toInt())
+                fill.color = (al shl 24) or (col and 0xFFFFFF); c.drawRect(0f, snap(i * bh), w, if (i == n - 1) bot else snap((i + 1) * bh), fill) }
         }
         private fun stars(c: Canvas, w: Float, h: Float, lt: Float, al: Int, n: Int = 40) {
             val u = dp(2f)
@@ -617,8 +625,11 @@ class MainActivity : Activity() {
         }
         /** 반짝이는 조각 (마름모) */
         private fun shard(c: Canvas, x: Float, y: Float, s: Float, col: Int, al: Int) { c.save(); c.rotate(45f, x, y); fill.color = (al shl 24) or (col and 0xFFFFFF); c.drawRect(x - s, y - s, x + s, y + s, fill); fill.color = (al / 2 shl 24) or 0xFFFFFF; c.drawRect(x - s, y - s, x, y, fill); c.restore() }
+        /** 빛: 둥근 번짐 대신 도트 계단 원 4겹 (가운데일수록 진하게) */
         private fun glow(c: Canvas, x: Float, y: Float, r: Float, col: Int, al: Int) {
-            fill.shader = android.graphics.RadialGradient(x, y, r, (al shl 24) or (col and 0xFFFFFF), col and 0xFFFFFF, android.graphics.Shader.TileMode.CLAMP); c.drawCircle(x, y, r, fill); fill.shader = null
+            val u = dp(3f)
+            for (l in 0 until 4) { val rr = r * (1f - l * .22f); val a = (al * (.16f + l * .07f)).toInt().coerceIn(0, 255); fill.color = (a shl 24) or (col and 0xFFFFFF)
+                var dy = -rr; while (dy < rr) { val hw = kotlin.math.sqrt(maxOf(0f, rr * rr - (dy + u / 2) * (dy + u / 2))); if (hw > u / 2) c.drawRect(snap(x - hw), snap(y + dy), snap(x + hw), snap(y + dy) + u, fill); dy += u } }
         }
         private fun slide(c: Canvas, w: Float, h: Float, lt: Float, out: Float) {
             val fade = (lt / 350f).coerceIn(0f, 1f) * ((SLIDE_MS - lt) / 300f).coerceIn(0f, 1f); val al = (fade * out * 255).toInt().coerceIn(0, 255)
@@ -705,8 +716,7 @@ class MainActivity : Activity() {
             c.restore()
             // 아래 글 상자: 금빛 테두리, 글이 한 글자씩 나타나요
             val bx = dp(18f); val bt = h * .69f; val bbm = h * .69f + dp(100f); val oa = (out * 255).toInt()
-            dst.set(bx, bt, w - bx, bbm); fill.color = (oa * 9 / 10 shl 24) or 0x120E1C; c.drawRoundRect(dst, dp(10f), dp(10f), fill)
-            fill.style = android.graphics.Paint.Style.STROKE; fill.strokeWidth = dp(2.5f); fill.color = (oa shl 24) or 0xC8963A; c.drawRoundRect(dst, dp(10f), dp(10f), fill); fill.style = android.graphics.Paint.Style.FILL
+            boxD.setBounds(bx.toInt(), bt.toInt(), (w - bx).toInt(), bbm.toInt()); boxD.alpha = oa; boxD.draw(c)   // 메뉴와 같은 도트 금테 상자
             val last = si == LINES.size - 1; val full = LINES[si]; val shown = full.take(((lt - 250f) / 45f).toInt().coerceIn(0, full.length)); val ls = shown.split("\n")
             for ((i, s) in ls.withIndex()) text(c, s, w / 2, bt + dp(40f) + i * dp(32f), dp(if (last) 22f else 19.5f), if (last) 0xFFD76A else 0xFFF3DC, al, if (last) Sprites.title else Sprites.font)
             // 쪽 표시 · 안내 · 건너뛰기
@@ -714,15 +724,14 @@ class MainActivity : Activity() {
             for (i in 0 until n) { fill.color = (oa shl 24) or (if (i == si) 0xFFCF4A else if (i < si) 0x8A6A2A else 0x3A3448); val x = w / 2 + (i - (n - 1) / 2f) * dp(16f); c.drawRect(x - dp(4f), bbm + dp(18f), x + dp(4f), bbm + dp(26f), fill) }
             text(c, "화면을 누르면 다음으로", w / 2, bbm + dp(56f), dp(13f), 0x9A94B4, (oa * (.55f + .45f * kotlin.math.abs(kotlin.math.sin(lt / 500f)))).toInt(), Sprites.font)
             val sw = dp(104f); skipR.set(w - sw - dp(14f), dp(44f), w - dp(14f), dp(84f))
-            fill.color = (oa * 3 / 4 shl 24) or 0x2A2438; c.drawRoundRect(skipR, dp(8f), dp(8f), fill)
+            skipD.setBounds(skipR.left.toInt(), skipR.top.toInt(), skipR.right.toInt(), skipR.bottom.toInt()); skipD.alpha = oa; skipD.draw(c)
             text(c, "건너뛰기 ▶", skipR.centerX(), skipR.centerY() + dp(5f), dp(14f), 0xE8E2FF, oa, Sprites.font)
         }
         /** ③ 제목 화면 */
         private fun title(c: Canvas, w: Float, h: Float, t: Float, ti: Float, out: Float, party: List<String>) {
             val al = (ti * out * 255).toInt(); val drop = (1 - ti) * dp(-30f)
             // 제목 화면만의 밤하늘: 게임 화면이 비치면 글씨가 겹쳐 지저분해서 완전히 가려요
-            if (sky == null || skyH != h) { skyH = h; sky = android.graphics.LinearGradient(0f, 0f, 0f, h * .66f, intArrayOf(0xFF0B0B18.toInt(), 0xFF1B1436.toInt(), 0xFF4A2338.toInt(), 0xFF8A3A2A.toInt()), floatArrayOf(0f, .45f, .85f, 1f), android.graphics.Shader.TileMode.CLAMP) }
-            fill.shader = sky; fill.alpha = al; c.drawRect(0f, 0f, w, h * .66f, fill); fill.shader = null
+            sky(c, w, h * .66f, al, intArrayOf(0x0B0B18, 0x1B1436, 0x4A2338, 0x8A3A2A), floatArrayOf(0f, .45f, .85f, 1f))   // 계단 띠 밤하늘
             val u = dp(2f)
             for (i in 0 until 46) { val sx = ((i * 7919 + 13) % 1000) / 1000f * w; val sy = ((i * 104729 + 71) % 1000) / 1000f * h * .5f; val tw = .45f + .55f * kotlin.math.abs(kotlin.math.sin(t / 700f + i * 1.7f)); val z = if (i % 5 == 0) u * 1.5f else u
                 fill.color = ((al * tw).toInt() shl 24) or (if (i % 7 == 0) 0xFFD76A else 0xE8E2FF); c.drawRect(sx, sy, sx + z, sy + z, fill) }
@@ -1614,13 +1623,12 @@ class MainActivity : Activity() {
             val left = Dice.AWAKE_NEED - star
             stRow.addView(tv(11.5f, 0xFFFFE9A0.toInt()).apply { text = "★ " + star + "/" + Dice.AWAKE_NEED + (if (left > 0) " · 각성까지 " + left else "") }, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dpi(7f) })
             tx.addView(stRow)
-            Dice.lock[id]?.let { tx.addView(tv(11f, 0xFFB4B9C4.toInt()).apply { text = "다음 굴림 " + (it + 1) + "번 면 고정"; setPadding(0, dpi(3f), 0, 0) }) }
             top.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
             box.addView(top)
             val fr = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dpi(8f), 0, 0) }
             val fs = Dice.facesOf(id)
             for (i in 0 until 6) {
-                val f = Dice.FACES[fs[i]]!!; val locked = Dice.lock[id] == i; val lv = Dice.lvOf(id, fs[i])
+                val f = Dice.FACES[fs[i]]!!; val locked = false; val lv = Dice.lvOf(id, fs[i])
                 val c = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(dpi(1f), dpi(4f), dpi(1f), dpi(4f)) }
                 c.background = slotBg(if (locked) 0xFFFFC94A.toInt() else 0)
                 val im = ImageView(this).apply { setImageDrawable(Sprites[Dice.img(fs[i], i)]?.let { BitmapDrawable(resources, it) }); scaleType = ImageView.ScaleType.FIT_CENTER }
@@ -1651,10 +1659,7 @@ class MainActivity : Activity() {
     private fun faceMenu(id: String, idx: Int) {
         val h = Data.heroById[id]!!; val f = Dice.FACES[Dice.facesOf(id)[idx]]!!
         val opts = ArrayList<Pair<String, () -> Unit>>()
-        val locked = Dice.lock[id] == idx
-        opts.add((if (locked) "고정 풀기 (결정 돌려받기)" else if (Dice.lock.containsKey(id)) "이 면으로 고정 옮기기" else "다음 굴림에 이 면 고정 · 결정 " + Dice.LOCK_COST.toInt()) to {
-            if (!Dice.setLock(id, idx)) toast("결정이 모자라요")
-        })
+        // 2027-01-01 사용자: 면 고정은 굴리는 재미를 없애서 뺐어요 ("주사위로 굴리는 거니까 이건 빼자")
         if (idx != 5) opts.add(("다른 면으로 바꾸기 · 결정 " + Game.fmt(Dice.changeCost(id))) to { changeMenu(id, idx) })
         pixDialog(h.nm + " · " + (idx + 1) + "번 면") { b, d ->
             b.addView(dCard(dText(h.nm + " 전용 면 · " + h.nm + "만 강해져요\n" + f.el + " · " + f.nm + " +" + Dice.lvOf(id, f.k) + "\n" + f.desc + (if (idx == 5) "\n(★황금면은 바꿀 수 없어요)" else ""))))
