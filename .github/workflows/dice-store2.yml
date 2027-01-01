@@ -54,4 +54,10 @@ jobs:
           mkdir -p st; cp st.log st/ || true
           find st -size 0 -delete
           tar czf store.tgz st
-          gh release create "dice-store2-${{ github.run_number }}" store.tgz --target "${{ github.sha }}" --title "다이스 원정대 스토어 사진·영상 ${{ github.run_number }}" --notes "빌드 커밋 $REF" --latest=false --prerelease
+          gh release create "dice-store2-${{ github.run_number }}" store.tgz --target "${{ github.sha }}" --title "다이스 원정대 스토어 사진·영상 ${{ github.run_number }}" --notes "빌드 커밋 $REF" --latest=false --prerelease || echo "release failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: store-${{ github.run_number }}
+          path: store.tgz
+          compression-level: 0
