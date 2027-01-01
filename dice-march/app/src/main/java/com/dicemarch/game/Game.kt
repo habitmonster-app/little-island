@@ -550,7 +550,7 @@ object Game {
             Tree.goalN = 4; Tree.stat["enh"] = 3.0; Dice.fever = 72.0; Dice.buffK = "atk"; Dice.buffMul = 3.0
             Dice.evo["mor"] = hashMapOf("atk" to 9, "sk" to 6, "star" to 4, "crit" to 3); Dice.aw["mor"] = 2
             Dice.evo["bolt"] = hashMapOf("atk" to 5, "spd" to 4, "hp" to 3, "star" to 2); Dice.aw["bolt"] = 1
-            Dice.evo["phoenix"] = hashMapOf("atk" to 3, "gold" to 4, "star" to 5); Dice.lock["phoenix"] = 5
+            Dice.evo["phoenix"] = hashMapOf("atk" to 3, "gold" to 4, "star" to 5)
             Dice.faces["mor"] = arrayOf("atk", "crit", "hp", "sk", "atk", "star"); Dice.rolls = 31
         } else Dice.evo["bolt"] = hashMapOf("atk" to 1, "hp" to 1)
         Dice.ver++

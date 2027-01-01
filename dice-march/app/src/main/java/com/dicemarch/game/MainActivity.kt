@@ -1592,13 +1592,12 @@ class MainActivity : Activity() {
             val left = Dice.AWAKE_NEED - star
             stRow.addView(tv(11.5f, 0xFFFFE9A0.toInt()).apply { text = "★ " + star + "/" + Dice.AWAKE_NEED + (if (left > 0) " · 각성까지 " + left else "") }, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dpi(7f) })
             tx.addView(stRow)
-            Dice.lock[id]?.let { tx.addView(tv(11f, 0xFFB4B9C4.toInt()).apply { text = "다음 굴림 " + (it + 1) + "번 면 고정"; setPadding(0, dpi(3f), 0, 0) }) }
             top.addView(tx, LinearLayout.LayoutParams(0, -2, 1f))
             box.addView(top)
             val fr = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dpi(8f), 0, 0) }
             val fs = Dice.facesOf(id)
             for (i in 0 until 6) {
-                val f = Dice.FACES[fs[i]]!!; val locked = Dice.lock[id] == i; val lv = Dice.lvOf(id, fs[i])
+                val f = Dice.FACES[fs[i]]!!; val locked = false; val lv = Dice.lvOf(id, fs[i])
                 val c = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(dpi(1f), dpi(4f), dpi(1f), dpi(4f)) }
                 c.background = slotBg(if (locked) 0xFFFFC94A.toInt() else 0)
                 val im = ImageView(this).apply { setImageDrawable(Sprites[Dice.img(fs[i], i)]?.let { BitmapDrawable(resources, it) }); scaleType = ImageView.ScaleType.FIT_CENTER }
@@ -1629,10 +1628,7 @@ class MainActivity : Activity() {
     private fun faceMenu(id: String, idx: Int) {
         val h = Data.heroById[id]!!; val f = Dice.FACES[Dice.facesOf(id)[idx]]!!
         val opts = ArrayList<Pair<String, () -> Unit>>()
-        val locked = Dice.lock[id] == idx
-        opts.add((if (locked) "고정 풀기 (결정 돌려받기)" else if (Dice.lock.containsKey(id)) "이 면으로 고정 옮기기" else "다음 굴림에 이 면 고정 · 결정 " + Dice.LOCK_COST.toInt()) to {
-            if (!Dice.setLock(id, idx)) toast("결정이 모자라요")
-        })
+        // 2027-01-01 사용자: 면 고정은 굴리는 재미를 없애서 뺐어요 ("주사위로 굴리는 거니까 이건 빼자")
         if (idx != 5) opts.add(("다른 면으로 바꾸기 · 결정 " + Game.fmt(Dice.changeCost(id))) to { changeMenu(id, idx) })
         pixDialog(h.nm + " · " + (idx + 1) + "번 면") { b, d ->
             b.addView(dCard(dText(h.nm + " 전용 면 · " + h.nm + "만 강해져요\n" + f.el + " · " + f.nm + " +" + Dice.lvOf(id, f.k) + "\n" + f.desc + (if (idx == 5) "\n(★황금면은 바꿀 수 없어요)" else ""))))
