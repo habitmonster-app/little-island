@@ -309,6 +309,8 @@ class MainActivity : Activity() {
             b.gap(dOpt("안내 없이 할게요", 0xFF5A5560.toInt()) { skip = true; d.dismiss() }, 8f)
         }.apply { setOnDismissListener { Game.guide = if (skip) 99 else 1; Game.save() } }
     }
+    /** 지금 홈 화면 배경화면이 다이스 원정대인지 (움직이는 배경화면 정보로 알아봐요) */
+    private fun wallOn(): Boolean = try { WallpaperManager.getInstance(this).wallpaperInfo?.packageName == packageName } catch (e: Exception) { false }
     private fun wallGuide() {
         guideDlg = pixDialog("홈 화면에서도 싸워요", "나중에 할게요") { b, d ->
             b.gap(dCard(dText("배경화면으로 깔면\n홈 화면에서도 영웅들이 싸워요", 16.5f).apply { gravity = Gravity.CENTER }), 0f)
@@ -349,7 +351,7 @@ class MainActivity : Activity() {
                     if (World.tapN - tapBase >= 3) { guideDone(2, 3); if (Attend.canClaim() && !Game.tabFree) Attend.show(this) }
                     else { target = gameView; mode = 2; txt = "화면을 누르면 직접 때려요!\n" + (World.tapN - tapBase) + " / 3" } }
                 3 -> tabStep(3, 4, 4, "주사위가 열렸어요!\n눌러 보세요", "칸 10개를 채워 보스를 잡으면 [주사위] 메뉴가 열려요", "dice")
-                4 -> wallGuide()
+                4 -> if (wallOn()) guideDone(4, 5) else wallGuide()   // 이미 우리 배경화면이 깔려 있으면 안 물어봐요
                 5 -> tabStep(5, 1, 6, "동료를 영입할 수\n있어요! 눌러 보세요", "2구역 보스를 잡으면 [영웅] 메뉴가 열려요", "hero")
                 6 -> tabStep(6, 3, 7, "상점이 열렸어요!\n눌러 보세요", "3구역 보스를 잡으면 [상점] 메뉴가 열려요", "shop")
                 7 -> tabStep(7, 2, 8, "장비를 입힐 수\n있어요! 눌러 보세요", "4구역 보스를 잡으면 [장비] 메뉴가 열려요", "gear")
@@ -1158,7 +1160,7 @@ class MainActivity : Activity() {
             }
         }
         row(iconView(crop("h/bolt_pt", 48, 0, 0)), false, null, null, { setWallpaper() }) { t1, t2, _, b ->
-            t1.text = "배경화면으로 쓰기"; t2.text = "홈 화면에서 계속 걸어가며 싸워요"; setBtn(b, "설정", true, col = 0xFF263650.toInt())
+            t1.text = "배경화면으로 쓰기"; val on = wallOn(); t2.text = if (on) "지금 홈 화면에서 싸우는 중이에요" else "홈 화면에서 계속 걸어가며 싸워요"; setBtn(b, if (on) "쓰는 중" else "설정", true, col = 0xFF263650.toInt())
         }
     }
 
