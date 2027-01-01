@@ -203,8 +203,8 @@ class MainActivity : Activity() {
             tabDots[i] = dot
             tabBtns.add(Pair(t, lt)); bar.addView(fr, LinearLayout.LayoutParams(0, dpi(52f), 1f).apply { rightMargin = dpi(3f) })
         }
-        hintLine = tv(12.5f, 0xFFFFE9A0.toInt()).apply { maxLines = 2; ellipsize = null; gravity = Gravity.CENTER; setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()); setPadding(dpi(6f), dpi(3f), dpi(6f), dpi(3f)); visibility = View.GONE }
-        pan.addView(hintLine)
+        hintLine = tv(12.5f, 0xFFFFE9A0.toInt()).apply { maxLines = 2; ellipsize = null; gravity = Gravity.CENTER; setShadowLayer(1f, 1.5f, 1.5f, 0xFF140B05.toInt()); setPadding(dpi(10f), dpi(4f), dpi(10f), dpi(5f)); background = nine(R.drawable.pix_slot); visibility = View.GONE }
+        pan.addView(hintLine, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dpi(10f), dpi(9f), dpi(10f), 0) })   // 안내 줄: 금테 선 안쪽 칸에 (선 위로 글자가 안 튀어나오게)
         pan.addView(bar)
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dpi(10f), 0, dpi(10f), dpi(12f)) }
         scroll = ScrollView(this).apply {
