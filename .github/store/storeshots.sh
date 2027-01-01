@@ -92,7 +92,6 @@ run $FX $WPB --es wx ash --es zone 4 --es step 9; sleep 6; rec c_boss 60; stop
 run $FX $WPB --es wx clear --es zone 14 --es step 9; sleep 6; rec c_towerboss 60; stop
 run $FX $WPB --es wx clear --es zone 11 --es step 9; sleep 6; rec c_z11boss 60; stop
 fi
-if [ "$MODE" = full ] || [ "$MODE" = flow ]; then
 if [ "$MODE" = v2 ]; then
 # 영상 2판: 게임 글씨 숨김(clean), 기술 자주, 한 화면 = 1/30초
 V="--es wp 1 --es demo 2 --es hard 1 --es mates 1 --es tf 1 --es cast 1.1 --es clean 1 --es fixdt 0.0333"
@@ -137,6 +136,7 @@ adb shell settings put system show_touches 0
 adb shell input keyevent HOME; sleep 3; rec v_home 60; cap w12_home
 adb shell rm -f /sdcard/Android/data/com.dicemarch.game/files/fixdt
 fi
+if [ "$MODE" = full ] || [ "$MODE" = flow ]; then
 # 5) 앱 사용 영상 (홈 → 앱 서랍 → 아이콘 → 시작 → 출석 → 강화 → 배경화면 설정 → 홈 화면)
 run --es guide 99 --es demo 2 --es hard 1 --es mates 1 --es party bolt,rumi,m_wolf,m_goblin_shaman,m_slime --es tf 1 --es zone 3 --es tab 0; sleep 50; stop
 run --es splash 1 --es intro 1; sleep 5; adb shell input tap 907 228; sleep 3; stop
