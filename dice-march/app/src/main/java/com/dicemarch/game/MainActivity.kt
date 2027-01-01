@@ -162,6 +162,11 @@ class MainActivity : Activity() {
         intent?.getStringExtra("step")?.toIntOrNull()?.let { Game.step = it }   // 시험용: 4 정예, 9 보스
         if (intent?.getStringExtra("mates") == "1") { Data.mates.forEach { Game.owned.add(it.id); Game.book[it.id.substring(2)] = 130 } }   // 시험용: 몬스터 동료를 모두 얻은 상태
         intent?.getStringExtra("gh")?.let { Game.owned.add(it); Game.gearHero = it }
+        // 시험용: 가진 영웅을 이 목록으로 (영웅 만나기 화면 확인), 주사위 부름 칸 (atk:3,hp:4), 부탁 진행
+        intent?.getStringExtra("own")?.let { ov -> Game.owned.removeAll { !Data.isMate(it) }; Game.owned.addAll(ov.split(",")); Game.party.removeAll { !Game.owned.contains(it) }; if (Game.party.isEmpty()) Game.party.add("bolt"); World.keepArt() }
+        intent?.getStringExtra("calls")?.let { cv -> cv.split(",").forEach { p -> val kv = p.split(":"); if (kv.size == 2) Meet.call[kv[0]] = kv[1].toInt() } }
+        intent?.getStringExtra("mprog")?.let { Meet.check(); Meet.prog = it.toInt() }
+        intent?.getStringExtra("mjoin")?.let { ui.postDelayed({ Meet.join(it, "부탁을 들어줬어요!") }, 2500) }
         intent?.getStringExtra("party")?.let { pv -> val ids = pv.split(","); Game.party.clear(); Game.party.addAll(ids); Game.owned.addAll(ids); ids.forEach { Game.promo[it] = 5; if (intent?.getStringExtra("tf") == "1") Game.tf.add(it) else Game.tf.remove(it) }; Game.step = 1; World.heroHp = Game.maxHp(); World.keepArt() }
         intent?.getStringExtra("skin")?.let { sv -> val n = (sv.toIntOrNull() ?: 1).coerceIn(1, 3); for (id in Game.party) { Game.skinOwned.add(id + ":" + n); Game.skinOn[id] = n } }
         intent?.getStringExtra("roll")?.let { rv -> if (rv == "3") { Dice.lock.clear(); Dice.forceKind = "atk" }; if (rv == "4") { Dice.lock.clear(); Dice.forceKind = "star" }; ui.postDelayed({ World.rollNow() }, 2500) }
@@ -352,7 +357,7 @@ class MainActivity : Activity() {
                     else { target = gameView; mode = 2; txt = "화면을 누르면 직접 때려요!\n" + (World.tapN - tapBase) + " / 3" } }
                 3 -> tabStep(3, 4, 4, "주사위가 열렸어요!\n눌러 보세요", "칸 10개를 채워 보스를 잡으면 [주사위] 메뉴가 열려요", "dice")
                 4 -> if (wallOn()) guideDone(4, 5) else wallGuide()   // 이미 우리 배경화면이 깔려 있으면 안 물어봐요
-                5 -> tabStep(5, 1, 6, "동료를 영입할 수\n있어요! 눌러 보세요", "2구역 보스를 잡으면 [영웅] 메뉴가 열려요", "hero")
+                5 -> tabStep(5, 1, 6, "영웅 메뉴가 열렸어요!\n눌러 보세요", "2구역 보스를 잡으면 [영웅] 메뉴가 열려요", "hero")
                 6 -> tabStep(6, 3, 7, "상점이 열렸어요!\n눌러 보세요", "3구역 보스를 잡으면 [상점] 메뉴가 열려요", "shop")
                 7 -> tabStep(7, 2, 8, "장비를 입힐 수\n있어요! 눌러 보세요", "4구역 보스를 잡으면 [장비] 메뉴가 열려요", "gear")
                 8 -> tabStep(8, 5, 99, "마지막 메뉴예요!\n눌러 보세요", "5구역 보스를 잡으면 [패시브] 메뉴가 열려요", "tree")
@@ -442,7 +447,7 @@ class MainActivity : Activity() {
         val d = mapOf(
             0 to (g.cur >= g.need || (0..3).any { !Game.maxed(it) && Game.gold >= Game.cost(it, Game.lv[it]) }),
             5 to Tree.NODES.any { Tree.open(it) && Tree.L(it.k) < it.max && Tree.has(it.c) >= Tree.cost(it) },
-            1 to Data.heroes.any { h -> if (!Game.owned.contains(h.id)) Game.gold >= Game.recruitCost(h) else if (Game.pr(h.id) < 5) Game.crystals >= Game.promoCost(h) else false },
+            1 to Data.heroes.any { h -> if (!Game.owned.contains(h.id)) false else if (Game.pr(h.id) < 5) Game.crystals >= Game.promoCost(h) else false },
             3 to (System.currentTimeMillis() >= Game.freeRefresh || Attend.canClaim()))
         for ((k, v) in tabDots) v.visibility = if (d[k] == true && k != tab && Game.tabOpen(k)) View.VISIBLE else View.GONE
     }
@@ -910,7 +915,7 @@ class MainActivity : Activity() {
     /** 처음 들어갈 때 뜨는 짧은 설명 (긴 설명은 도움말 단추) */
     private val BRIEF = mapOf(
         "dice" to ("주사위" to listOf("보스를 잡으면 주사위가 굴러요", "나온 면만큼 그 영웅이 강해져요")),
-        "hero" to ("영웅" to listOf("골드로 동료를 영입해요", "3명까지 같이 싸워요")),
+        "hero" to ("영웅" to listOf("길에서 만나거나 주사위로 불러요", "골드로는 못 사요")),
         "shop" to ("상점" to listOf("주사위 보물: 골드로 능력 +1%", "장비 뽑기: 결정으로 뽑아요")),
         "gear" to ("장비" to listOf("영웅마다 장비 6칸을 입어요", "강화석으로 강화해요")),
         "tree" to ("패시브" to listOf("정수로 파티 전체를 강화해요", "정수는 주사위 색대로 모여요")))
@@ -936,7 +941,7 @@ class MainActivity : Activity() {
                 "골드x4 8:56 같은 글씨 = 지금 골드가 4배로 들어오고 있고, 8분 56초 남았다는 뜻이에요. (광고 주사위나 물약으로 켜요)",
                 "아래 메뉴는 구역을 깰 때마다 하나씩 열려요.\n강화 → 주사위 → 영웅 → 상점 → 장비 → 패시브")
             "hero" -> "영웅 안내" to listOf(
-                "골드로 동료를 영입해요.\n3명까지 같이 나가 싸워요.",
+                "영웅은 골드로 사지 않아요.\n길에서 만난 그림자(?)의 부탁을 들어주거나,\n주사위에서 같은 색이 나오면 그 색 영웅이 찾아와요.",
                 "맨 위 출전 칸을 누르면 싸울 영웅을 바꿀 수 있어요.\n영웅마다 기술과 특성이 달라요.",
                 "결정(보라색 보석)으로 승급하면 더 강해져요.\n승급 5단계 뒤에 조건을 채우면 변신해요.")
             "shop" -> "상점 안내" to listOf(
@@ -1413,23 +1418,17 @@ class MainActivity : Activity() {
             }
         }
         header("영웅과 몬스터 동료 · 이름을 누르면 자세히", null, null)
-        val order = (Data.heroes + Data.mates.filter { Game.owned.contains(it.id) }).sortedWith(compareBy({ if (Game.inParty(it.id)) Game.party.indexOf(it.id) else 99 }, { if (Game.owned.contains(it.id)) 0 else 1 }, { Game.recruitCost(it) }))
+        val order = (Data.heroes + Data.mates.filter { Game.owned.contains(it.id) }).sortedWith(compareBy({ if (Game.inParty(it.id)) Game.party.indexOf(it.id) else 99 }, { if (Game.owned.contains(it.id)) 0 else 1 }, { meetOrder(it.id) }))
         for (h in order) {
             val id = h.id
             val pic = iconView(hIcon(h), if (Game.inParty(id)) 0xFFE6C578.toInt() else 0)
-            row(pic, true, { detail(h) }, {
+            row(pic, true, { if (Game.owned.contains(id)) detail(h) else meetInfo(h) }, {
                 if (!Game.owned.contains(id)) return@row
                 if (Game.inParty(id)) { if (Game.party.size > 1) Game.party.remove(id) }
                 else if (Game.canJoin(id)) Game.party.add(id) else { toast(if (Data.isMate(id)) "몬스터 자리 3개가 다 찼어요. 교대할 동료를 골라요" else "영웅 자리 2개가 다 찼어요. 교대할 동료를 골라요"); formation(0); return@row }
                 World.heroHp = Game.maxHp(); World.keepArt(); Game.heroVer++; Game.save()
             }, {
-                if (!Game.owned.contains(id)) {
-                    val c = Game.recruitCost(h)
-                    if (Game.gold >= c) pixDialog("새 영웅 영입", "취소") { b, d ->
-                        b.gap(dCard(dText("골드 " + Game.fmt(c) + "을 내고\n새 영웅을 영입할까요?", 16.5f).apply { gravity = Gravity.CENTER }), 0f)
-                        b.gap(dOpt("영입하기 · 골드 " + Game.fmt(c), 0xFF3F6E58.toInt()) { d.dismiss()
-                            if (Game.gold >= c && !Game.owned.contains(id)) { Game.gold -= c; World.goldShown = Game.gold; Game.owned.add(id); if (Game.canJoin(id)) Game.party.add(id); World.banner(h.nm + " 합류!", 0xFFE6CF9A.toInt()); World.keepArt(); Game.heroVer++; Game.save(); newHero(h) } }, 8f)
-                    } else toast("골드가 모자라요 (" + Game.fmt(c) + ")")
+                if (!Game.owned.contains(id)) { meetInfo(h)
                 } else if (Game.pr(id) < 5) {
                     val c = Game.promoCost(h)
                     if (Game.crystals >= c) { Game.crystals -= c; Game.promo[id] = Game.pr(id) + 1; if (Game.inParty(id)) World.promoFx(id, false); World.banner(h.nm + " 승급 " + Game.pr(id) + "단계", 0xFFC9A2FF.toInt()); Game.heroVer++; Game.save() }
@@ -1439,11 +1438,11 @@ class MainActivity : Activity() {
                 }
             }) { t1, t2, a, b ->
                 val own = Game.owned.contains(id); val p = Game.pr(id); val st = Game.st(id)
-                t1.text = (if (Game.tf.contains(id)) h.tf else h.nm) + " · " + h.cls + (if (st > 0) " " + "★".repeat(st) else "")
+                t1.text = if (!own) "??? · " + (if (Meet.road(id) != null) "길에서 만나는 영웅" else "주사위로 부르는 영웅") else (if (Game.tf.contains(id)) h.tf else h.nm) + " · " + h.cls + (if (st > 0) " " + "★".repeat(st) else "")
                 val pv0 = pic as? Portrait; pv0?.let { pv -> pv.badge = if (Game.inParty(id)) (Game.party.indexOf(id) + 1).toString() else null; val e = if (Game.inParty(id)) 0xFFE6C578.toInt() else 0; if (pv.edge != e) { pv.edge = e; pv.invalidate() } }   // 출전 번호는 초상화 위 금빛 동그라미
                 t1.setTextColor(if (Game.tf.contains(id)) 0xFFE6CF9A.toInt() else 0xFFF4EFE2.toInt())
                 t2.text = when {
-                    !own -> h.ua + ": " + h.uad
+                    !own -> meetLine(id)
                     p < 5 -> "승급 " + p + "/5 · " + h.ua + " · " + h.bonus
                     Data.isMate(id) -> "몬스터 · " + h.wn + " · " + h.bonus
                     !Game.tf.contains(id) -> "변신: " + h.ct + " (" + Game.fmt(Game.progress(h)) + "/" + Game.fmt(Game.need(h)) + ")" + (if (!Game.inParty(id)) " · 출전해야 쌓여요" else "")
@@ -1451,7 +1450,7 @@ class MainActivity : Activity() {
                 }
                 if (a != null) { a.visibility = if (own) View.VISIBLE else View.INVISIBLE; setBtn(a, if (Game.inParty(id)) "빼기" else "출전", !(Game.inParty(id) && Game.party.size <= 1), col = if (Game.inParty(id)) 0xFF5A3A6B.toInt() else 0xFF263650.toInt()) }
                 when {
-                    !own -> { val c = Game.recruitCost(h); setBtn(b, "영입\n" + Game.fmt(c), Game.gold >= c) }
+                    !own -> { val r = Meet.road(id); val c = Meet.colorOf(id); setBtn(b, if (r != null) (if (Meet.active()?.id == id) "부탁\n들어주기" else (r.z + 1).toString() + "구역\n에서") else "부름\n" + (if (c != null && Meet.waiting(c) == id) (Meet.call[c] ?: 0) else 0) + "/" + Meet.CALL_NEED, false, true) }
                     p < 5 -> { val c = Game.promoCost(h); setBtn(b, "승급 " + (p + 1) + "\n결정 " + Game.fmt(c), Game.crystals >= c, col = 0xFF574878.toInt()) }
                     st < 3 -> { val c = Game.starCost(h); setBtn(b, "별 ★" + (st + 1) + "\n결정 " + Game.fmt(c), Game.crystals >= c, col = 0xFF8A6B1E.toInt()) }
                     else -> setBtn(b, "최고", false, true)
@@ -1460,6 +1459,29 @@ class MainActivity : Activity() {
         }
     }
 
+    /** 영웅 만나기 순서: 지금 부탁 중인 영웅 → 길 영웅(구역 순) → 주사위 영웅(다음 차례 먼저) */
+    private fun meetOrder(id: String): Int {
+        Meet.road(id)?.let { r -> return if (Meet.active()?.id == id) 0 else 1 + r.z }
+        val c = Meet.colorOf(id) ?: return 99
+        return 20 + (if (Meet.waiting(c) == id) 0 else 20) + Meet.CALL.keys.indexOf(c)
+    }
+    private fun meetLine(id: String): String {
+        Meet.road(id)?.let { r -> return if (Meet.active()?.id == id) "지금 파티 뒤를 따라와요 · 부탁: " + Meet.ask(r) + Meet.progTxt(r)
+            else if (r.z <= Game.zone) "앞의 부탁을 들어주면 길가에 나타나요" else (r.z + 1).toString() + "구역 " + World.ZONES[r.z].nm + " 길가에서 기다려요" }
+        val c = Meet.colorOf(id) ?: return ""
+        val f = Dice.FACES[c]!!
+        return if (Meet.waiting(c) == id) f.el + " 주사위 부름 " + (Meet.call[c] ?: 0) + "/" + Meet.CALL_NEED + " · 같은 색 페어 +1, 트리플 +3"
+            else f.el + " 주사위로 불러요 · 앞 영웅 다음 차례"
+    }
+    private fun meetInfo(h: Data.Hero) {
+        pixDialog("아직 못 만난 영웅", "확인") { b, _ ->
+            val r = Meet.road(h.id)
+            val t = if (r != null) "길에서 만나는 영웅이에요.\n" + (r.z + 1) + "구역 " + World.ZONES[r.z].nm + "에 들어서면\n파티 뒤를 검은 그림자로 따라와요.\n부탁을 들어주면 합류해요.\n\n부탁: " + Meet.ask(r)
+                else { val c = Meet.colorOf(h.id); val f = c?.let { Dice.FACES[it] }
+                    "주사위로 부르는 영웅이에요.\n보스·피버 주사위에서 " + (f?.el ?: "") + " 색이 나오면\n부름 칸이 차요. (페어 +1, 트리플 +3,\n황금은 모든 색)\n" + Meet.CALL_NEED + "칸이 차면 찾아와요." }
+            b.gap(dCard(dText(t, 15f).apply { gravity = Gravity.CENTER }), 0f)
+        }
+    }
     private fun detail(h: Data.Hero) {
         val msg = StringBuilder()
         msg.append("무기: ").append(h.wn).append(" (").append(h.wtk).append(if (h.aoe) ", 범위 공격" else ", 한 마리 공격").append(")\n")
@@ -2071,7 +2093,7 @@ class MainActivity : Activity() {
             list.addView(line, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(4f) })
         }
         val left = Data.heroes.count { !Game.owned.contains(it.id) }
-        if (left > 0) list.addView(tv(11.5f, 0xFF8A8296.toInt()).apply { gravity = Gravity.CENTER; text = "아직 영입 전인 영웅 " + left + "명 · 영웅 탭에서 영입해요" }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(5f) })
+        if (left > 0) list.addView(tv(11.5f, 0xFF8A8296.toInt()).apply { gravity = Gravity.CENTER; text = "아직 못 만난 영웅 " + left + "명 · 길과 주사위에서 만나요" }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(5f) })
         gearBoard()
         addStats()
     }
@@ -2297,6 +2319,7 @@ class MainActivity : Activity() {
     private fun refresh() {
         rows.forEach { it() }
         // 방금 따라온 몬스터 동료: 앱을 보고 있을 때 한 번 크게 알려요
+        if (Meet.joined.isNotEmpty() && !splashOn) { val id = Meet.joined; Meet.joined = ""; Data.heroById[id]?.let { newHero(it) } }
         if (Game.newMate.isNotEmpty() && !splashOn) { val id = Game.newMate; Game.newMate = ""; Game.awayMates.remove(id); Data.heroById[id]?.let { newHero(it) } }
     }
 

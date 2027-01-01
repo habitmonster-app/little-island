@@ -167,8 +167,9 @@ object World {
         if (started) return; started = true
         heroHp = Game.maxHp(); goldShown = Game.gold
         keepArt()
+        later(6f) { Meet.check() }
     }
-    fun keepArt() { val z = zone(); Sprites.keepOnly((z.n.map { it.first } + z.e.first + z.b.first + Game.party.filter { Data.isMate(it) }.map { it.substring(2) }).toSet(), Game.party.toSet(), z.z)
+    fun keepArt() { val z = zone(); Sprites.keepOnly((z.n.map { it.first } + z.e.first + z.b.first + Game.party.filter { Data.isMate(it) }.map { it.substring(2) }).toSet(), (Game.party + listOfNotNull(Meet.active()?.id)).toSet(), z.z)
         // 기술 그림·보스·쓰러짐 그림을 뒤에서 미리 읽어 둬요: 처음 쓰는 순간 읽으면 그때 화면이 멈칫했어요 (2026-12-25 시험에서 60~90ms)
         try { Sprites.warm(warmList()) } catch (e: Throwable) { } }
 
@@ -297,6 +298,7 @@ object World {
         // 특성
         bump("kills", 1.0); Game.bookKill(m.k); Game.awayK++; if (m.kind == 'n' && !m.bounty) Game.mateTry(m.k)?.let { nh -> banner("새로운 동료! " + nh.nm, 0xFFFFD76A.toInt()); keepArt() }; Daily.add(2); if (m.kind == 'b' && !m.bounty) Daily.add(0)
         if (m.kind == 'e') bump("elite", 1.0)
+        if (!m.bounty) Meet.onKill(m.kind)
         if (m.psnT > 0) {
             bump("psnk", 1.0)
             if (has("veno")) mons.filter { !it.dead && it !== m }.sortedBy { abs(it.wx - m.wx) }.take(3).forEach { it.psnT = 4f; it.psnD = m.psnD }
@@ -321,6 +323,7 @@ object World {
         } else if (m.kind == 'b') {
             bump("boss", 1.0); Tree.add("boss"); Game.bossZ = -1
             Game.zone++; Game.step = 0; boneUsed = false
+            later(3.6f) { Meet.check() }
             banner("보스 처치!", 0xFFFFD76A.toInt())
             // 12구역 문지기를 넘으면 끝이 아니라 탑 안으로: 1층부터 끝없이 올라가요 (방치형이라 결말이 없어요)
             val enter = Game.zone == ROAD; val again = Game.zone > ROAD && (Game.zone - ROAD) % TOWER_N == 0
@@ -351,7 +354,7 @@ object World {
 
     // ---------- 진화 주사위 굴림 연출 (다이스 서바이버 원작 굴림 방식) ----------
     private class Reel(val res: Int, val start: Int, val T: Float, val held: Boolean, val slow: Boolean) { val K = 18 + ((res - start + 6) % 6); var done = false; var pop = 0f; var flash = 0f }
-    private var rollRes: Dice.Result? = null; private var rollT = 0f; private var rollEnd = 0f; private var shown = false
+    private var rollKey: String? = null; private var rollRes: Dice.Result? = null; private var rollT = 0f; private var rollEnd = 0f; private var shown = false
     private val reels = ArrayList<Reel>(); private val sparks = ArrayList<FloatArray>() // x y vx vy life col
     private var teaseT = 0f; private var redT = 0f
     private val rains = ArrayList<FloatArray>(); private var countT = 0f
@@ -362,6 +365,7 @@ object World {
         if (Dice.fever >= 100) {
             Dice.fever = 0.0; Dice.feverUntil = System.currentTimeMillis() + 30_000
             banner("피버 타임! 공격 속도·골드 x2", 0xFFFFC94A.toInt()); shake = .4f
+            later(1.5f) { Meet.onFever() }
             if (rollRes == null) later(.8f) { rollNow(true) } else pendingFever = true
         }
     }
@@ -369,7 +373,7 @@ object World {
         if (rollRes != null) { if (fever) pendingFever = true; return }
         val r = Dice.roll(fever, if (wpCapped()) 0.0 else max(gpsNow, Game.gps)) ?: return
         rains.clear(); countT = 0f
-        rollRes = r; rollT = 0f; shown = false; reels.clear(); sparks.clear()
+        rollKey = Dice.buffK.takeIf { it.isNotEmpty() }; rollRes = r; rollT = 0f; shown = false; reels.clear(); sparks.clear()
         val n = r.ids.size
         // 앞 두 칸이 같으면 마지막 칸은 두근두근 천천히
         val ks = r.ids.mapIndexed { i, id -> Dice.facesOf(id)[r.eyes[i] - 1] }
@@ -398,6 +402,7 @@ object World {
         for (R in reels) if (!R.done && !R.held && rollT >= R.T) { R.done = true; R.pop = .5f; R.flash = .3f; shake = max(shake, .18f) }
         if (!shown && reels.all { it.done || it.held }) {
             shown = true
+            Meet.onRoll(r.kind, rollKey)
             val n = r.ids.size; val y0 = diceY()
             val cnt = when (r.kind) { 4, 3 -> 140; 2 -> 70; else -> 24 }
             val vmax = when (r.kind) { 4, 3 -> 500f; 2 -> 350f; else -> 200f }
@@ -708,6 +713,7 @@ object World {
             if (heroHp < maxHp * .3) bump("low", dt.toDouble())
             val inR = tg != null && tg.wx - cam - hx < range(tg)
             walking = !inR && !(acts[0].st == "atk" && acts[0].t < 8 / acts[0].fps)   // 휘두르는 동안은 멈춰 서요 (미끄러지지 않게)
+            walkNow = walking
             if (tg != null) standT += dt else standT = 0f
             if (has("serin") && standT > 2 && !shield) { shield = true }
         }
@@ -1013,6 +1019,7 @@ object World {
         data class E(val y: Float, val f: () -> Unit)
         val ents = ArrayList<E>()
         for (i in 0 until min(5, Game.party.size)) { val id = Game.party[i]; val yy = slotY(i); if (shots.any { it.mk != null && it.mk!!.st == 'd' && it.slot == i }) continue; ents.add(E(yy) { drawHero(c, i, id, slotX(i), yy) }) }
+        if (!dead) Meet.active()?.let { r -> val yy = lane() + 1; ents.add(E(yy) { drawStranger(c, r, slotX(min(5, Game.party.size)) - 14, yy) }) }
         for (m in mons) ents.add(E(ln + (if (m.kind == 'b') 6 else 0) + m.oy) { drawMon(c, m) })
         ents.sortBy { it.y }; ents.forEach { it.f() }
         if (shield) { addP.alpha = 120; cellAt(c, gs, 32, 0, 3, hx, ln - 40, 110f, addP); addP.alpha = 255 }
@@ -1324,6 +1331,18 @@ object World {
     }
 
     private val GX = floatArrayOf(22f, 22f, 40f, 52f, 52f, 40f); private val GY = floatArrayOf(98f, 102f, 88f, 88f, 88f, 84f)
+    private var walkNow = false
+    private val shadeP = Paint().apply { isFilterBitmap = false; isAntiAlias = false; colorFilter = android.graphics.PorterDuffColorFilter(0xFF0B0A14.toInt(), android.graphics.PorterDuff.Mode.SRC_IN); alpha = 235 }
+    /** 길에서 만나는 영웅: 부탁을 들어주기 전까지 파티 뒤를 검은 그림자로 따라와요 (누군지 비밀) */
+    private fun drawStranger(c: Canvas, r: Meet.Road, x: Float, y: Float) {
+        val a = if (walkNow) "walk" else "idle"
+        val b = Sprites["h/" + r.id + "_" + a] ?: Sprites["h/" + r.id + "_idle"]
+        shadow(c, x, y, 22f)
+        if (b != null) { val f = (tod * (if (a == "walk") 16f else 6f)).toInt(); sheetExt(c, b, f, x, y, 2f, b.height / 4, shadeP) }
+        val u = 1f / Z; val bob = sin(tod * 3f) * 2f * u
+        outlined(c, "?", x, y - 100 + bob, 15f * u, 0xFFFFE27A.toInt(), Paint.Align.CENTER, 3f * u)
+        if (!wallpaper) outlined(c, Meet.ask(r) + Meet.progTxt(r), x, y - 120 * 1f + bob - 6 * u, 7.5f * u, 0xFFBFE6FF.toInt(), Paint.Align.CENTER, 2.2f * u)
+    }
     private fun drawHero(c: Canvas, i: Int, id: String, x: Float, y: Float) {
         val s = acts[i]; val sc = 2f; if (!dead) shadow(c, x, y, 24f)
         if (dead) { drawFallen(c, i, id, x, y, sc); return }
