@@ -1,0 +1,57 @@
+name: 다이스 원정대 영웅 만나기 사진
+
+on:
+  push:
+    branches: ["claude/project-thread-q18syf"]
+    paths: ["dice-march/app/**", ".github/workflows/dice-meet.yml"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: APK 만들기
+        working-directory: dice-march
+        run: chmod +x gradlew && ./gradlew :app:assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk ../dm.apk
+      - name: KVM 켜기
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: 화면 찍기
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            mkdir -p mn
+            adb install -r dm.apk
+            S="adb shell am force-stop com.dicemarch.game"
+            A="-n com.dicemarch.game/.MainActivity --es demo 2 --es wx clear"
+            adb shell am start $A --es zone 1 --es own bolt,rumi --es mprog 1; sleep 4; adb exec-out screencap -p > mn/road_banner.png; sleep 4; adb exec-out screencap -p > mn/road_follow.png; $S
+            adb shell am start $A --es zone 2 --es own bolt,rumi,pori; sleep 9; adb exec-out screencap -p > mn/road_zone3.png; $S
+            adb shell am start $A --es zone 1 --es own bolt,rumi --es mjoin pori; sleep 5; adb exec-out screencap -p > mn/join_banner.png; sleep 3; adb exec-out screencap -p > mn/join_dialog.png; $S
+            for y in 0 500 1100; do adb shell am start $A --es zone 3 --es own bolt,rumi,pori,jar --es calls atk:3,hp:4,crit:1 --es tab 1 --es sy $y; sleep 7; adb exec-out screencap -p > mn/hero_list_y$y.png; $S; done
+            adb shell am start $A --es zone 3 --es own bolt,rumi,pori,jar --es tab 1 --es sy 500; sleep 7; adb shell input tap 300 1400; sleep 2; adb exec-out screencap -p > mn/meet_info.png; $S
+            adb shell am start $A --es zone 3 --es own bolt,rumi,pori,jar --es calls atk:4 --es roll 1; sleep 9; adb exec-out screencap -p > mn/roll.png; $S
+            adb shell am start $A --es zone 3 --es own bolt,rumi,pori,jar; sleep 4; adb shell input keyevent 3; sleep 2; adb shell am start $A --es zone 3 --es own bolt,rumi,pori,jar; sleep 30; adb exec-out screencap -p > mn/later30.png; $S
+            adb logcat -d -s AndroidRuntime:E > mn/crash.txt || true
+      - name: 사진 올리기
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          find mn -size 0 -delete
+          tag="dice-meet-${{ github.run_number }}"
+          gh release create "$tag" mn/* dm.apk --target "${{ github.sha }}" --title "다이스 원정대 영웅 만나기 사진 ${{ github.run_number }}" --notes "커밋 ${{ github.sha }}" --latest=false --prerelease
