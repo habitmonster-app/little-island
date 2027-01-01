@@ -684,12 +684,12 @@ class MainActivity : Activity() {
             for ((x, y) in listOf(plX to plY, pr to plY, plX to pbm, pr to pbm)) { box(c, x - 6 * u, y - 6 * u, x + 6 * u, y + 6 * u, 0x2A1608, oa); box(c, x - 5 * u, y - 5 * u, x + 5 * u, y + 5 * u, 0xF0C44A, oa); box(c, x - 2 * u, y - 2 * u, x + 2 * u, y + 2 * u, 0xA8701E, oa) }
             // 글: 한 글자씩 먹으로 써져요
             val full = LINES[i]; val shown = full.take(((lt - 300f) / 45f).toInt().coerceIn(0, full.length)); val ls = shown.split("\n"); val last = i == LINES.size - 1
-            val ty = pbm + 30 * u
-            for ((j, s) in ls.withIndex()) fitText(c, s, cx, ty + j * 17 * u, 11.5f * u, (PG_W - 36) * u, if (last && j == 1) 0x7A2A16 else 0x2E1C0E, oa, Sprites.title)
-            // 장식 줄 + 쪽 표시 + 안내
-            val dy = ty + 30 * u; box(c, cx - 40 * u, dy, cx - 6 * u, dy + u, 0x8A6438, oa); box(c, cx + 6 * u, dy, cx + 40 * u, dy + u, 0x8A6438, oa)
-            box(c, cx - u, dy - 2 * u, cx + u, dy + 3 * u, 0xA8701E, oa)
             val n = LINES.size - 1; val by = pgB - 26 * u
+            val ty = pbm + maxOf(30 * u, (by - pbm - 56 * u) / 2 + 14 * u)      // 그림과 쪽 표시 사이 가운데에 글
+            for ((j, s) in ls.withIndex()) fitText(c, s, cx, ty + j * 21 * u, 13f * u, (PG_W - 30) * u, if (last && j == 1) 0x7A2A16 else 0x2E1C0E, oa, Sprites.title)
+            // 장식 줄: 가운데 작은 금빛 마름모
+            val dy = ty + 36 * u; box(c, cx - 46 * u, dy, cx - 7 * u, dy + u, 0x8A6438, oa); box(c, cx + 7 * u, dy, cx + 46 * u, dy + u, 0x8A6438, oa)
+            for (j in -3..3) { val hw = 3 - kotlin.math.abs(j); box(c, cx - hw * u - u / 2, dy + j * u, cx + hw * u + u / 2, dy + (j + 1) * u, if (j < 0) 0xE0A838 else 0xA8701E, oa) }
             for (k in 1..n) { val x = cx + (k - (n + 1) / 2f) * 8 * u; box(c, x - 2 * u, by, x + 2 * u, by + 4 * u, if (k == i) 0xA8501E else if (k < i) 0x8A6438 else 0xC8B088, oa) }
             fitText(c, "화면을 누르면 다음 장으로", cx, by + 16 * u, 7.5f * u, (PG_W - 40) * u, 0x6A5034, (oa * (.55f + .45f * kotlin.math.abs(kotlin.math.sin(lt / 500f)))).toInt(), Sprites.font)
         }
@@ -736,7 +736,7 @@ class MainActivity : Activity() {
                         dot(c, x - 1, y - 2, 3f, 0x0A0408, al); gem(c, x, y - 5, 1, (al * .9f).toInt()) }
                 }
                 7 -> {   // 빛줄기를 타고 작은 주사위가 내려와 한 영웅을 골라요. 동료는 아직 그림자
-                    val gy = 234f; val fall = (lt / 1600f).coerceIn(0f, 1f); val dyy = 10f + (gy - 50f - 10f) * (1 - (1 - fall) * (1 - fall))
+                    val gy = 234f; val fall = (lt / 1600f).coerceIn(0f, 1f); val dyy = 10f + (gy - 82f - 10f) * (1 - (1 - fall) * (1 - fall))   // 영웅 머리 위에 멈춰요
                     var yy = 0f; while (yy < gy) { val a = (al * .28f * (yy / gy)).toInt(); box(c, X(104f), Y(yy), X(136f), Y(yy + 6f), 0xFFE08A, a); yy += 6f }
                     val seen = ((lt - 1600f) / 500f).coerceIn(0f, 1f)
                     spr(c, Sprites["h/" + lead + "_walk"] ?: Sprites["h/bolt_walk"], 2, 120f, gy + 3f, lt, (al * (.2f + .8f * seen)).toInt(), seen < .5f, 1.4f)
