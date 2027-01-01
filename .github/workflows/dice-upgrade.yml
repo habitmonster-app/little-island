@@ -1,6 +1,9 @@
 name: 다이스 원정대 예전 저장 이어 하기 시험
 
 on:
+  push:
+    branches: ["claude/project-thread-utjmlf"]
+    paths: [".github/workflows/dice-upgrade.yml"]
   workflow_dispatch: {}
 
 permissions:
