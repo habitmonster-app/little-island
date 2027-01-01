@@ -264,6 +264,7 @@ object World {
         val sx = m.wx - cam; val y = lane() - 30
         addFx("hit_spark", 48, 5, 25f, col, sx - 10 + Random.nextFloat() * 20, y - Random.nextFloat() * 20, 1.3f, true)
         num(sx, y - 30, Game.fmt(d), if (crit) 0xFFFFD23F.toInt() else Color.WHITE, crit)
+        Sfx.hit(crit)
         if (m.kind == 'b') shake = max(shake, .12f)
         if (m.hp <= 0) kill(m)
     }

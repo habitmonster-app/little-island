@@ -1,0 +1,29 @@
+package com.dicemarch.game
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.SoundPool
+import android.os.SystemClock
+import kotlin.random.Random
+
+/** 타격 효과음 "탁탁" (2027-01-01 사용자 요청). 앱을 보고 있을 때만 나요 (배경화면에선 조용).
+ *  잔잔한 게임이라 작게, 너무 자주 겹치지 않게 (0.07초에 한 번까지). 설정 > 효과음 으로 끌 수 있어요 */
+object Sfx {
+    private const val VOL = .22f
+    private var pool: SoundPool? = null
+    private val ids = IntArray(3)
+    @Volatile var on = false
+    private var last = 0L
+    fun init(ctx: Context) {
+        if (pool != null) return
+        val p = SoundPool.Builder().setMaxStreams(4).setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build()
+        ids[0] = p.load(ctx, R.raw.sfx_hit1, 1); ids[1] = p.load(ctx, R.raw.sfx_hit2, 1); ids[2] = p.load(ctx, R.raw.sfx_crit, 1)
+        pool = p
+    }
+    fun hit(crit: Boolean) {
+        if (!on || !Game.optSfx) return
+        val now = SystemClock.uptimeMillis(); if (now - last < (if (crit) 40 else 70)) return; last = now
+        val v = VOL * (if (crit) 1.15f else .8f + Random.nextFloat() * .25f)
+        pool?.play(ids[if (crit) 2 else Random.nextInt(2)], v, v, 1, 0, .92f + Random.nextFloat() * .16f)
+    }
+}

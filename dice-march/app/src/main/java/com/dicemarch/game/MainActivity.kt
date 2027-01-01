@@ -1869,6 +1869,18 @@ class MainActivity : Activity() {
                 r.addView(tg, LinearLayout.LayoutParams(dpi(66f), dpi(38f)))
                 b.gap(FrameLayout(this).apply { background = nine(R.drawable.pix_card); setPadding(dpi(10f), dpi(7f), dpi(9f), dpi(8f)); addView(r, FrameLayout.LayoutParams(-1, -2)) }, 5f)
             }
+            run { // 효과음 (앱 안에서만)
+                val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                die("red", 2)?.let { r.addView(ImageView(this).apply { setImageDrawable(it) }, LinearLayout.LayoutParams(dpi(30f), dpi(30f)).apply { rightMargin = dpi(9f) }) }
+                r.addView(dText("", 15f).apply { text = android.text.SpannableString("효과음\n때릴 때 탁탁 소리 (배경화면에선 조용해요)").apply {
+                    setSpan(android.text.style.ForegroundColorSpan(0xFFAAB0BC.toInt()), 3, length, 0); setSpan(android.text.style.RelativeSizeSpan(.82f), 3, length, 0) } }, LinearLayout.LayoutParams(0, -2, 1f))
+                val tg = btn("", 0, Color.WHITE, 14f)
+                fun paint() { val on = Game.optSfx; tg.text = if (on) "켜짐" else "꺼짐"; tg.background = pill(if (on) 0xFF3F6E58.toInt() else 0xFF5A5560.toInt()); tg.setTextColor(if (on) Color.WHITE else 0xFFCFCBE0.toInt()) }
+                paint()
+                tg.setOnClickListener { Game.optSfx = !Game.optSfx; Game.save(); paint() }
+                r.addView(tg, LinearLayout.LayoutParams(dpi(66f), dpi(38f)))
+                b.gap(FrameLayout(this).apply { background = nine(R.drawable.pix_card); setPadding(dpi(10f), dpi(7f), dpi(9f), dpi(8f)); addView(r, FrameLayout.LayoutParams(-1, -2)) }, 5f)
+            }
             run { // 전면 광고 하루 끄기 (보상 광고는 그대로 볼 수 있어요)
                 val left = Game.noInterUntil - System.currentTimeMillis()
                 val t = if (left > 0) "일반 광고 꺼짐 · " + adsLeft() + " 남음\n보상 광고(주사위 보너스)는 그대로 볼 수 있어요" else "일반 광고 하루 끄기\n광고 1편을 보면 24시간 동안 아래 배너와 전면 광고가 안 나와요"
@@ -2377,10 +2389,10 @@ class MainActivity : Activity() {
         if (!::list.isInitialized) return
         if (splashOn) backPending = true else welcomeBack()
         ui.post(tick)
-        Bgm.start(this)
+        Bgm.start(this); Sfx.init(this); Sfx.on = true
     }
 
-    override fun onPause() { super.onPause(); ui.removeCallbacks(tick); Bgm.stop(); Game.awayReset(); Game.appSeen = System.currentTimeMillis(); Game.save(); Notif.schedule(this) }
+    override fun onPause() { super.onPause(); ui.removeCallbacks(tick); Bgm.stop(); Sfx.on = false; Game.awayReset(); Game.appSeen = System.currentTimeMillis(); Game.save(); Notif.schedule(this) }
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
         super.onRequestPermissionsResult(code, perms, res)
         if (code == 71 && res.isNotEmpty() && res[0] != android.content.pm.PackageManager.PERMISSION_GRANTED) toast("폰 설정에서 알림을 허용해야 받을 수 있어요")
