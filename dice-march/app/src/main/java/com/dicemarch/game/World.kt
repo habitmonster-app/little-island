@@ -1340,7 +1340,7 @@ object World {
         shadow(c, x, y, 22f)
         if (b != null) { val f = (tod * (if (a == "walk") 16f else 6f)).toInt(); sheetExt(c, b, f, x, y, 2f, b.height / 4, shadeP) }
         val u = 1f / Z; val bob = sin(tod * 3f) * 2f * u
-        outlined(c, "?", x, y - 100 + bob, 17f * u, 0xFFFFE27A.toInt(), Paint.Align.CENTER, 3f * u)
+        outlined(c, "?", x, y - 74 + bob, 17f * u, 0xFFFFE27A.toInt(), Paint.Align.CENTER, 3f * u)
         if (!wallpaper) outlined(c, "부탁: " + Meet.ask(r) + Meet.progTxt(r), x + 14 * u, y - 100 + bob + 14 * u, 9f * u, 0xFFBFE6FF.toInt(), Paint.Align.RIGHT, 2.5f * u)
     }
     private fun drawHero(c: Canvas, i: Int, id: String, x: Float, y: Float) {
