@@ -9,7 +9,7 @@ import kotlin.random.Random
 /** 타격 효과음 "탁탁" (2027-01-01 사용자 요청). 앱을 보고 있을 때만 나요 (배경화면에선 조용).
  *  잔잔한 게임이라 작게, 너무 자주 겹치지 않게 (0.07초에 한 번까지). 설정 > 효과음 으로 끌 수 있어요 */
 object Sfx {
-    private const val VOL = .22f
+    private const val VOL = .14f   // 사용자: 잠깐 하는 게임이라 소리가 거슬리게 크면 안 돼요
     private var pool: SoundPool? = null
     private val ids = IntArray(3)
     @Volatile var on = false
