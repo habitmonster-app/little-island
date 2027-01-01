@@ -40,6 +40,12 @@ if [ "$MODE" = full ]; then
 # 2) 첫 이야기 + 시작 화면 (탑으로 가는 이야기)
 recbg intro 50; run --es splash 1 --es intro 1; for k in 0 1 2 3 4 5 6 7; do sleep 4.8; cap story_$k; done; sleep 5; cap title; recpull intro; stop
 
+# 2b) 신화책 이야기 장마다 + 영웅 만나기 (버전 119)
+S2="--es splash 1 --es intro 1"
+run $S2; sleep 4.5; cap myth_0; for k in 1 2 3 4 5 6 7 8 9; do adb shell input tap 540 1500; sleep 2.8; cap myth_$k; done; stop
+MA="--es demo 2 --es hard 1 --es wx clear"
+run $MA --es zone 1 --es own bolt,rumi --es mjoin pori; sleep 4; cap meet_banner; sleep 3; cap meet_dialog; stop
+run $MA --es zone 1 --es own bolt,rumi; sleep 8; cap meet_road; sleep 3; cap meet_road2; stop
 # 3) 배경화면 모드 전체 화면: 구역마다
 MP=--es; 
 shotwp(){ n=$1; shift; run --es wp 1 --es demo 2 --es hard 1 --es mates 1 "$@"; sleep 7; cap wp_${n}_0; sleep 1.5; cap wp_${n}_1; sleep 1.5; cap wp_${n}_2; }
@@ -113,7 +119,7 @@ vc v_roll --es party bolt,rumi,m_wolf,m_goblin_shaman,m_slime --es wx clear --es
 run --es wp 1 --es demo 2 --es hard 1 --es party bolt,rumi,serin --es wx clear --es zone 1 --es promo 2 --es clean 1 --es fixdt 0.0333; sleep 1; rec v_promo 30; stop
 # 앱 사용 영상 2판: 파일로 fixdt 를 켜 두고 아이콘으로 열기 (배경화면도 같은 값)
 run --es guide 99 --es demo 2 --es hard 1 --es mates 1 --es party bolt,rumi,m_wolf,m_goblin_shaman,m_slime --es tf 1 --es zone 3 --es tab 0; sleep 40; stop
-run --es splash 1 --es intro 1; sleep 5; adb shell input tap 907 228; sleep 3; stop
+run --es splash 1 --es intro 1; sleep 5; adb shell input tap 907 205; sleep 3; stop
 adb shell "mkdir -p /sdcard/Android/data/com.dicemarch.game/files; echo 0.0333 > /sdcard/Android/data/com.dicemarch.game/files/fixdt"
 adb shell settings put system show_touches 1
 tp(){ adb shell input swipe $1 $2 $1 $2 350; }
@@ -139,14 +145,14 @@ fi
 if [ "$MODE" = full ] || [ "$MODE" = flow ]; then
 # 5) 앱 사용 영상 (홈 → 앱 서랍 → 아이콘 → 시작 → 출석 → 강화 → 배경화면 설정 → 홈 화면)
 run --es guide 99 --es demo 2 --es hard 1 --es mates 1 --es party bolt,rumi,m_wolf,m_goblin_shaman,m_slime --es tf 1 --es zone 3 --es tab 0; sleep 50; stop
-run --es splash 1 --es intro 1; sleep 5; adb shell input tap 907 228; sleep 3; stop
+run --es splash 1 --es intro 1; sleep 5; adb shell input tap 907 205; sleep 3; stop
 adb shell settings put system show_touches 1
 adb shell input keyevent HOME; sleep 2
 recbg use 110
 sleep 2; cap u00_home
 adb shell input swipe 540 1900 540 700 350; sleep 2; cap u01_drawer
 adb shell input tap 336 400; sleep 1.2; cap u02_splash; sleep 2.6; cap u03_story
-adb shell input tap 907 228; sleep 1.8; cap u04_title
+adb shell input tap 907 205; sleep 1.8; cap u04_title
 adb shell input tap 540 1764; sleep 1.8; cap u05_attend
 adb shell input tap 540 1710; sleep 2.5; cap u06_claimed
 adb shell input tap 540 1710; sleep 2; cap u07_main
