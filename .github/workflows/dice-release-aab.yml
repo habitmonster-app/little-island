@@ -5,7 +5,7 @@ name: 다이스 원정대 출시 AAB (서명)
 #   DICE_KEYSTORE_PASSWORD : 키 비밀번호 (키_비밀번호.txt)
 on:
   push:
-    branches: [claude/project-thread-x682zd, claude/project-thread-utjmlf, claude/project-thread-si2dks]
+    branches: [claude/project-thread-x682zd, claude/project-thread-utjmlf, claude/project-thread-si2dks, claude/project-thread-49604m]
     paths: ["dice-march/release.txt"]   # 이 파일을 고치면 새 AAB를 만들어요
   workflow_dispatch: {}
 
@@ -46,6 +46,11 @@ jobs:
           keytool -printcert -jarfile "$AAB" | grep -i "SHA256" | head -1
           cp "$AAB" "dice-march-v$VERSION_CODE.aab"
           rm -f "$CM_KEYSTORE_PATH"
+      - name: 아티팩트로도 올리기
+        uses: actions/upload-artifact@v4
+        with:
+          name: aab
+          path: dice-march/dice-march-v*.aab
       - name: 받을 수 있게 올리기
         env:
           GH_TOKEN: ${{ github.token }}
