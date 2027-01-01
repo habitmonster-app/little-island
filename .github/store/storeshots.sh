@@ -122,7 +122,7 @@ run --es guide 99 --es demo 2 --es hard 1 --es mates 1 --es party bolt,rumi,m_wo
 run --es splash 1 --es intro 1; sleep 5; adb shell input tap 907 205; sleep 3; stop
 adb shell "mkdir -p /sdcard/Android/data/com.dicemarch.game/files; echo 0.0333 > /sdcard/Android/data/com.dicemarch.game/files/fixdt"
 adb shell settings put system show_touches 1
-tp(){ adb shell input swipe $1 $2 $1 $2 350; }
+tp(){ adb shell input tap $1 $2; }
 adb shell input keyevent HOME; sleep 2
 recbg use2 178
 sleep 6; cap w00_home
