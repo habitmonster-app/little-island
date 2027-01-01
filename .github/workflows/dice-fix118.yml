@@ -3,7 +3,7 @@ name: 다이스 원정대 118 화면 고치기 사진
 on:
   push:
     branches: ["claude/project-thread-49604m"]
-    paths: ["dice-march/app/**", ".github/workflows/dice-fix118.yml"]
+    paths: ["dice-march/app/**", ".github/workflows/dice-fix118.yml", ".github/fix118.sh"]
   workflow_dispatch: {}
 
 permissions:
