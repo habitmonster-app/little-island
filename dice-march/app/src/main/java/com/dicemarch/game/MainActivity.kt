@@ -158,10 +158,14 @@ class MainActivity : Activity() {
         intent?.getStringExtra("offline")?.toLongOrNull()?.let { m -> ui.postDelayed({ OfflineDice.show(this, Game.gps * m * 60 * .5 + 1234, m, intent.getStringExtra("offroll") == "1") }, 1500) }
         intent?.getStringExtra("cast")?.toFloatOrNull()?.let { World.castEvery = it }
         intent?.getStringExtra("bhp")?.toDoubleOrNull()?.let { World.dbgHp = it }
+        intent?.getStringExtra("batk")?.toDoubleOrNull()?.let { World.dbgAtk = it }
+        if (intent?.getStringExtra("nocb") == "1") World.cbOff = true   // 시험용: 역전 기회 끄고 비교
+        intent?.getStringExtra("spd")?.toIntOrNull()?.let { World.ff = it }   // 시험용: 게임 배속만 (강화 봇 없이)
         intent?.getStringExtra("zone")?.toIntOrNull()?.let { Game.zone = it; Game.step = 1; World.keepArt() }
         intent?.getStringExtra("bl")?.toDoubleOrNull()?.let { Game.bossLost(it / 100) }
         intent?.getStringExtra("idle")?.toLongOrNull()?.let { h -> val n = System.currentTimeMillis(); Game.appSeen = n - h * 3_600_000L; Game.last = n - h * 3_600_000L; Game.gps = 3.0 }   // 시험용: h 시간 전에 앱을 닫은 것처럼   // 시험용: 보스에게 체력 bl% 남기고 진 기록
         intent?.getStringExtra("step")?.toIntOrNull()?.let { Game.step = it }   // 시험용: 4 정예, 9 보스
+        intent?.getStringExtra("cbloop")?.toIntOrNull()?.let { World.cbLoop = it; Game.zone = it; Game.step = 9; World.keepArt() }   // 시험용: 이 구역 보스와 계속 싸우기
         if (intent?.getStringExtra("mates") == "1") { Data.mates.forEach { Game.owned.add(it.id); Game.book[it.id.substring(2)] = 130 } }   // 시험용: 몬스터 동료를 모두 얻은 상태
         intent?.getStringExtra("gh")?.let { Game.owned.add(it); Game.gearHero = it }
         // 시험용: 가진 영웅을 이 목록으로 (영웅 만나기 화면 확인), 주사위 부름 칸 (atk:3,hp:4), 부탁 진행

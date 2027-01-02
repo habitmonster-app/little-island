@@ -36,6 +36,10 @@ object World {
     const val TOWER_N = 3
     /** 휘청임: 보스는 체력 15%, 정예는 30% 피해가 쌓이면. 휘청이는 동안 받는 피해 1.25배 */
     const val STG_B = .15; const val STG_E = .30; const val STG_MUL = 1.25
+    /** 역전 기회 (2027-01-03, 밥따뚜 "결과가 뻔한 게임이 재미없는 이유" 참고): 보스전에서 맞을수록 결의가 차고,
+     *  지고 있을수록(보스 체력 비율 - 파티 체력 비율) 더 빨리 차요. 가득 차면 한 번만 '최후의 일격': 잠깐 피해·공격 속도가 올라요.
+     *  기회만 주고, 이기는 건 여전히 강화 실력이어야 해서 한 도전에 한 번, 너무 세지 않게 (영상: 두 배로 올리면 오히려 시시해짐) */
+    const val CB_BASE = .45; const val CB_LAG = 3.2; const val CB_SEC = 6f; const val CB_DMG = 1.6; const val CB_SPD = 1.25f
     /** 구역 번호 → ZONES 칸: 1~12구역은 그대로, 그 뒤는 탑 안 세 장소를 차례로 되풀이 */
     fun zi(z: Int = Game.zone) = if (z < ROAD) z else ROAD + (z - ROAD) % TOWER_N
     fun inTower(z: Int = Game.zone) = z >= ROAD
@@ -201,6 +205,12 @@ object World {
     }
     /** 시험용: 정예·보스 체력 배수 (휘청임 사진 찍을 때 싸움을 길게) */
     var dbgHp = 1.0
+    /** 시험용: 정예·보스 공격 배수, 역전 기회 끄기 */
+    var dbgAtk = 1.0; var cbOff = false
+    /** 시험용: 이 구역 보스와 끝없이 다시 싸우기 (역전 기회 승률 재기) */
+    var cbLoop = -1
+    /** 역전 기회 상태: cbG 결의 0..1, cbUsed 이번 도전에 썼는지, cbT 최후의 일격 남은 초 */
+    var cbG = 0.0; private var cbUsed = false; var cbT = 0f
     private var gateSaid = false
     private fun spawn() {
         val z = zone(); val st = Game.step; val ml = Game.zone * 10 + st
@@ -215,7 +225,7 @@ object World {
             val wall = kind == 'b' && Game.zone == Game.WALL_Z && Game.hardOn && !Game.easy   // 7구역 보스 = 첫 고비 (3일째, 장비로 넘기)
             val hp = Game.mHp(ml) * Game.partyHpK() * mul[0] * (if (kind == 'b') 1 - Tree.f("b4") else 1.0) * (if (first) Game.FIRST_BOSS_HP else 1.0) * (if (wall) Game.WALL_HP else 1.0) * (if (kind != 'n') dbgHp else 1.0)
             val sc = 2f   // 모든 그림이 같은 도트 크기 (정예·보스는 그림 자체가 커요)
-            mons.add(Mon(m.first, m.second, kind, hp, hp, Game.mAtk(ml) * Game.partyAtkK() * mul[1] * (if (first) Game.FIRST_BOSS_ATK else 1.0) * (if (wall) Game.WALL_ATK else 1.0), Game.mGold(ml) * mul[2], if (kind == 'b') 25.0 else if (kind == 'e') 8.0 else 2.0, cam + ww * 1.02f + i * 48, sc).apply { if (kind == 'b') skT = (Data.bosses[k]?.every ?: 6.0).toFloat() + 2 })
+            mons.add(Mon(m.first, m.second, kind, hp, hp, Game.mAtk(ml) * Game.partyAtkK() * mul[1] * (if (first) Game.FIRST_BOSS_ATK else 1.0) * (if (wall) Game.WALL_ATK else 1.0) * (if (kind != 'n') dbgAtk else 1.0), Game.mGold(ml) * mul[2], if (kind == 'b') 25.0 else if (kind == 'e') 8.0 else 2.0, cam + ww * 1.02f + i * 48, sc).apply { if (kind == 'b') skT = (Data.bosses[k]?.every ?: 6.0).toFloat() + 2 })
         }
         groupLeft = n
         if (kind == 'b') { banner("보스 등장 · " + z.b.second, 0xFFFF7A6E.toInt()); shake = .5f; bump("bossmeet", 1.0) }
@@ -237,6 +247,7 @@ object World {
         if (soulT > 0) k *= 1.25
         if (m.kind != 'n' && has("nyang")) k *= 1.2
         if (m.kind != 'n') k *= 1 + Game.zf(0)   // 구역 수련: 보스 사냥
+        if (cbT > 0 && m.kind == 'b') k *= CB_DMG   // 최후의 일격
         return k
     }
 
@@ -357,9 +368,11 @@ object World {
             spawnT = 1.5f
         } else if (m.kind == 'b') {
             bump("boss", 1.0); Tree.add("boss"); Game.bossZ = -1
+            android.util.Log.d("DMCB", "win z=" + Game.zone + " hero=" + (heroHp / Game.maxHp()) + " cb=" + cbUsed)
             Game.zone++; Game.step = 0; boneUsed = false
             later(3.6f) { Meet.check() }
             banner("보스 처치!", 0xFFFFD76A.toInt())
+            if (cbLoop >= 0) later(1.5f) { mons.clear(); Game.zone = cbLoop; Game.step = 9; heroHp = Game.maxHp(); boneUsed = false; spawnT = 1f }
             // 12구역 문지기를 넘으면 끝이 아니라 탑 안으로: 1층부터 끝없이 올라가요 (방치형이라 결말이 없어요)
             val enter = Game.zone == ROAD; val again = Game.zone > ROAD && (Game.zone - ROAD) % TOWER_N == 0
             val fl = floorOf(Game.zone, 0) - 1   // 방금 넘은 층 (10, 20, 30 …)
@@ -599,10 +612,11 @@ object World {
         if (has("bone") && !boneUsed) { boneUsed = true; heroHp = Game.maxHp() * .5; say(slotOf("bone"), "되살아나기!", 0xFFC9A2FF.toInt()); boom(2, hx(), lane() - 30, 1.2f); return }
         bump("revive", 1.0)
         if (bountyT > 0) { bountyT = 0f; Daily.bountyLost() }
-        else mons.firstOrNull { it.kind == 'b' && !it.dead && !it.bounty }?.let { Game.bossLost(it.hp / it.max); Pace.lost() }   // 강화 화면 추천 "보스까지 약 N레벨" 계산용
-        dead = true; deadT = 0f; sfx.clear(); Cast.list.clear()
-        banner(if (Game.zone == Game.WALL_Z && Game.hardOn && Game.tabOpen(2)) "첫 고비! 장비를 끼우고 강화하면 이길 수 있어요" else "후퇴! 강화하고 다시 도전", 0xFFFF7A6E.toInt())
-        later(3.1f) { mons.clear(); Game.step = 0; heroHp = Game.maxHp(); dead = false; spawnT = 1f; boneUsed = false; noHitT = 0f }
+        else mons.firstOrNull { it.kind == 'b' && !it.dead && !it.bounty }?.let { Game.bossLost(it.hp / it.max); Pace.lost(); android.util.Log.d("DMCB", "lose z=" + Game.zone + " boss=" + (it.hp / it.max) + " cb=" + cbUsed) }   // 강화 화면 추천 "보스까지 약 N레벨" 계산용
+        val near = cbBoss()?.let { it.hp / it.max }?.takeIf { it < .2 }   // 아슬아슬하게 졌으면 "아깝다"
+        dead = true; deadT = 0f; sfx.clear(); Cast.list.clear(); cbT = 0f
+        banner(if (Game.zone == Game.WALL_Z && Game.hardOn && Game.tabOpen(2)) "첫 고비! 장비를 끼우고 강화하면 이길 수 있어요" else if (near != null) "아깝다! 보스 체력 " + max(1, (near * 100).roundToInt()) + "% 남았어요" else "후퇴! 강화하고 다시 도전", 0xFFFF7A6E.toInt())
+        later(3.1f) { mons.clear(); Game.step = 0; heroHp = Game.maxHp(); dead = false; spawnT = 1f; boneUsed = false; noHitT = 0f; if (cbLoop >= 0) { Game.zone = cbLoop; Game.step = 9 } }
     }
 
     /** 적 몬스터가 쏜 기술 (동료일 때와 같은 기술: Data.mateAtk) */
@@ -660,6 +674,7 @@ object World {
         if (yetiT > 0) d *= .7
         d *= 1 - Tree.f("b2")
         heroHp -= d; noHitT = 0f; standT = 0f
+        cbFeed(d)
         hitFlash = .15f
         bump("hits", 1.0)
         num(hx(), lane() - 80, "-" + Game.fmt(d), 0xFFFF6B5E.toInt(), false)
@@ -672,6 +687,20 @@ object World {
         if (heroHp <= 0) { heroHp = 0.0; heroDie() }
     }
     private var hitFlash = 0f
+    private fun cbBoss() = mons.firstOrNull { it.kind == 'b' && !it.dead && !it.bounty }
+    /** 보스에게 맞은 만큼 결의가 차요. 이미 이기고 있으면 아주 천천히, 지고 있을수록 빨리 */
+    private fun cbFeed(d: Double) {
+        if (cbOff || cbUsed || cbT > 0) return
+        val b = cbBoss() ?: return
+        val mx = Game.maxHp(); val lag = (b.hp / b.max - heroHp / mx).coerceIn(0.0, 1.0)
+        cbG = min(1.0, cbG + d / mx * (CB_BASE + CB_LAG * lag))
+        if (cbG >= 1 && heroHp > 0 && b.hp / b.max > .06) {
+            cbUsed = true; cbT = CB_SEC; cbG = 1.0
+            android.util.Log.d("DMCB", "burst z=" + Game.zone + " hero=" + (heroHp / mx) + " boss=" + (b.hp / b.max))
+            if (wallpaper) say(0, "역전!", 0xFFFF9A5A.toInt())   // 홈 화면은 조용하게: 작은 글씨만
+            else { banner("역전 기회! 최후의 일격", 0xFFFF9A5A.toInt()); say(0, "끝까지!", 0xFFFFD0A0.toInt()); boom(0, hx(), lane() - 30, 1.1f); shake = max(shake, .25f); Sfx.stagger(); Game.vib(18) }
+        }
+    }
 
     private var goldPop = 0.0; private var goldPopT = 0f   // 주운 골드를 모아서 머리 위에 작게 "+N"
     /** live = 지금 싸워서 번 골드 (초당 골드 계산에 넣어요). 쉬는 동안 골드·주사위 보상은 false: 넣으면 초당 골드가 부풀어서
@@ -787,7 +816,7 @@ object World {
             if (tg != null) standT += dt else standT = 0f
             if (has("serin") && standT > 2 && !shield) { shield = true }
         }
-        val speedK = (if (overT > 0) 2f else 1f)
+        val speedK = (if (overT > 0) 2f else 1f) * (if (cbT > 0) CB_SPD else 1f)
         // 영웅들
         for (i in 0 until 5) {
             val a = acts[i]; a.t += dt; a.cd -= dt * speedK; a.skT -= dt
@@ -854,6 +883,7 @@ object World {
             while (fi.hasNext()) { val f = fi.next(); f[1] -= dt; if (f[1] <= 0) { f[1] = 1f; f[0] -= 1f; hit(tg, Game.heroHit(H("lilia")) * .8, 1, false); boom(1, tg.wx - cam, ln - 20, .6f) }; if (f[0] <= 0) fi.remove() }
         }
         if (has("gron")) { gronT -= dt; if (gronT <= 0 && !dead) { gronT = 30f; heroHp = min(maxHp, heroHp + maxHp * .12); say(slotOf("gron"), "회복 열매 +12%", 0xFF7EE08A.toInt()) } }
+        cbT = max(0f, cbT - dt); if (cbBoss() == null) { cbG = 0.0; cbUsed = false; cbT = 0f }
         soulT -= dt; overT -= dt; yetiT -= dt; acidT -= dt; phoenixCd -= dt; hitFlash -= dt
         checkT -= dt; if (checkT <= 0) { checkT = 1f; checkTf() }
         // 날아가는 공격
@@ -1164,6 +1194,10 @@ object World {
             val a = ((.35f + .15f * sin(tod * 6)) * 255).toInt()
             fill.shader = LinearGradient(0f, 0f, 0f, 70f, (a shl 24) or 0xFFC94A, 0x00FFC94A, Shader.TileMode.CLAMP); c.drawRect(0f, 0f, vw, 70f, fill)
             fill.shader = LinearGradient(0f, fh - 70, 0f, fh, 0x00FFC94A, (a shl 24) or 0xFFC94A, Shader.TileMode.CLAMP); c.drawRect(0f, fh - 70, vw, fh, fill); fill.shader = null
+        }
+        if (cbT > 0 && !wallpaper) {   // 최후의 일격: 화면 아래쪽만 붉은 주황빛이 은은하게 (피버의 금빛과 다르게)
+            val a = ((.28f + .12f * sin(tod * 8)) * min(1f, cbT / .5f) * 255).toInt()
+            fill.shader = LinearGradient(0f, fh - 110, 0f, fh, 0x00FF7A3C, (a shl 24) or 0xFF7A3C, Shader.TileMode.CLAMP); c.drawRect(0f, fh - 110, vw, fh, fill); fill.shader = null
         }
         drawHud(c)
         if (!wallpaper) mons.firstOrNull { it.kind == 'b' && !it.dead }?.let { b ->
@@ -1479,6 +1513,12 @@ object World {
         val hp = max(0.0, heroHp / Game.maxHp()).toFloat(); val bw = 22 * u
         fill.color = 0xCC000000.toInt(); c.drawRect(x - bw / 2 - u, top - u, x + bw / 2 + u, top + 3 * u, fill)
         fill.color = if (hp > .35f) 0xFF5FE07A.toInt() else 0xFFFF5A4E.toInt(); c.drawRect(x - bw / 2, top, x - bw / 2 + bw * hp, top + 2 * u, fill)
+        // 역전 기회 결의 (앱 보스전에서만): 체력 줄 바로 밑 가는 주황 줄. 최후의 일격 동안은 남은 시간만큼, 깜빡이며
+        if (!wallpaper && (cbG > 0 || cbT > 0) && cbBoss() != null) {
+            val g = if (cbT > 0) cbT / CB_SEC else cbG.toFloat()
+            fill.color = 0xCC000000.toInt(); c.drawRect(x - bw / 2 - u, top + 3 * u, x + bw / 2 + u, top + 5 * u, fill)
+            fill.color = if (cbT > 0 && sin(tod * 16) > 0) 0xFFFFE0A0.toInt() else 0xFFFF9A3C.toInt(); c.drawRect(x - bw / 2, top + 3 * u, x - bw / 2 + bw * g, top + 4 * u, fill)
+        }
         val col = if (w > 0) awCol[(w - 1) % 5] else if (Game.tf.contains(id)) 0xFFFFD76A.toInt() else 0xFFFFE6B0.toInt()
         outlined(c, "Lv" + Game.hl + " " + (if (w > 0) "◆" + w + " " else "") + (if (Game.tf.contains(id)) h.tf else h.nm), x, top - 3 * u, 8.5f * u, col, Paint.Align.CENTER, 2.5f * u)
     }
