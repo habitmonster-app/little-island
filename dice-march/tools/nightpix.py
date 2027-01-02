@@ -49,6 +49,13 @@ def emis(rgb):
     return np.clip((mx - .62) * 4, 0, 1) * np.clip((sat - .35) * 3, 0, 1)
 def load(p): return np.asarray(Image.open(p).convert('RGBA'), np.float32) / 255
 def save(a, p): Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8), 'RGBA').save(p, optimize=True)
+def round_edges(l, it=3):
+    """구름 모서리 둥글게: 곧게 잘린 끝(세로 줄)을 깎아요 (2027-01-03)"""
+    l = l.copy()
+    for _ in range(it):
+        op = l[..., 3] > .02; P_ = np.pad(op, 1); n = sum(np.roll(np.roll(P_, dy, 0), dx, 1) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx)[1:-1, 1:-1]
+        l[op & (n <= 4)] = 0
+    return l
 def sky_out(p):
     H = GT; yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); rs = np.random.RandomState(7)
     t = (yy / H)[..., None]
@@ -212,20 +219,43 @@ def grad_sky(top, hor, glo, sx, sy, sr, sun, stars=0.0, seed=3):
         for i in range(160):
             x, y = int(rs.rand() * W), int(rs.rand() ** 1.6 * H * .5); s[y, x] = np.minimum(1, s[y, x] + .5 * stars * (1 - y / (H * .5)))
     return np.dstack([np.clip(s, 0, 1), np.ones((H, W))])
-def cumulus_row(w=960, h=300, seed=1):
+def cumulus_row(w=960, h=300, seed=1, sun_left=True):
+    """낮 뭉게구름 한 줄 (가로로 이어짐). 2027-01-03 고침: 칸 안에 다 들어오게(세로로 잘린 끝 없음),
+    아래는 평평하게 자르지 않고 흩어지게, 해 쪽 밝고 반대쪽 은은한 5단 음영, 크기·모양 여러 가지."""
     out = np.zeros((h, w, 4), np.float32); r = np.random.RandomState(seed)
-    for k in range(5):
-        cw, ch = 260, 150; cy_, cx_ = np.mgrid[0:ch, 0:cw].astype(np.float32); m = np.zeros((ch, cw), np.float32)
-        for j in range(10):
-            bx = cw * (.25 + .5 * r.rand()); by = ch * (.58 + .12 * r.rand()); br = ch * (.16 + .14 * r.rand()) * (1.35 if j < 3 else 1)
-            m = np.maximum(m, 1 - np.hypot((cx_ - bx) / 1.3, cy_ - by) / br)
-        m = np.where(m > 0, m + (fbm(ch, cw, 10, seed * 10 + k, 3) - .5) * .16, -1); m = np.where(m > 0, m * np.clip((ch * .8 - cy_) / (ch * .08), 0, 1), -1)
-        lt = np.clip(.35 + (ch * .5 - cy_) / ch * 1.4 + m * .8, 0, .999)
-        cols = np.array([hexc(c) for c in ('ffffff', 'e4ecf6', 'c2d0e2', '9aacc4')])[np.clip(((1 - lt) * 4).astype(int), 0, 3)]
-        x0 = int(k * w / 5 + r.randint(-30, 30)) % w; y0 = r.randint(0, h - ch); a = (m > 0)
+    cols = np.array([hexc(c) for c in ('ffffff', 'f2f6fb', 'dde6f0', 'c4d2e2', 'a9bcd2')])
+    kinds = [(300, 150), (220, 120), (150, 86), (110, 64), (260, 110)]
+    order = r.permutation(len(kinds)); x0s = np.linspace(0, w, len(kinds), endpoint=False) + r.randint(-20, 20, len(kinds))
+    for k, (cw, ch) in zip(order, [kinds[i] for i in order]):
+        cw = int(cw * r.uniform(.85, 1.1)); ch = int(ch * r.uniform(.85, 1.1))
+        cy_, cx_ = np.mgrid[0:ch, 0:cw].astype(np.float32); m = np.full((ch, cw), -1.0, np.float32)
+        nb = 6 + int(cw / 40)
+        for j in range(nb):   # 봉우리 공들: 가운데가 높고 양끝은 낮게, 칸 가장자리에서 떨어지게
+            u = (j + .5) / nb; br = ch * (.2 + .22 * math.sin(math.pi * u) * r.uniform(.8, 1.15))
+            bx = cw * (.12 + .76 * u) + r.uniform(-6, 6); by = ch * .78 - br * .55 + r.uniform(-4, 4)
+            br = min(br, bx - 3, cw - 3 - bx, by - 3)
+            if br < 4: continue
+            m = np.maximum(m, 1 - np.hypot(cx_ - bx, (cy_ - by) * 1.08) / br)
+        base = ch * .78 + (fbm(ch, cw, 22, seed * 31 + int(k), 3) - .5) * ch * .3 + np.abs(np.sin(cx_ / cw * math.pi * r.randint(3, 6))) * ch * .06     # 아래쪽 테두리: 물결처럼
+        fade = np.clip((base - cy_) / (ch * .09), -1, 1)
+        m = np.where(m > 0, np.minimum(m + .12, fade * .6 + .4) + (fbm(ch, cw, 8, seed * 17 + int(k), 3) - .5) * .05, -1)
+        body = m > 0
+        # 아래 흩어짐: 띄엄띄엄 작은 도트 (체크 무늬 아님, 노이즈로)
+        wisp = (~body) & (fade > -.9) & (m > -.2) & (fbm(ch, cw, 3, seed * 7 + int(k), 2) > .6) & (cy_ > base - ch * .05) & (cy_ < base + ch * .12)
+        sx = -1 if sun_left else 1
+        lt = .55 + (-(cx_ - cw / 2) * sx / cw) * .9 * 0 + (ch * .45 - cy_) / ch * 1.3 + np.clip(m, 0, 1) * .5 + sx * (cx_ - cw / 2) / cw * .7
+        idx = np.clip(((1 - np.clip(lt, 0, .999)) * 5).astype(int), 0, 4)
+        idx = np.where(fade < .35, np.maximum(idx, 3), idx)   # 아래쪽은 그늘진 색
+        # 가장자리 한 칸은 살짝 밝게(햇빛 테두리): 해 쪽 윗면
+        col = cols[idx]
+        xo = int(x0s[list(order).index(k)]) % w; yo = r.randint(int(h * .05), max(int(h * .05) + 1, h - ch - 4))
+        a_ = body | wisp
+        col = np.where(wisp[..., None], cols[3], col)
         for yy_ in range(ch):
-            xs = (np.arange(cw) + x0) % w; row = a[yy_]
-            out[y0 + yy_, xs[row], :3] = cols[yy_, row]; out[y0 + yy_, xs[row], 3] = 1
+            row = a_[yy_]
+            if not row.any(): continue
+            xs = (np.arange(cw) + xo) % w
+            out[yo + yy_, xs[row], :3] = col[yy_, row]; out[yo + yy_, xs[row], 3] = np.where(wisp[yy_, row], .75, 1.0)
     return out
 def dayset(bgdir, z):
     if z not in DP: return
@@ -234,7 +264,7 @@ def dayset(bgdir, z):
     save(grad_sky(top, hor, 'e8f4f0', sx, 170, 16, 'fff8e0'), out('dsky'))
     save(grad_sky(EDAWN[0], EDAWN[1], EDAWN[2], 90, 560, 20, 'fff0c0', .35), out('esky'))
     save(grad_sky(EDUSK[0], EDUSK[1], EDUSK[2], 430, 540, 26, 'ffe0a0', .25), out('usky'))
-    save(cumulus_row(seed=len(z)), out('dcloud'))
+    save(cumulus_row(seed=len(z), sun_left=sx < 300), out('dcloud'))
     pd = dict(p); pd['rcol'] = rc if len(p['rcol']) == 4 else rc[:len(p['rcol'])] if p['rcol'] else []; pd['haze'] = hz; pd['texk'] = .07   # 낮 산은 얼룩 없이 매끈하게 (밤보다 잘 보여서)
     if pd['rcol']:
         n = len(pd['rcol']); save(ridges(pd, [0, 1] if n == 4 else list(range(n))), out('dridge'))
@@ -265,7 +295,7 @@ def run(bgdir, z):
         if z == 'grass': save(ridges(p, [2, 3], 900), out('far'))
         else: save(nightfar(D('far'), p, .75, .45), out('far'))
         save(nightfar(D('mid'), p, .6, .3), out('mid'))
-        c = nightfar(D('cloud'), p, 1.0, .35); c[..., 3] *= .75 if p.get('fx') == 'clouds' else .35; save(c, out('cloud'))
+        c = nightfar(D('cloud'), p, 1.0, .35); c[..., 3] *= .75 if p.get('fx') == 'clouds' else .35; save(round_edges(c), out('cloud'))
         m = D('mist'); m[..., :3] = m[..., :3] * amb * .6 + hexc(p['haze']) * .4; m[..., 3] *= .7; save(m, out('mist'))
         save(nighttower(D('tower'), p), out('tower'))
     for n in ('trees', 'ground'):
