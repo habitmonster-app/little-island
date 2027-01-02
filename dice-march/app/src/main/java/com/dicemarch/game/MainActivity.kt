@@ -161,7 +161,7 @@ class MainActivity : Activity() {
         intent?.getStringExtra("zone")?.toIntOrNull()?.let { Game.zone = it; Game.step = 1; World.keepArt() }
         intent?.getStringExtra("lv0")?.toIntOrNull()?.let { Game.lv[0] = it }   // 시험용: 공격력 훈련 레벨
         if (intent?.getStringExtra("calm") == "1") World.noSpawn = true   // 시험용: 몬스터 없이 걷기만
-        intent?.getStringExtra("star")?.toFloatOrNull()?.let { World.starEvery = it }   // 시험용: n초마다 별똥별 (파티가 올려다봐요)
+        intent?.getStringExtra("star")?.toFloatOrNull()?.let { World.starTest(it) }   // 시험용: n초마다 별똥별 (파티가 올려다봐요)
         intent?.getStringExtra("emo")?.toIntOrNull()?.let { k -> ui.postDelayed({ World.emo(k, 30f) }, 3500) }   // 시험용: 감정 몸짓 30초 (1 올려다보기 2 환호 3 어깨 처짐)
         if (intent?.getStringExtra("big") == "1") Game.bigForce = true   // 시험용: 다음 강화 한 번은 대성공
         intent?.getStringExtra("bl")?.toDoubleOrNull()?.let { Game.bossLost(it / 100) }

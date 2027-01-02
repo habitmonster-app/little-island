@@ -192,6 +192,7 @@ object World {
     private var starT = 25f; private var starAt = -9f; private var starX = 0f; private var starY = 0f
     fun emo(k: Int, t: Float) { emoK = k; emoT = t; emoAt = tod }
     var starEvery = 0f   // 시험용: n초마다 별똥별
+    fun starTest(sec: Float) { starEvery = sec; starT = 2f }
     var noSpawn = false  // 시험용: 몬스터 안 나오게 (감정 몸짓 사진)
     private val upAuraP = Paint().apply { isFilterBitmap = false; alpha = 235 }
     /** 대성공: 가운데 큰 도장 + 동전 터짐 + 작은 종소리 */
