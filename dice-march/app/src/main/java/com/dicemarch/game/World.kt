@@ -195,6 +195,7 @@ object World {
         for (m in z.n + listOf(z.e, z.b)) for (a in listOf("walk", "attack", "hit", "death")) l.add("m/" + m.first + "_" + a)
         for (n in listOf("sky", "cloud", "tower", "mist", "far", "mid", "trees", "ground", "blades", "ridge", "trees_em", "ground_em")) l.add("bg/" + z.z + "_" + n)
         if (z.z in SEA_Z && sea() != "summer") for (n in listOf("trees", "mid", "gtop")) l.add("bg/" + z.z + "_" + n + "_" + sea())
+        for (n in listOf("dsky", "esky", "usky", "dcloud", "dridge", "dfar", "dmid", "dtower")) l.add("bg/" + z.z + "_" + n)
         l.addAll(listOf("c/m_needle", "c/m_rock", "c/m_orb", "c/m_fire", "c/ember", "c/flame"))
         l.addAll(listOf("e/coin_spin", "e/explosion", "e/hit_spark", "e/glow_spark", "e/xp_gem", "e/coin_burst", "u/steps", "u/coin", "u/gem", "d/gold", "d/xp", "d/hold"))
         for (c in listOf("red", "yellow", "blue", "purple", "green")) { for (i in 1..6) l.add("d/" + c + "_" + i); l.add("d/glow_$c") }
@@ -1219,25 +1220,47 @@ object World {
     }
     private val GLOW = mapOf("rumi" to 0xFF963C, "serin" to 0x78C8FF, "orin" to 0xFFE070, "aria" to 0xF0A0F0, "lilia" to 0xFF8AC8, "gob" to 0x78DCFF, "echo" to 0xB88AFF, "jar" to 0xF0D088)
     /** 가로로 이어 그리기. 도트가 떨리지 않게 도트 칸에 맞춰요 */
-    private fun tileBg(c: Canvas, b: Bitmap, par: Float, top: Float, drift: Float = 0f) {
+    private fun tileBg(c: Canvas, b: Bitmap, par: Float, top: Float, drift: Float = 0f, p: Paint = bgP) {
         val w = b.width * 2f; val h = b.height * 2f; var x = -(((cam * par + drift) % w + w) % w)
-        while (x < ww) { val q = px2(x); dR.set(q, top, q + w, top + h); c.drawBitmap(b, null, dR, bgP); x += w }
+        while (x < ww) { val q = px2(x); dR.set(q, top, q + w, top + h); c.drawBitmap(b, null, dR, p); x += w }
     }
+    // ---------- 하루: 폰 시각대로 새벽(5~7시)·낮(7~17시)·노을(17~19시)·밤. 바뀔 때는 한 시간 동안 천천히 섞여요 ----------
+    var forceTod: Float? = null   // 시험용: 시각 (예 12 = 낮)
+    private fun hourNow(): Float = forceTod ?: java.util.Calendar.getInstance().let { it.get(java.util.Calendar.HOUR_OF_DAY) + it.get(java.util.Calendar.MINUTE) / 60f }
+    /** (지금 모습, 다음 모습, 섞는 비율). 0 밤, 1 새벽, 2 낮, 3 노을. 탑 안과 낮 그림이 없는 곳은 늘 밤 */
+    private fun todState(): Triple<Int, Int, Float> {
+        if (inTower() || Sprites["bg/" + zone().z + "_dsky"] == null) return Triple(0, 0, 0f)
+        val h = hourNow()
+        return when {
+            h < 4.5f || h >= 19.5f -> Triple(0, 0, 0f); h < 5.5f -> Triple(0, 1, h - 4.5f); h < 6.5f -> Triple(1, 1, 0f); h < 7.5f -> Triple(1, 2, h - 6.5f)
+            h < 16.5f -> Triple(2, 2, 0f); h < 17.5f -> Triple(2, 3, h - 16.5f); h < 18.5f -> Triple(3, 3, 0f); else -> Triple(3, 0, h - 18.5f)
+        }
+    }
+    private val TOD_AMB = intArrayOf(0, 0xC8A8BC, 0xFFFFFF, 0xDC9A7A); private val TOD_LAMP = floatArrayOf(1f, .35f, 0f, .75f)
+    private val tintP = arrayOf(bgP, Paint(bgP).apply { colorFilter = PorterDuffColorFilter(0xFFE8C8D4.toInt(), PorterDuff.Mode.MULTIPLY) }, bgP, Paint(bgP).apply { colorFilter = PorterDuffColorFilter(0xFFF4B894.toInt(), PorterDuff.Mode.MULTIPLY) })
+    private val skyR = RectF()
     private fun drawBg(c: Canvas) {
-        val gt = px2(gTop()); val sky = bg("sky") ?: return
+        val (a, b, f) = todState()
+        drawBgState(c, a)
+        if (a != b && f > 0f) { skyR.set(0f, 0f, ww, px2(gTop()) + 2); c.saveLayerAlpha(skyR, (f * 255).toInt()); drawBgState(c, b); c.restore() }
+    }
+    /** 한 모습의 뒤 배경: 하늘 → 별 → 구름 → 먼 능선 → 먼 풍경 → 탑 → 뒷줄 → 안개 */
+    private fun drawBgState(c: Canvas, st: Int) {
+        val d = st != 0; val pre = if (d) "d" else ""; val p = tintP[st]
+        val gt = px2(gTop()); val sky = bg(when (st) { 1 -> "esky"; 2 -> "dsky"; 3 -> "usky"; else -> "sky" }) ?: bg("sky") ?: return
         val sw = sky.width * 2f; val sh = sky.height * 2f; val sy = gt - sh
         if (sy > 0) { fill.color = sky.getPixel(2, 0) or 0xFF000000.toInt(); c.drawRect(0f, 0f, ww, sy + 1, fill) }
         dR.set(0f, sy, sw, gt); c.drawBitmap(sky, null, dR, bgP)
         if (ww > sw) { c.save(); c.scale(-1f, 1f, sw, 0f); c.drawBitmap(sky, null, dR, bgP); c.restore() }   // 넓은 화면은 거울처럼 이어서
-        if (!inTower()) drawStars(c, sy, gt)
-        fun at(n: String, par: Float, dy: Float, drift: Float = 0f) { bg(n)?.let { tileBg(c, it, par, dy, drift) } }
+        if (st == 0 && !inTower()) drawStars(c, sy, gt)
+        fun at(n: String, par: Float, dy: Float, drift: Float = 0f, pp: Paint = p) { bg(n)?.let { tileBg(c, it, par, dy, drift, pp) } }
         fun hOf(n: String) = (bg(n)?.height ?: 0) * 2f
-        at("cloud", .06f, gt - hOf("cloud"), tod * 5)
-        at("ridge", .035f, gt - hOf("ridge"))
-        at("far", .08f, gt - hOf("far"))
-        bg("tower")?.let { t -> val tx = px2(ww * .72f); val th = t.height * 2f; dR.set(tx, gt - th, tx + t.width * 2f, gt); c.drawBitmap(t, null, dR, bgP); glow(c, tx + t.width, gt - th + 10, 56f + 6 * sin(tod * 3), 0xFFBE5A, .42f) }
-        at("mid", .28f, gt - hOf("mid") + 4)
-        at("mist", .4f, gt - 112, tod * 14)
+        if (d) at("dcloud", .05f, gt - 1100, tod * 6) else at("cloud", .06f, gt - hOf("cloud"), tod * 5)
+        at(pre + "ridge", .035f, gt - hOf(pre + "ridge"))
+        at(pre + "far", .08f, gt - hOf(pre + "far"))
+        bg(pre + "tower")?.let { t -> val tx = px2(ww * .72f); val th = t.height * 2f; dR.set(tx, gt - th, tx + t.width * 2f, gt); c.drawBitmap(t, null, dR, p); glow(c, tx + t.width, gt - th + 10, 56f + 6 * sin(tod * 3), 0xFFBE5A, if (st == 2) .22f else .42f) }
+        at(pre + "mid", .28f, gt - hOf(pre + "mid") + 4)
+        if (!d) at("mist", .4f, gt - 112, tod * 14)
     }
     /** 어둠 속에 칠해질 앞쪽 배경: 나무 줄, 안개, 땅 (World.nightLight 안에서 그려요) */
     private fun drawBgFront(c: Canvas) {
@@ -1266,39 +1289,58 @@ object World {
     private val mulP = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.MULTIPLY) }
     private val nightM = Matrix(); private val nightS = HashMap<String, RadialGradient>(); private val nightR = RectF()
     /** 등불 빛 둥근 띠: 도트처럼 12칸으로 끊어진 빛. k = 땅속에서 줄어드는 빛 */
-    private fun nightShader(z: String, k: Float): RadialGradient = nightS.getOrPut(z + k) {
-        val a = NIGHT[z] ?: 0x303040; val ar = (a shr 16 and 255) / 255f; val ag = (a shr 8 and 255) / 255f; val ab = (a and 255) / 255f
+    /** 지금 달빛(어둠) 색과 등불 세기: 하루 모습 둘을 섞어요 */
+    private fun nightNow(): Pair<Int, Float> {
+        val (a, b, f) = todState(); val z = zone().z
+        fun amb(st: Int) = if (st == 0) (NIGHT[z] ?: 0x303040) else TOD_AMB[st]
+        val fa = (f * 16).toInt() / 16f   // 16칸으로 끊어서 (그라데이션을 다시 만들지 않게)
+        val x = amb(a); val y = amb(b)
+        fun mix(sh: Int) = (((x shr sh) and 255) * (1 - fa) + ((y shr sh) and 255) * fa).toInt()
+        return Pair((mix(16) shl 16) or (mix(8) shl 8) or mix(0), TOD_LAMP[a] * (1 - fa) + TOD_LAMP[b] * fa)
+    }
+    private fun nightShader(a: Int, lampK: Float, k: Float): RadialGradient = nightS.getOrPut(a.toString() + "_" + lampK + "_" + k) {
+        val ar = (a shr 16 and 255) / 255f; val ag = (a shr 8 and 255) / 255f; val ab = (a and 255) / 255f
         val n = 12; val cols = IntArray(n * 2); val pos = FloatArray(n * 2)
         for (i in 0 until n) {
-            val l = (1 - i / n.toFloat()).pow(1.9f) * k
+            val l = (1 - i / n.toFloat()).pow(1.9f) * k * lampK
             fun ch(am: Float, w: Float) = (min(1f, am + l * w * 2.1f) * 255).toInt()
             val col = 0xFF000000.toInt() or (ch(ar, 1f) shl 16) or (ch(ag, .76f) shl 8) or ch(ab, .48f)
             cols[i * 2] = col; cols[i * 2 + 1] = col; pos[i * 2] = i / n.toFloat(); pos[i * 2 + 1] = (i + 1) / n.toFloat()
         }
+        if (nightS.size > 120) nightS.clear()
         RadialGradient(0f, 0f, 1f, cols, pos, Shader.TileMode.CLAMP)
     }
     private fun lampX() = px2(hx() + 44 + sin(tod * 1.3f) * 4)
     private fun lampY() = px2(lane() - 88 + sin(tod * 2.1f) * 6)
     /** 어둠 칠하기 칸은 나무 줄과 전투 줄만 (하늘 틈이 있는 곳). 그 아래 땅은 꽉 차 있어서 칸 없이 바로 곱해요 (배터리·끊김) */
-    private fun nightBegin(c: Canvas) { nightR.set(0f, gTop() - 560, ww, px2(gTop()) + 40); c.saveLayer(nightR, null) }
+    private var nightOn = true; private var nAmb = 0; private var nLamp = 1f
+    private fun nightBegin(c: Canvas) {
+        val (a, k) = nightNow(); nAmb = a; nLamp = k
+        nightOn = !(a == 0xFFFFFF && k <= 0f)   // 한낮에는 어둠 칠하기를 건너뛰어요 (배터리)
+        nightR.set(0f, gTop() - 560, ww, px2(gTop()) + 40); if (nightOn) c.saveLayer(nightR, null)
+    }
     private fun nightEnd(c: Canvas) {
-        val z = zone().z; val lx = lampX(); val ly = lampY(); val gt = px2(gTop()) + 12
+        val lx = lampX(); val ly = lampY(); val gt = px2(gTop()) + 12
+        if (!nightOn) { dR.set(lx - 10, ly - 12, lx + 10, ly + 12); c.drawBitmap(lampBmp, null, dR, lampOffP); return }
         val R = if (inTower()) 460f else 340f
         nightM.setScale(R / .8f, R / 1.1f); nightM.postTranslate(lx, ly)
-        val sh1 = nightShader(z, 1f); sh1.setLocalMatrix(nightM); mulP.shader = sh1; c.drawRect(0f, nightR.top, ww, min(nightR.bottom, gt + 24), mulP)
-        if (nightR.bottom > gt + 24) { val sh2 = nightShader(z, .55f); sh2.setLocalMatrix(nightM); mulP.shader = sh2; c.drawRect(0f, gt + 24, ww, nightR.bottom, mulP) }
+        val sh1 = nightShader(nAmb, nLamp, 1f); sh1.setLocalMatrix(nightM); mulP.shader = sh1; c.drawRect(0f, nightR.top, ww, min(nightR.bottom, gt + 24), mulP)
+        if (nightR.bottom > gt + 24) { val sh2 = nightShader(nAmb, nLamp, .55f); sh2.setLocalMatrix(nightM); mulP.shader = sh2; c.drawRect(0f, gt + 24, ww, nightR.bottom, mulP) }
         mulP.shader = null; c.restore()
         // 그 아래 땅: 칸 밖에서 다시 그리고 바로 곱해요 (땅은 빈틈이 없어요)
         c.save(); c.clipRect(0f, nightR.bottom, ww, wh + 10); drawGround(c)
-        val sh3 = nightShader(z, .15f); sh3.setLocalMatrix(nightM); mulP.shader = sh3; c.drawRect(0f, nightR.bottom, ww, wh + 10, mulP); mulP.shader = null; c.restore()
+        val sh3 = nightShader(nAmb, nLamp, .15f); sh3.setLocalMatrix(nightM); mulP.shader = sh3; c.drawRect(0f, nightR.bottom, ww, wh + 10, mulP); mulP.shader = null; c.restore()
         // 스스로 빛나는 것(용암, 수정, 촛불, 창문)은 어둠 위에 다시
         val gtt = px2(gTop())
-        bg("trees_em")?.let { tileBg(c, it, .55f, gtt - (bg("trees")?.height ?: 0) * 2f + 8) }
-        bg("ground_em")?.let { tileBg(c, it, 1f, gtt) }
-        // 금빛 주사위 등불 (탑 꼭대기의 빛과 같은 빛)
-        glow(c, lx, ly, 80f + 3 * sin(tod * 7), 0xFFB050, .5f)
-        dR.set(lx - 10, ly - 12, lx + 10, ly + 12); c.drawBitmap(lampBmp, null, dR, bgP)
+        if (nAmb != 0xFFFFFF) {
+            bg("trees_em")?.let { tileBg(c, it, .55f, gtt - (bg("trees")?.height ?: 0) * 2f + 8) }
+            bg("ground_em")?.let { tileBg(c, it, 1f, gtt) }
+        }
+        // 금빛 주사위 등불 (탑 꼭대기의 빛과 같은 빛). 낮에는 꺼져 있어요
+        if (nLamp > 0f) glow(c, lx, ly, 80f + 3 * sin(tod * 7), 0xFFB050, .5f * nLamp)
+        dR.set(lx - 10, ly - 12, lx + 10, ly + 12); c.drawBitmap(lampBmp, null, dR, if (nLamp > .3f) bgP else lampOffP)
     }
+    private val lampOffP = Paint(bgP).apply { colorFilter = PorterDuffColorFilter(0xFFB09070.toInt(), PorterDuff.Mode.MULTIPLY) }
     private val lampBmp: Bitmap by lazy {
         val pat = listOf("..........", "..........", ".########.", "#gggggggg#", "#gwggggwg#", "#gggggggg#", "#ggggwggg#", "#gggggggg#", "#gwggggwg#", "#gggggggg#", ".########.", "..........")
         Bitmap.createBitmap(10, 12, Bitmap.Config.ARGB_8888).apply { pat.forEachIndexed { y, r -> r.forEachIndexed { x, ch -> when (ch) { '#' -> setPixel(x, y, 0xFF6A3A12.toInt()); 'g' -> setPixel(x, y, 0xFFFFC34A.toInt()); 'w' -> setPixel(x, y, 0xFFFFF6D0.toInt()) } } } }
@@ -1434,7 +1476,7 @@ object World {
         }
     }
     private fun drawBlades(c: Canvas) { bg("blades")?.let { tileBg(c, it, 1f, px2(gTop()) - it.height * 2f + 20) } }
-    private fun drawFlies(c: Canvas) { if ((zone().z == "grass" || zone().z == "moss" || zone().z == "swamp") && sea() == "summer") drawFireflies(c); drawSeason(c) }
+    private fun drawFlies(c: Canvas) { if ((zone().z == "grass" || zone().z == "moss" || zone().z == "swamp") && sea() == "summer" && nLamp > 0f) drawFireflies(c); drawSeason(c) }
 
     private fun shadow(c: Canvas, x: Float, y: Float, w: Float) { fill.color = 0x59000000; dR.set(x - w, y - 2 - w * .32f, x + w, y - 2 + w * .32f); c.drawOval(dR, fill) }
 

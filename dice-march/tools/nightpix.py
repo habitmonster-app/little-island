@@ -42,6 +42,7 @@ def fbm(h, w, cell, seed, oct=5, wrap=False):
     for o in range(oct): s = s + vnoise(h, w, max(2, cell >> o), seed + o, wrap) * a; t += a; a *= .55
     return s / t
 def q(v, n): return np.round(v * n) / n
+fbm_ = None
 def emis(rgb):
     mx = rgb.max(-1); mn = rgb.min(-1); sat = (mx - mn) / np.maximum(mx, 1e-3)
     return np.clip((mx - .62) * 4, 0, 1) * np.clip((sat - .35) * 3, 0, 1)
@@ -180,6 +181,70 @@ def seasons(bgdir, z):
         g = season(gr, sea, 4)
         if sea == 'winter': g[:5, :, :3] = g[:5, :, :3] * .25 + np.array([.88, .92, 1.0]) * .75
         save(g, out('gtop_' + sea))
+# ---------- 낮·새벽·노을 (폰 시각대로, 2027-01-03 사용자 "낮도 저런 식으로") ----------
+# 낮 그림 한 벌(<z>_d*)을 굽고, 새벽·노을은 게임에서 같은 낮 그림에 색만 곱해요. 하늘만 새벽(_esky)·노을(_usky) 따로.
+DP = dict(   # top/hor 하늘, rc 능선 4칸(먼→가까운), haze, tint 먼 풍경 곱할 색
+ grass=('2f6fd0', 'a8d8f0', ['8aa4cc', '7390b8', '5a7a98', '476a78'], '9ab8d8', 'ffffff'),
+ moss=('2a7a8a', 'a8dcc8', ['7aa8a0', '5a8c84', '467468', '34584e'], '90c0b0', 'e8fff0'),
+ sand=('3a8ad8', 'f0e0b8', ['d8b890', 'c49a70', 'a87a58', '8a6046'], 'e8d0a8', 'fff4e0'),
+ snow=('4a8ae0', 'e0f0ff', ['b8cce8', '98b0d8', '7a94c0', '5c78a4'], 'd0e0f4', 'f4f8ff'),
+ lava=('5a4a4a', 'd89060', ['8a5a4a', '6e4438', '52322a', '3a221c'], 'b07a5a', 'ffe0c8'),
+ grave=('5a6a8a', 'c0c4d0', ['8a8ca0', '707488', '585c70', '444858'], 'a8acbc', 'e8ecf4'),
+ crystal=('6a5ad0', 'f0c8f0', ['b098d8', '9078c0', '7260a4', '564886'], 'd0b8e8', 'fff0ff'),
+ coast=('4a6a8a', 'c8d8e0', ['8aa0b0', '708898', '58707e', '445866'], 'a8bcc8', 'eef4f8'),
+ cloud=('2a7ae8', 'e8f4ff', ['c8daf4', 'a8c0e8', '88a4d8', '6a88c0'], 'dce8f8', 'ffffff'),
+ swamp=('5a7a4a', 'd0d8a0', ['8a9a6a', '6e8054', '566842', '405032'], 'b0bc8a', 'f4f8e0'),
+ shadow=('4a3a4a', 'c09090', ['806070', '684c5c', '503a48', '3c2a36'], 'a88088', 'f0dcdc'),
+ spire=('2a5ad8', 'c8d8ff', ['98a8e0', '7a8cd0', '5e70b8', '46589c'], 'b8c4f0', 'f8f8ff'),
+)
+EDAWN = ('1c2a5c', 'f0a0a0', 'ffd0a0'); EDUSK = ('2a1a4a', 'ff8a4a', 'ffc070')
+def grad_sky(top, hor, glo, sx, sy, sr, sun, stars=0.0, seed=3):
+    H = GT; yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); t = (yy / H)[..., None]
+    s = hexc(top) * (1 - t) ** 1.2 + hexc(hor) * (1 - (1 - t) ** 1.2) + np.clip((t - .7) / .3, 0, 1) ** 2 * (hexc(glo) - hexc(hor))
+    s = q(s, 48); d = np.hypot(xx - sx, yy - sy)
+    s = s + q(np.clip(1 - d / (sr * 9), 0, 1) ** 2.2, 14)[..., None] * hexc(glo) * .45; s[d < sr] = hexc(sun)
+    if stars:
+        rs = np.random.RandomState(seed)
+        for i in range(160):
+            x, y = int(rs.rand() * W), int(rs.rand() ** 1.6 * H * .5); s[y, x] = np.minimum(1, s[y, x] + .5 * stars * (1 - y / (H * .5)))
+    return np.dstack([np.clip(s, 0, 1), np.ones((H, W))])
+def cumulus_row(w=960, h=300, seed=1):
+    out = np.zeros((h, w, 4), np.float32); r = np.random.RandomState(seed)
+    for k in range(5):
+        cw, ch = 260, 150; cy_, cx_ = np.mgrid[0:ch, 0:cw].astype(np.float32); m = np.zeros((ch, cw), np.float32)
+        for j in range(10):
+            bx = cw * (.25 + .5 * r.rand()); by = ch * (.58 + .12 * r.rand()); br = ch * (.16 + .14 * r.rand()) * (1.35 if j < 3 else 1)
+            m = np.maximum(m, 1 - np.hypot((cx_ - bx) / 1.3, cy_ - by) / br)
+        m = np.where(m > 0, m + (fbm(ch, cw, 10, seed * 10 + k, 3) - .5) * .16, -1); m = np.where(m > 0, m * np.clip((ch * .8 - cy_) / (ch * .08), 0, 1), -1)
+        lt = np.clip(.35 + (ch * .5 - cy_) / ch * 1.4 + m * .8, 0, .999)
+        cols = np.array([hexc(c) for c in ('ffffff', 'e4ecf6', 'c2d0e2', '9aacc4')])[np.clip(((1 - lt) * 4).astype(int), 0, 3)]
+        x0 = int(k * w / 5 + r.randint(-30, 30)) % w; y0 = r.randint(0, h - ch); a = (m > 0)
+        for yy_ in range(ch):
+            xs = (np.arange(cw) + x0) % w; row = a[yy_]
+            out[y0 + yy_, xs[row], :3] = cols[yy_, row]; out[y0 + yy_, xs[row], 3] = 1
+    return out
+def dayset(bgdir, z):
+    if z not in DP: return
+    top, hor, rc, hz, tint = DP[z]; out = lambda n: os.path.join(bgdir, f'{z}_{n}.png'); D = lambda n: load(os.path.join(DAY, f'{z}_{n}.png'))
+    p = P[z]; sx = 110 if p['mx'] < 270 else 430
+    save(grad_sky(top, hor, 'e8f4f0', sx, 170, 16, 'fff8e0'), out('dsky'))
+    save(grad_sky(EDAWN[0], EDAWN[1], EDAWN[2], 90, 560, 20, 'fff0c0', .35), out('esky'))
+    save(grad_sky(EDUSK[0], EDUSK[1], EDUSK[2], 430, 540, 26, 'ffe0a0', .25), out('usky'))
+    save(cumulus_row(seed=len(z)), out('dcloud'))
+    pd = dict(p); pd['rcol'] = rc if len(p['rcol']) == 4 else rc[:len(p['rcol'])] if p['rcol'] else []; pd['haze'] = hz
+    if pd['rcol']:
+        n = len(pd['rcol']); save(ridges(pd, [0, 1] if n == 4 else list(range(n))), out('dridge'))
+    if z == 'grass': save(ridges(pd, [2, 3], 900), out('dfar'))
+    else:
+        f = D('far'); f[..., :3] = f[..., :3] * hexc(tint) * .95 * .75 + hexc(hz) * .25; save(f, out('dfar'))
+    m = D('mid'); m[..., :3] = m[..., :3] * hexc(tint) * .9 + hexc(hz) * .1; save(m, out('dmid'))
+    t = D('tower'); h, w = t.shape[:2]; op = t[..., 3] > .5; xs = np.arange(w)[None, :].repeat(h, 0).astype(np.float32)
+    Lr = np.where(op.any(1), np.argmax(op, 1), 0)[:, None]; Rr = np.where(op.any(1), w - 1 - np.argmax(op[:, ::-1], 1), 0)[:, None]
+    u = np.clip((xs - Lr) / np.maximum(1, Rr - Lr), 0, 1); side = (1 - u) if sx < 300 else u
+    t[..., :3] = t[..., :3] * (.8 + .35 * np.round(side * 3) / 3)[..., None] * .95 + hexc(hz) * .1
+    P_ = np.pad(op, 1); ol = np.zeros_like(P_)
+    for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)): ol |= np.roll(np.roll(P_, dy, 0), dx, 1)
+    ol = (ol & ~P_)[1:-1, 1:-1]; t[ol] = [*(hexc(hz) * .3), 1]; save(t, out('dtower'))
 def run(bgdir, z):
     p = P[z]; D = lambda n: load(os.path.join(DAY, f'{z}_{n}.png')); out = lambda n: os.path.join(bgdir, f'{z}_{n}.png')
     IN = p.get('indoor', 0); amb = hexc(p['amb'])
@@ -204,6 +269,7 @@ def run(bgdir, z):
         if e.max() > .5 and (e > .5).sum() > 30: save(np.dstack([l[..., :3], e]), out(n + '_em'))
         elif os.path.exists(out(n + '_em')): os.remove(out(n + '_em'))
     if z in SEASON_ZONES: seasons(bgdir, z)
+    if not IN: dayset(bgdir, z)
     print(z, 'AMB', '0x%02X%02X%02X' % tuple((amb * .42 * 255).astype(int)))
 if __name__ == '__main__':
     bgdir = sys.argv[1]; zs = sys.argv[2:] or list(P)
