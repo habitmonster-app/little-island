@@ -33,7 +33,7 @@ class LampD(private val dp: Float) : Drawable() {
         } else { p.color = 0xFF121428.toInt(); c.drawRoundRect(r, rad, rad, p) }
         // 금선 두 겹 (불 꺼진 등은 차가운 회청색)
         p.style = Paint.Style.STROKE; p.strokeWidth = dp * 1.3f; p.color = if (on) 0xFFC9A45C.toInt() else 0xFF3A3D62.toInt(); c.drawRoundRect(r, rad, rad, p)
-        r.inset(dp * 2.6f, dp * 2.6f); p.strokeWidth = dp * .8f; p.color = if (on) 0x967A6236 else 0x9624274A.toInt(); c.drawRoundRect(r, rad * .6f, rad * .6f, p)
+        r.inset(dp * 2.6f, dp * 2.6f); p.strokeWidth = dp * .8f; p.color = if (on) 0x967A6236.toInt() else 0x9624274A.toInt(); c.drawRoundRect(r, rad * .6f, rad * .6f, p)
     }
     override fun setAlpha(a: Int) {}
     override fun setColorFilter(f: ColorFilter?) {}
