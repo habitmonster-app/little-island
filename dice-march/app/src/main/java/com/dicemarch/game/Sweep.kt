@@ -55,7 +55,7 @@ object Sweep {
         while (k < ms.size) {
             val g = ms.subList(k, min(k + 3, ms.size)).map { it.id }
             val zi = Data.mates[k].cls.let { c -> World.ZONES.indexOfFirst { c.startsWith(it.nm) } }.coerceAtLeast(0)
-            segs.add(Seg("동료_" + g.joinToString("+") { it.removePrefix("m_") }, listOf(hs[k % hs.size].id, hs[(k + 7) % hs.size].id) + g, k % 2 == 0, 0, zi + (if (k % 2 == 0 && zi >= World.ROAD) World.TOWER_N else 0)))
+            segs.add(Seg("동료_" + g.joinToString("+") { it.removePrefix("m_") }, listOf(hs[k % hs.size].id, hs[(k + 7) % hs.size].id) + g, k % 2 == 0, 0, zi + (if (k % 2 == 0 && zi >= World.ROAD) World.LOOP.size else 0)))
             k += 3
         }
         if (only != null && only != "1") segs.retainAll { s -> only.split(",").any { s.name.startsWith(it) } }

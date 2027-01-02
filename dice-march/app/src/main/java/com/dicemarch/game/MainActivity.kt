@@ -47,7 +47,7 @@ class MainActivity : Activity() {
     private val mulBtns = ArrayList<Button>()
     private val tabBtns = ArrayList<Pair<LinearLayout, TextView>>(); private val tabDots = HashMap<Int, View>()
     private var builtZk = -1
-    /** 구역 수련이 새로 열리거나 탑의 힘이 오르면 강화 목록을 다시 만들어요 */
+    /** 구역 수련이 새로 열리거나 원정의 힘이 오르면 강화 목록을 다시 만들어요 */
     private fun zKey() = Game.zNext() * 1000 + Game.laps()
     private var builtInv = -1; private var builtHero = -1; private var builtShop = -1
     private val tick = object : Runnable { override fun run() {
@@ -121,7 +121,7 @@ class MainActivity : Activity() {
             val s = min(width, height) / 390f
             World.vw = width / s; World.vh = height / s; World.fieldH = height / s; World.top = if (wp) 34f else 0f; World.wallpaper = wp
             World.Z = World.pickZ(.38f, s)  // 사용자 2026-12-26: "캐릭이 좀 더 작았으면, 좀 더 멀리서 본다는 느낌" → .6 에서 줄임 (앱만, 배경화면은 .6 그대로). 도트가 고르게 보이려면 1080 폭에서 .54 아니면 .36 뿐이라 .36 쪽
-            Sweep.frame { World.tick(SystemClock.uptimeMillis()); if (!Pace.on || Pace.frames % 8 == 0L) World.render(c, s) }   // 시험(Pace): 그림은 가끔만 그려 빨리 돌려요
+            Sweep.frame { World.tick(SystemClock.uptimeMillis()); if (!Pace.on || Pace.frames % 30 == 0L) World.render(c, s) }   // 시험(Pace): 그림은 가끔만 그려 빨리 돌려요
             postInvalidateOnAnimation()
         }
         override fun onTouchEvent(e: MotionEvent): Boolean {
@@ -139,7 +139,7 @@ class MainActivity : Activity() {
         if (!BuildConfig.DEBUG) intent?.replaceExtras(null as Bundle?)  // 출시 빌드: 시험용 장치(demo, tab, roll…) 끔
         // 시험용으로 연 화면(demo, tab, dlg…)에선 안내가 끼어들지 않게 전부 열어 둬요
         if (intent?.extras?.isEmpty == false && intent?.getStringExtra("guide") == null && intent?.getStringExtra("ff") == null) Game.tabAll = true
-        intent?.getStringExtra("ff")?.toIntOrNull()?.let { n -> World.ff = n; Pace.on = true; if (intent?.getStringExtra("nocard") == null) Pace.onGate = { ui.postDelayed({ tomorrowCard(false) }, 400) }; Pace.out = getExternalFilesDir("pace"); Game.guide = 99; Game.introSeen = true; Game.noInterUntil = System.currentTimeMillis() + 30 * Game.ADS_OFF_MS }   // 시험용: 새 게임 빠르게 돌려 보기 (광고가 가리지 않게)
+        intent?.getStringExtra("ff")?.toIntOrNull()?.let { n -> World.ff = n; Pace.on = true; intent?.getStringExtra("pday")?.toDoubleOrNull()?.let { Pace.DAY = it }; if (intent?.getStringExtra("nocard") == null) Pace.onGate = { ui.postDelayed({ tomorrowCard(false) }, 400) }; Pace.out = getExternalFilesDir("pace"); Game.guide = 99; Game.introSeen = true; Game.noInterUntil = System.currentTimeMillis() + 30 * Game.ADS_OFF_MS }   // 시험용: 새 게임 빠르게 돌려 보기 (광고가 가리지 않게)
         // guide=<단계>: 0 환영, 1 훈련, 2 화면 누르기, 3 주사위, 4 배경화면, 5 영웅, 6 상점, 7 장비, 8 패시브
         intent?.getStringExtra("guide")?.toIntOrNull()?.let { n -> val z = intArrayOf(0, 0, 0, 1, 1, 2, 3, 4, 5).getOrElse(n) { 5 }
             Game.tabAll = false; Game.tabFree = false; Game.guide = n; Game.guideRw = 0; Game.zone = z; Game.step = 3; Game.tabsSeen = z; if (n <= 1) { for (i in 0..3) Game.lv[i] = 0; Game.gold = 120.0; World.goldShown = 120.0; Game.crystals = 0.0 } }
@@ -1049,7 +1049,7 @@ class MainActivity : Activity() {
     /** 지금 구역 보스의 앞모습 (현상금 보스 줄에 써요) */
     private fun bossIcon(): android.graphics.drawable.Drawable? {
         val name = "m/" + World.zone().b.first + "_walk"; val bm = Sprites[name] ?: return ico("pot_atk")
-        return crop(name, bm.height / 4, 0, 0)
+        return cropFull(bm, bm.height / 4)   // 몸만 잘라 크게 (몬스터 칸에 여유가 생겨 칸째로 쓰면 작아져요)
     }
     private fun chipLine(icon: android.graphics.drawable.Drawable?, t: String, sub: String, chip: String, gem: Boolean = false, gold: Boolean = false,
                          act: String? = null, actCol: Int = 0xFF3F6E58.toInt(), on: Boolean = true, dim: Boolean = false, onAct: (() -> Unit)? = null): View {
@@ -1253,11 +1253,11 @@ class MainActivity : Activity() {
                     t1.setTextColor(0xFF8D8A99.toInt()); setBtn(b, "잠김", false)
                 }
             }
-            // 탑 보상: 탑의 힘 (탑에 들어설 때, 그 뒤 60층마다)
+            // 원정의 힘 (13구역에 들어설 때, 그 뒤 6구역마다)
             row(iconView(uIcon("ico_tower") ?: die("gold", 6)).apply { if (Game.laps() == 0) alpha = .35f }, false, null, null, { }) { t1, t2, _, b ->
                 val n = Game.laps()
-                if (n == 0) { t1.text = "탑의 힘"; t2.text = "12구역 문지기를 넘어 탑에 들어서면 1단계 · 사라지지 않아요"; t1.setTextColor(0xFF8D8A99.toInt()); setBtn(b, "잠김", false) }
-                else { t1.text = "탑의 힘 " + n + "단계"; t2.text = "공격·체력·골드 +" + n * 5 + "% · 탑 " + Game.nextLapFloor() + "층에 오르면 +" + (n + 1) * 5 + "%"; t1.setTextColor(0xFFE6CF9A.toInt()); setBtn(b, "영원히", false, true) }
+                if (n == 0) { t1.text = "원정의 힘"; t2.text = "12구역 문지기를 넘어 13구역에 들어서면 1단계 · 사라지지 않아요"; t1.setTextColor(0xFF8D8A99.toInt()); setBtn(b, "잠김", false) }
+                else { t1.text = "원정의 힘 " + n + "단계"; t2.text = "공격·체력·골드 +" + n * 5 + "% · " + Game.nextLapZone() + "구역에 닿으면 +" + (n + 1) * 5 + "%"; t1.setTextColor(0xFFE6CF9A.toInt()); setBtn(b, "영원히", false, true) }
             }
         }
         row(iconView(crop("h/bolt_pt", 48, 0, 0)), false, null, null, { setWallpaper() }) { t1, t2, _, b ->
