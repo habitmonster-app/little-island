@@ -212,6 +212,15 @@ object Data {
         A("glow_shrimp", 'd', "꼬리 튕기기", "꼬리를 튕겨 빠르게 두 번 찔러요.", .55, hits = 2)
         A("glow_squid", 'o', "빛 구름", "빛 구름을 뿜어 적을 잠깐 느리게 해요.", .8, frz = .4f, col = 0xFF8AF0FF.toInt())
         A("pufferfish", 't', "가시 부풀기", "가시를 세우고 튕겨 날아가요. 옆의 적도 맞아요.", .85, splash = .5, col = 0xFFF8F0D8.toInt())
+        // 2027-01-03 새 길 5묶음 (tools/monpix9.py): 잊힌 지하 도시 · 깊은 광산
+        A("lamp_keeper", 'o', "등불 흔들기", "등불 빛 구슬을 날려 적을 잠깐 느리게 해요.", .85, frz = .35f, col = 0xFFFFD27A.toInt())
+        A("stone_lion", 'd', "돌사자 덮치기", "돌 앞발로 크게 덮쳐요.", 1.15)
+        A("jar_imp", 't', "항아리 보물 던지기", "뚜껑을 열어 반짝이는 것을 던져요. 옆의 적도 맞아요.", .85, splash = .5, col = 0xFFFFD86A.toInt())
+        A("bell_spirit", 'n', "종소리", "종소리 고리를 보내 적을 잠깐 멈칫하게 해요.", .85, frz = .4f, col = 0xFFFFE8B0.toInt())
+        A("mole_miner", 'd', "곡괭이 찍기", "곡괭이로 크게 한 번 찍어요.", 1.2)
+        A("coal_sprite", 'f', "석탄 불씨", "불씨를 튀겨요. 옆의 적도 많이 맞아요.", .8, splash = .6, col = 0xFFFF8A2E.toInt())
+        A("mine_canary", 'n', "노란 깃털", "노란 깃털을 곧게 날려요.", 1.1, col = 0xFFF8D83A.toInt())
+        A("pangolin", 'd', "비늘 구르기", "몸을 말아 굴러가 세 번 부딪쳐요.", .37, hits = 3)
         addMates(World.ZONES)
     }
     private val way = mapOf('d' to "몸으로 부딪치기", 'n' to "침 쏘기", 'o' to "구슬 쏘기", 't' to "높이 던지기", 'f' to "불덩이")

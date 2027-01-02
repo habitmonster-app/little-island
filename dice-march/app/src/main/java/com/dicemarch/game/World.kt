@@ -1502,6 +1502,7 @@ object World {
         }
     }
     private val entP = Paint().apply { isAntiAlias = true; style = Paint.Style.STROKE }
+    private val dirtP = Paint().apply { isAntiAlias = false; style = Paint.Style.FILL }
     /**
      * 새 길 몬스터 등장 (2027-01-03, RoadMon.ENT): f 높이서 날아 내려와요, r 물(땅) 속에서 솟아올라요(그 전엔 물결만), d 천장에서 실을 타고 내려와요.
      * 화면 오른쪽에서 다가오는 동안만 달라지고, 싸울 자리에 오면 보통 몬스터와 같아요
@@ -1516,7 +1517,10 @@ object World {
             'f' -> { val k = ((x - ww * .5f) / (ww * .52f)).coerceIn(0f, 1f); c.translate(0f, -k * k * 90f) }
             'r' -> {
                 val e = ((ww * .9f - x) / (ww * .14f)).coerceIn(0f, 1f)
-                if (e < 1f) { entP.strokeWidth = 2f * u; entP.color = 0xFFCFE8FF.toInt(); for (q in 0..1) { val ph = (tod * 1.4f + q * .5f) % 1f; val r = d * (.18f + ph * .4f + e * .2f); entP.alpha = ((1 - ph) * (1 - e * .5f) * 170).toInt(); c.drawOval(x - r, y - r * .16f, x + r, y + r * .16f, entP) } }
+                if (e < 1f && RoadMon.DIRT.contains(m.k)) {   // 땅에서 솟는 몬스터: 물결 대신 흙 둔덕과 튀는 흙 알갱이
+                    dirtP.color = 0xFF6A5444.toInt(); dirtP.alpha = ((1 - e * .6f) * 230).toInt(); val r = d * (.22f + e * .12f); c.drawOval(x - r, y - r * .22f * (1 + e), x + r, y + r * .1f, dirtP)
+                    dirtP.color = 0xFFA88A6A.toInt(); for (q in 0..3) { val ph = (tod * 1.6f + q * .25f) % 1f; dirtP.alpha = ((1 - ph) * 220).toInt(); c.drawRect(x + (q - 1.5f) * d * .14f - 1.2f * u, y - ph * d * .3f - 1.2f * u, x + (q - 1.5f) * d * .14f + 1.2f * u + ph * (q - 1.5f) * 4 * u, y - ph * d * .3f + 1.2f * u, dirtP) }
+                } else if (e < 1f) { entP.strokeWidth = 2f * u; entP.color = 0xFFCFE8FF.toInt(); for (q in 0..1) { val ph = (tod * 1.4f + q * .5f) % 1f; val r = d * (.18f + ph * .4f + e * .2f); entP.alpha = ((1 - ph) * (1 - e * .5f) * 170).toInt(); c.drawOval(x - r, y - r * .16f, x + r, y + r * .16f, entP) } }
                 if (e <= 0f) { c.restore(); return }
                 c.clipRect(x - d * 2, -4000f, x + d * 2, y + 1.5f * u); c.translate(0f, (1 - e) * (1 - e) * d * .95f)
             }
