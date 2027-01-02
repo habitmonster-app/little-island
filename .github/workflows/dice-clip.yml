@@ -12,6 +12,10 @@ jobs:
   shots:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [pace, shots]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -34,10 +38,10 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: bash .github/ret/pace.sh 40 40
+          script: bash .github/ret/run2.sh ${{ matrix.mode }}
       - name: 올리기
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: pace
-          path: pace
+          name: ${{ matrix.mode }}
+          path: ${{ matrix.mode }}
