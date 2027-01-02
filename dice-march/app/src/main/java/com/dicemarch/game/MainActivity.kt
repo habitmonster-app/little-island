@@ -363,7 +363,8 @@ class MainActivity : Activity() {
                 6 -> tabStep(6, 3, 7, "상점이 열렸어요!\n눌러 보세요", "3구역 보스를 잡으면 [상점] 메뉴가 열려요", "shop")
                 7 -> tabStep(7, 2, 8, "장비를 입힐 수\n있어요! 눌러 보세요", "4구역 보스를 잡으면 [장비] 메뉴가 열려요", "gear")
                 8 -> tabStep(8, 5, 99, "마지막 메뉴예요!\n눌러 보세요", "5구역 보스를 잡으면 [패시브] 메뉴가 열려요", "tree")
-                else -> if (!Game.tabFree && Game.tabsSeen < 5) { hint = Game.tabWait(Game.tabsSeen + 1) }
+                else -> if (Game.dayGate()) hint = "오늘의 원정 끝! 내일 " + (Game.zone + 1) + "구역 보스가 나타나요"
+                    else if (!Game.tabFree && Game.tabsSeen < 5) { hint = Game.tabWait(Game.tabsSeen + 1) }
                     else if (!Game.tabFree && !Game.easy && Game.zNext() >= 0) { val u = Game.ZUPS[Game.zNext()]; hint = u.need.toString() + "구역 보스를 잡으면 [" + u.nm + "] 수련이 열려요" }
             }
         }
@@ -1043,6 +1044,7 @@ class MainActivity : Activity() {
         val nd = (if (Attend.canClaim()) Game.attDay + 1 else Game.attDay) % 7   // 내일 받을 출석 칸
         pixDialog("내일 또 와요!", if (exit) "조금 더 할게요" else "확인") { b, d ->
             b.addView(dText("내일 들어오면 이걸 받아요", 14.5f).apply { gravity = Gravity.CENTER })
+            if (Game.dayGate()) b.gap(chipLine(bossIcon(), (Game.zone + 1).toString() + "구역 보스 등장", "오늘의 길은 여기까지, 내일 더 가요", "NEW"), 8f)
             if (Meet.promiseWaiting()) Data.heroById[Meet.PROMISE]?.let { ph -> b.gap(chipLine(lockIcon(ph), "새 영웅이 찾아와요", "누굴까요? 내일 들어오면 바로 합류", "???", gold = true), 8f) }
             Game.TAB_DAY.indices.firstOrNull { i -> !Game.tabFree && i > Game.tabsSeen && Game.TAB_DAY[i] == Journal.dayNow() + 1 }?.let { i -> b.gap(chipLine(uIcon("tab_" + Game.TAB_ORDER[i]), "새 메뉴 [" + Game.TAB_NAME[Game.TAB_ORDER[i]] + "]", "구역을 깨면 열려요", "NEW"), 8f) }
             b.gap(chipLine(die("purple", nd % 6 + 1), "출석 " + (nd + 1) + "일째", if (nd == 6) "결정 + ★황금 주사위 굴림" else "매일 조금씩 커져요", Attend.REWARD[nd].toString(), gem = true), 8f)

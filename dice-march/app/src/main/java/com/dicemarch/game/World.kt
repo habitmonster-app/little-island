@@ -201,9 +201,12 @@ object World {
     }
     /** 시험용: 정예·보스 체력 배수 (휘청임 사진 찍을 때 싸움을 길게) */
     var dbgHp = 1.0
+    private var gateSaid = false
     private fun spawn() {
         val z = zone(); val st = Game.step; val ml = Game.zone * 10 + st
-        val kind = if (st == 9) 'b' else if (st == 4) 'e' else 'n'
+        val gate = st == 9 && Game.dayGate()   // 오늘은 여기까지: 보스 대신 보통 몬스터
+        if (gate && !gateSaid) { gateSaid = true; banner("오늘의 원정은 여기까지! 내일 " + (Game.zone + 1) + "구역 보스가 나타나요", 0xFFBFE6FF.toInt()) }
+        val kind = if (st == 9 && !gate) 'b' else if (st == 4) 'e' else 'n'
         val n = if (kind != 'n') 1 else listOf(1, 1, 1, 1, 2, 2, 2, 3, 3, 3)[Random.nextInt(10)].coerceAtMost(1 + Game.zone / 2 + st / 4)
         for (i in 0 until n) {
             val m = when (kind) { 'b' -> z.b; 'e' -> z.e; else -> z.n[Random.nextInt(z.n.size)] }
@@ -375,7 +378,7 @@ object World {
             later(3.2f) { rollNow() }
         } else {
             groupLeft--
-            if (groupLeft <= 0) Game.step++
+            if (groupLeft <= 0) { Game.step++; if (Game.step > 9) Game.step = 5 }
         }
         Game.saveSoon()   // 잡을 때마다 저장하면 한꺼번에 여러 마리 잡을 때 화면이 멈칫해서, 10초에 한 번만 (2026-12-25)
     }

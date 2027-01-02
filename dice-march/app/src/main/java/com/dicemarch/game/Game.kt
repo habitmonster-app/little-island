@@ -341,7 +341,11 @@ object Game {
      *  예전엔 영웅이 몬스터보다 훨씬 빨리 커서 한 번도 지지 않았어요. 새로 시작한 게임만 (hardOn), 예전 저장은 그대로. 숫자는 임시 */
     var hardOn = true
     const val HARD = 1.04
-    fun hard(ml: Int): Double = if (!hardOn || ml < 30) 1.0 else HARD.pow(min(ml, 120) - 30.0) * 1.01.pow(max(0, ml - 120).toDouble())
+    fun hard(ml: Int): Double = if (!hardOn || ml < 30) 1.0 else HARD.pow(min(ml, 120) - 30.0) * 1.03.pow(max(0, ml - 120).toDouble())
+    /** 그날 잡을 수 있는 마지막 보스 (구역 번호 0부터): 1일째 3구역, 2일째 6구역까지. 3일째부터는 막지 않아요 (난이도로 천천히).
+     *  배경화면도 계속 싸우니까, 날짜로 막지 않으면 밤새 다 지나가 버려요. 막힌 동안은 그 구역 몬스터를 계속 잡으며 골드·경험치를 모아요 */
+    val DAY_CAP = intArrayOf(2, 5)
+    fun dayGate() = hardOn && !easy && !tabFree && Journal.dayNow() < DAY_CAP.size && zone > DAY_CAP[Journal.dayNow()]
     /** 실제 폰 의견(2026-12-18): "골드가 너무 많이 나오니 광고를 볼 필요가 있을까? 골드를 확 줄여, 광고 2·3·4배가 있으니까" → 기본 골드를 40%로 (첫 구역은 그대로, 2구역은 70%: 처음 안내가 느려지지 않게) */
     fun goldCut(ml: Int) = if (easy || ml < 10) 1.0 else if (ml < 20) .7 else .4
     fun mGold(ml: Int) = if (easy) 3.0 * 1.15.pow(ml * KG) else 1 + ml / 20.0   // 한 마리에 1골드부터, 구역마다 +0.5   // 실제 폰 의견(2026-12-17): 초반 골드가 너무 많음 → 절반 + 느리게
