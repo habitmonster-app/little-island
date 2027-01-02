@@ -108,6 +108,78 @@ def nightfar(l, p, k, hz, rim=True):
     a = o[..., 3]; op = a > .5; first = np.where(op.any(0), op.argmax(0), -9); rr = np.arange(a.shape[0])[:, None]
     top = ((rr >= first[None, :]) & (rr < first[None, :] + 2) & op).astype(np.float32)[..., None] if rim else 0
     o[..., :3] = dark * (1 - e) + rgb * e * .9 + top * hexc('9a96d8') * .35; return o
+def nighttower(t, p):
+    """먼 탑: 달빛 닿는 면 + 테두리 + 따뜻한 창문 불빛. 흐린 그림자가 아니라 또렷한 탑으로 (사용자 2027-01-03 "이런 탑도 좀 잘 그려주고")"""
+    h, w = t.shape[:2]; o = t[..., :3].copy(); a = t[..., 3]; op = a > .5
+    win = emis(o) > .25
+    # 창문만: 작은 빛 조각 (지붕처럼 넓은 곳은 빼요)
+    k = np.pad(win.astype(np.float32), 3); cnt = sum(np.roll(np.roll(k, dy, 0), dx, 1) for dy in range(-3, 4) for dx in range(-3, 4))[3:-3, 3:-3]
+    win = win & (cnt <= 14)
+    lum = o.mean(-1, keepdims=True); moon = hexc(p.get('moon', 'e8ecff')); amb = hexc(p['amb']); haze = hexc(p['haze'])
+    right = p.get('mx', 540) > W * .72 + w / 2   # 달이 오른쪽이면 오른쪽 면이 밝아요
+    xs = np.arange(w)[None, :].repeat(h, 0).astype(np.float32)
+    L = np.where(op.any(1), np.argmax(op, 1), 0)[:, None]; R = np.where(op.any(1), w - 1 - np.argmax(op[:, ::-1], 1), 0)[:, None]
+    u = np.clip((xs - L) / np.maximum(1, R - L), 0, 1)
+    side = (u if right else 1 - u)[..., None]
+    base = o * (amb * 1.5 + .12) * .8 + haze * .22
+    base = base * (.72 + .55 * np.round(side * 3) / 3)          # 도트처럼 세 칸 명암
+    # 달빛 닿는 가장자리 2칸
+    edge = np.zeros((h, w), bool)
+    for y in range(h):
+        if op[y].any():
+            xx = np.nonzero(op[y])[0]; e = xx[-2:] if right else xx[:2]; edge[y, e] = True
+    base[edge] = base[edge] * .4 + moon * .62
+    out = np.zeros((h + 8, w + 8, 4), np.float32)
+    # 창문 불빛 번짐 (탑 밖으로도 살짝)
+    gl = np.zeros((h + 8, w + 8), np.float32); wy, wx = np.nonzero(win & op)
+    for y, x in zip(wy, wx): gl[y + 4 - 3:y + 4 + 4, x + 4 - 3:x + 4 + 4] += .06
+    gl = np.round(np.clip(gl, 0, .5) * 8) / 8
+    out[..., :3] = hexc('ffb050'); out[..., 3] = gl * .8
+    body = np.dstack([base, np.ones((h, w))]); body[~op] = 0
+    body[win & op, :3] = np.maximum(o[win & op], hexc('ffd27a'))
+    # 검은 테두리 1칸 (밤하늘에서 윤곽이 또렷하게)
+    ol = np.zeros((h + 8, w + 8), bool); P_ = np.pad(op, 4)
+    for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)): ol |= np.roll(np.roll(P_, dy, 0), dx, 1)
+    ol &= ~P_; out[ol] = [*(haze * .35), 1]
+    sub = out[4:4 + h, 4:4 + w]; m = op[..., None]; sub[:] = np.where(m, body, sub)
+    return out[4:4 + h, 4:4 + w] if False else out
+# ---------- 사계절 (폰 날짜대로): 풀·나무가 있는 곳만. 여름 = 원래 그림 ----------
+SEASON_ZONES = ('grass', 'moss', 'swamp')
+def rgb2hsv(c):
+    r, g, b = c[..., 0], c[..., 1], c[..., 2]; mx = c.max(-1); mn = c.min(-1); d = mx - mn + 1e-6
+    h = np.where(mx == r, ((g - b) / d) % 6, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) / 6; s_ = np.where(mx > 0, d / np.maximum(mx, 1e-6), 0); return h, s_, mx
+def hsv2rgb(h, s_, v):
+    i = np.floor(h * 6) % 6; f = h * 6 - np.floor(h * 6); p = v * (1 - s_); q_ = v * (1 - f * s_); t_ = v * (1 - (1 - f) * s_)
+    sel = lambda *a: np.select([i == k for k in range(6)], a)
+    return np.dstack([sel(v, q_, p, p, t_, v), sel(t_, v, v, q_, p, p), sel(p, p, t_, v, v, q_)])
+def season(l, sea, seed):
+    o = l.copy(); h, s_, v = rgb2hsv(o[..., :3]); hh, ww_ = h.shape
+    leaf = (h > .16) & (h < .48) & (s_ > .18) & (o[..., 3] > .5)
+    blob = vnoise(hh, ww_, 26, seed); rnd = np.random.RandomState(seed).rand(hh, ww_)
+    if sea == 'spring':
+        h2 = np.where(leaf, h * .6 + .1, h); s2 = np.where(leaf, s_ * .85, s_); v2 = np.where(leaf, np.minimum(1, v * 1.12 + .03), v)
+        cher = leaf & (blob > .5) & (h < .36)          # 벚나무: 잎 전체가 연분홍
+        h2 = np.where(cher, .94, h2); s2 = np.where(cher, .32 + .1 * (1 - v), s2); v2 = np.where(cher, np.minimum(1, v * 1.25 + .08), v2)
+        c = hsv2rgb(h2, s2, v2); pink = leaf & ~cher & (rnd < .12) & (v > .3)
+        c[pink] = np.array([1, .76, .86]) * np.clip(v[pink, None] * 1.35, .5, 1)
+    elif sea == 'autumn':
+        tgt = np.where(blob < .4, .02, np.where(blob < .7, .07, .11))   # 빨강, 주황, 노랑 (소나무는 그대로)
+        c = hsv2rgb(np.where(leaf, tgt + (h - .3) * .15, h), np.where(leaf, np.clip(s_ * 1.25 + .1, 0, 1), s_), np.where(leaf, np.minimum(1, v * 1.08), v))
+    else:   # winter
+        c = hsv2rgb(h, np.where(leaf, s_ * .35, s_), np.where(leaf, v * .85, v))
+        op = o[..., 3] > .5; up = np.zeros_like(op)
+        for k in range(1, 5): up[k:] |= op[k:] & ~op[:-k] & ((rnd[k:] < .75) if k > 2 else True)
+        c[up] = np.array([.92, .95, 1.0]) * (.8 + .2 * rnd[up, None])
+    o[..., :3] = c; return o
+def seasons(bgdir, z):
+    out = lambda n: os.path.join(bgdir, f'{z}_{n}.png')
+    tr = load(out('trees')); mid = load(os.path.join(DAY, f'{z}_mid.png')); gr = load(out('ground'))[:14]
+    for sea in ('spring', 'autumn', 'winter'):
+        save(season(tr, sea, 3), out('trees_' + sea))
+        save(nightfar(season(mid, sea, 5), P[z], .6, .3), out('mid_' + sea))
+        g = season(gr, sea, 4)
+        if sea == 'winter': g[:5, :, :3] = g[:5, :, :3] * .25 + np.array([.88, .92, 1.0]) * .75
+        save(g, out('gtop_' + sea))
 def run(bgdir, z):
     p = P[z]; D = lambda n: load(os.path.join(DAY, f'{z}_{n}.png')); out = lambda n: os.path.join(bgdir, f'{z}_{n}.png')
     IN = p.get('indoor', 0); amb = hexc(p['amb'])
@@ -126,11 +198,12 @@ def run(bgdir, z):
         save(nightfar(D('mid'), p, .6, .3), out('mid'))
         c = nightfar(D('cloud'), p, 1.0, .35); c[..., 3] *= .75 if p.get('fx') == 'clouds' else .35; save(c, out('cloud'))
         m = D('mist'); m[..., :3] = m[..., :3] * amb * .6 + hexc(p['haze']) * .4; m[..., 3] *= .7; save(m, out('mist'))
-        t = D('tower'); o = t[..., :3].copy(); win = emis(o) > .3; t[..., :3] = o * .14 + hexc(p['haze']) * .62; t[win, :3] = np.maximum(o[win], hexc('ffc866') * .8); save(t, out('tower'))
+        save(nighttower(D('tower'), p), out('tower'))
     for n in ('trees', 'ground'):
         l = load(out(n)); e = emis(l[..., :3]) * l[..., 3]
         if e.max() > .5 and (e > .5).sum() > 30: save(np.dstack([l[..., :3], e]), out(n + '_em'))
         elif os.path.exists(out(n + '_em')): os.remove(out(n + '_em'))
+    if z in SEASON_ZONES: seasons(bgdir, z)
     print(z, 'AMB', '0x%02X%02X%02X' % tuple((amb * .42 * 255).astype(int)))
 if __name__ == '__main__':
     bgdir = sys.argv[1]; zs = sys.argv[2:] or list(P)

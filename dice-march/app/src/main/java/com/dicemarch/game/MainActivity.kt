@@ -173,6 +173,7 @@ class MainActivity : Activity() {
         intent?.getStringExtra("skin")?.let { sv -> val n = (sv.toIntOrNull() ?: 1).coerceIn(1, 3); for (id in Game.party) { Game.skinOwned.add(id + ":" + n); Game.skinOn[id] = n } }
         intent?.getStringExtra("roll")?.let { rv -> if (rv == "3") { Dice.lock.clear(); Dice.forceKind = "atk" }; if (rv == "4") { Dice.lock.clear(); Dice.forceKind = "star" }; ui.postDelayed({ World.rollNow() }, 2500) }
         intent?.getStringExtra("wx")?.let { World.forceWx = it }
+        intent?.getStringExtra("sea")?.let { World.forceSea = it }
         if (intent?.getStringExtra("fever") == "1") ui.postDelayed({ World.addFever(100.0) }, 2500)
         // 시험용: 캐릭터 전부 차례로 돌려 보기 (Sweep.kt)
         intent?.getStringExtra("sweep")?.let { sv -> intent?.getStringExtra("seg")?.toFloatOrNull()?.let { Sweep.segSec = it }
@@ -2390,6 +2391,7 @@ class MainActivity : Activity() {
     override fun onNewIntent(i: Intent?) {
         super.onNewIntent(i); if (i == null) return
         i.getStringExtra("wx")?.let { World.forceWx = it }
+        i.getStringExtra("sea")?.let { World.forceSea = it }
         i.getStringExtra("burst")?.let { for (k in 0 until 6) ui.postDelayed({ (list.getChildAt(2) as? LinearLayout)?.let { r -> burst.pop(r.getChildAt(r.childCount - 1), k == 5) } }, 2500L + k * 350) }
         i.getStringExtra("attend")?.let { ui.postDelayed({ Attend.show(this) }, 1500) }
         i.getStringExtra("profile")?.let { ui.postDelayed({ profile() }, 1500) }
