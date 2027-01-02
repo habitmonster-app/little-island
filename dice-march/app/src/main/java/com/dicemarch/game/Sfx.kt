@@ -11,13 +11,15 @@ import kotlin.random.Random
 object Sfx {
     private const val VOL = .14f   // 사용자: 잠깐 하는 게임이라 소리가 거슬리게 크면 안 돼요
     private var pool: SoundPool? = null
-    private val ids = IntArray(3)
+    private val ids = IntArray(3); private val el = IntArray(5); private var stg = 0
     @Volatile var on = false
     private var last = 0L
     fun init(ctx: Context) {
         if (pool != null) return
         val p = SoundPool.Builder().setMaxStreams(4).setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build()
         ids[0] = p.load(ctx, R.raw.sfx_hit1, 1); ids[1] = p.load(ctx, R.raw.sfx_hit2, 1); ids[2] = p.load(ctx, R.raw.sfx_crit, 1)
+        el[0] = p.load(ctx, R.raw.sfx_el0, 1); el[1] = p.load(ctx, R.raw.sfx_el1, 1); el[2] = p.load(ctx, R.raw.sfx_el2, 1); el[3] = p.load(ctx, R.raw.sfx_el3, 1); el[4] = p.load(ctx, R.raw.sfx_el4, 1)
+        stg = p.load(ctx, R.raw.sfx_stagger, 1)
         pool = p
     }
     fun hit(crit: Boolean) {
@@ -25,5 +27,18 @@ object Sfx {
         val now = SystemClock.uptimeMillis(); if (now - last < (if (crit) 40 else 70)) return; last = now
         val v = VOL * (if (crit) 1.15f else .8f + Random.nextFloat() * .25f)
         pool?.play(ids[if (crit) 2 else Random.nextInt(2)], v, v, 1, 0, .92f + Random.nextFloat() * .16f)
+    }
+    private var lastEl = 0L
+    /** 보스·정예가 기술에 "맞는 순간" 속성 소리 (불·독·보라·얼음·번개). 탁 소리보다 살짝만 커요 */
+    fun impact(ess: Int) {
+        if (!on || !Game.optSfx) return
+        val now = SystemClock.uptimeMillis(); if (now - lastEl < 110) return; lastEl = now; last = now
+        val v = VOL * 1.05f
+        pool?.play(el[ess.coerceIn(0, 4)], v, v, 1, 0, .95f + Random.nextFloat() * .1f)
+    }
+    /** 보스·정예가 휘청일 때 낮고 둥근 "쿵" */
+    fun stagger() {
+        if (!on || !Game.optSfx) return
+        val v = VOL * 1.2f; pool?.play(stg, v, v, 2, 0, 1f)
     }
 }
