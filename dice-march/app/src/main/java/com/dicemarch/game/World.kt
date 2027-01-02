@@ -815,11 +815,12 @@ object World {
             if (has("serin") && standT > 2 && !shield) { shield = true }
         }
         // 감정 몸짓: 싸움이 시작되면 바로 멈추고 싸워요 (어깨 처짐은 걸으면서라 그대로)
-        if (emoK != 0) { emoT -= dt; if (emoT <= 0 || dead || fz || (tg != null && emoK != 3 && tg.wx - cam - hx < ww * .7f)) emoK = 0 }
+        val near = tg != null && tg.wx - cam - hx < range(tg) + 24   // 적이 공격 거리 안에 들어오면 감정은 접고 싸워요
+        if (emoK != 0) { emoT -= dt; if (emoT <= 0 || dead || fz || (near && emoK != 3)) emoK = 0 }
         starT -= dt
         if (starT <= 0) { starT = if (starEvery > 0) starEvery else 45f + Random.nextFloat() * 60f
             if (!indoor() && !dead && !fz) { starAt = tod; starX = ww * (.45f + Random.nextFloat() * .45f); starY = max(24f, (gTop() - 300f) * (.15f + Random.nextFloat() * .55f))
-                if (tg == null || tg.wx - cam - hx > ww * .7f) { emoK = 1; emoT = 2.6f; emoAt = tod + .35f } } }
+                if (!near && emoK == 0) { emoK = 1; emoT = 2.6f; emoAt = tod + .35f } } }
         if (emoK == 1 || emoK == 2) walking = false   // 올려다볼 때·기뻐할 때는 잠깐 멈춰 서요
         val speedK = (if (overT > 0) 2f else 1f)
         // 영웅들

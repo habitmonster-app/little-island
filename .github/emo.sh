@@ -20,8 +20,8 @@ for k in $(seq -w 1 30); do adb exec-out screencap -p > em/star_$k.png; sleep .3
 wait; adb pull /sdcard/star.mp4 em/ || true
 $S
 # 환호 / 어깨 처짐 (시험용으로 30초 동안)
-adb shell am start $B --es emo 2 --es party bolt,rumi,serin; sleep 5; for k in 1 2 3 4 5 6; do adb exec-out screencap -p > em/cheer_$k.png; sleep .25; done; $S
-adb shell am start $B --es emo 3 --es party bolt,rumi,serin; sleep 5; for k in 1 2 3 4 5 6; do adb exec-out screencap -p > em/droop_$k.png; sleep .3; done; $S
+adb shell am start $B --es emo 2 --es party bolt,rumi,serin; sleep 4; for k in $(seq -w 1 14); do adb exec-out screencap -p > em/cheer_$k.png; sleep .3; done; $S
+adb shell am start $B --es emo 3 --es party bolt,rumi,serin; sleep 4; for k in $(seq -w 1 14); do adb exec-out screencap -p > em/droop_$k.png; sleep .4; done; $S
 # 배경화면 + 변신·스킨·사람 아닌 영웅
 adb shell am start $B --es wp 1 --es star 5 --es party hoya,peng,volt,serin,kai --es tf 1; sleep 6; for k in $(seq -w 1 16); do adb exec-out screencap -p > em/wp_$k.png; sleep .4; done; $S
 adb logcat -d -s AndroidRuntime:E > em/crash.txt || true

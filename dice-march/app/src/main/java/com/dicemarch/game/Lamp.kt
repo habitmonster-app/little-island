@@ -1,6 +1,5 @@
 package com.dicemarch.game
 
-import android.animation.ValueAnimator
 import android.graphics.*
 import android.graphics.drawable.Drawable
 
@@ -9,16 +8,17 @@ import android.graphics.drawable.Drawable
  *  잇달아 누를수록 평소 불빛도 조금씩 따뜻해져요. 돈이 모자라면 불 꺼진 차가운 등. 테두리는 얇은 금선 두 겹 */
 class LampD(private val dp: Float) : Drawable() {
     var on = true; set(v) { if (field != v) { field = v; invalidateSelf() } }
-    private var heat = 0f; private var warm = 0f; private var lastFlare = 0L
+    private var warm = 0f; private var lastFlare = -9999L
     private val p = Paint(Paint.ANTI_ALIAS_FLAG); private val r = RectF()
-    private var an: ValueAnimator? = null
     fun flare() {
         val now = android.os.SystemClock.uptimeMillis()
-        warm = if (now - lastFlare < 900) minOf(1f, warm + .12f) else maxOf(0f, warm - .3f); lastFlare = now
-        an?.cancel(); an = ValueAnimator.ofFloat(1f, 0f).apply { duration = 700; addUpdateListener { heat = (it.animatedValue as Float).let { v -> v * v }; invalidateSelf() }; start() }
+        warm = if (now - lastFlare < 900) minOf(1f, warm + .12f) else maxOf(0f, warm - .3f); lastFlare = now; invalidateSelf()
     }
     override fun draw(c: Canvas) {
         val b = bounds; if (b.isEmpty) return
+        // 시간으로 계산 (폰 설정에서 애니메이션을 꺼도 불빛은 보여요). 빛이 남아 있는 동안만 다시 그려요
+        val e = (android.os.SystemClock.uptimeMillis() - lastFlare) / 700f; val heat = if (e in 0f..1f) (1 - e) * (1 - e) else 0f
+        if (heat > 0f) invalidateSelf()
         val w = b.width().toFloat(); val h = b.height().toFloat(); val rad = 6 * dp
         r.set(b); r.inset(dp * .75f, dp * .75f)
         p.style = Paint.Style.FILL; p.shader = null
