@@ -52,8 +52,15 @@ jobs:
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es hard 1 --es wx clear --es tab 0 --es zone 11 --es step 9; sleep 6; adb shell screenrecord --time-limit 40 --size 720x1600 --bit-rate 6000000 /sdcard/b.mp4; adb pull /sdcard/b.mp4 tw/boss12_to_13.mp4; adb shell am force-stop com.dicemarch.game
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es hard 1 --es wx clear --es tab 0 --es zone 14 --es step 9; sleep 6; adb shell screenrecord --time-limit 40 --size 720x1600 --bit-rate 6000000 /sdcard/c.mp4; adb pull /sdcard/c.mp4 tw/boss15_to_16.mp4; adb shell am force-stop com.dicemarch.game
             adb logcat -d -s AndroidRuntime:E > tw/crash.txt || true
+      - name: 사진 묶음
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: road
+          path: tw/
       - name: 사진 올리기
         if: always()
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
