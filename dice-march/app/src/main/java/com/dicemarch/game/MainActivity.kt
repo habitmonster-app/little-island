@@ -47,7 +47,7 @@ class MainActivity : Activity() {
     private val mulBtns = ArrayList<Button>()
     private val tabBtns = ArrayList<Pair<LinearLayout, TextView>>(); private val tabDots = HashMap<Int, View>()
     private var builtZk = -1
-    /** 구역 수련이 새로 열리거나 탑의 힘이 오르면 강화 목록을 다시 만들어요 */
+    /** 구역 수련이 새로 열리거나 원정의 힘이 오르면 강화 목록을 다시 만들어요 */
     private fun zKey() = Game.zNext() * 1000 + Game.laps()
     private var builtInv = -1; private var builtHero = -1; private var builtShop = -1
     private val tick = object : Runnable { override fun run() {
@@ -1212,11 +1212,11 @@ class MainActivity : Activity() {
                     t1.setTextColor(0xFF8D8A99.toInt()); setBtn(b, "잠김", false)
                 }
             }
-            // 탑 보상: 탑의 힘 (탑에 들어설 때, 그 뒤 60층마다)
+            // 원정의 힘 (13구역에 들어설 때, 그 뒤 6구역마다)
             row(iconView(uIcon("ico_tower") ?: die("gold", 6)).apply { if (Game.laps() == 0) alpha = .35f }, false, null, null, { }) { t1, t2, _, b ->
                 val n = Game.laps()
-                if (n == 0) { t1.text = "탑의 힘"; t2.text = "12구역 문지기를 넘어 탑에 들어서면 1단계 · 사라지지 않아요"; t1.setTextColor(0xFF8D8A99.toInt()); setBtn(b, "잠김", false) }
-                else { t1.text = "탑의 힘 " + n + "단계"; t2.text = "공격·체력·골드 +" + n * 5 + "% · 탑 " + Game.nextLapFloor() + "층에 오르면 +" + (n + 1) * 5 + "%"; t1.setTextColor(0xFFE6CF9A.toInt()); setBtn(b, "영원히", false, true) }
+                if (n == 0) { t1.text = "원정의 힘"; t2.text = "12구역 문지기를 넘어 13구역에 들어서면 1단계 · 사라지지 않아요"; t1.setTextColor(0xFF8D8A99.toInt()); setBtn(b, "잠김", false) }
+                else { t1.text = "원정의 힘 " + n + "단계"; t2.text = "공격·체력·골드 +" + n * 5 + "% · " + Game.nextLapZone() + "구역에 닿으면 +" + (n + 1) * 5 + "%"; t1.setTextColor(0xFFE6CF9A.toInt()); setBtn(b, "영원히", false, true) }
             }
         }
         row(iconView(crop("h/bolt_pt", 48, 0, 0)), false, null, null, { setWallpaper() }) { t1, t2, _, b ->

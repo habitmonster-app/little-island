@@ -18,31 +18,40 @@ object World {
         Zone("snow", "서리벌판", listOf("snow_rabbit" to "눈토끼", "snowman" to "눈사람", "frost_wolf" to "서리늑대", "ice_golem" to "얼음골렘", "penguin" to "펭귄", "yeti" to "예티"), "frost_giant" to "서리거인", "frost_empress" to "서리여제", 3, 3),
         Zone("lava", "용암바위", listOf("fire_slime" to "불슬라임", "lava_crab" to "용암게", "magma_blob" to "용암덩어리", "salamander" to "불도롱뇽", "imp" to "임프", "hellhound" to "지옥견"), "magma_titan" to "용암거인", "inferno_dragon" to "홍염룡", 0, 4),
         Zone("grave", "묘지흙", listOf("skeleton" to "해골", "zombie" to "좀비", "ghost" to "유령", "ghoul" to "구울", "wraith" to "원혼", "tombstone" to "묘비귀신"), "lich_king" to "리치왕", "archlich" to "대리치", 2, 5),
-        // 2026-12-27 7~12구역: 묘지를 지나 탑으로 가는 길. 멀리 보이던 탑이 구역마다 가까워져요 (tools/bgzone2.py, monpix2.py). 12구역 다음은 탑 안으로 들어가 끝없이 올라가요
+        // 2026-12-27 7~12구역: 묘지를 지나 탑으로 가는 길. 멀리 보이던 탑이 구역마다 가까워져요 (tools/bgzone2.py, monpix2.py). 12구역 다음에도 길은 끝없이 이어져요 (LOOP)
         Zone("crystal", "수정협곡", listOf("crystal_slime" to "수정슬라임", "cave_bat" to "동굴박쥐", "kobold" to "코볼트광부", "gem_spider" to "보석거미", "crystal_ant" to "수정개미", "crystal_golem" to "수정골렘"), "kobold_chief" to "코볼트족장", "cyclops" to "외눈거인", 2, 4),
         Zone("coast", "폭풍해안", listOf("sea_slime" to "바다슬라임", "sea_crab" to "파도게", "jellyfish" to "해파리", "fishman" to "어인", "sea_snake" to "바다뱀", "pirate_skeleton" to "해골해적"), "fishman_king" to "어인왕", "dragon_king" to "용왕", 3, 3),
         Zone("cloud", "구름다리", listOf("cloud_slime" to "구름슬라임", "harpy" to "하피", "wind_spirit" to "바람정령", "storm_moth" to "번개나방", "sky_wolf" to "하늘늑대", "storm_imp" to "번개도깨비"), "harpy_queen" to "하피여왕", "titan" to "하늘거인", 4, 0),
         Zone("swamp", "역병늪", listOf("bog_slime" to "늪슬라임", "leech" to "거머리", "bog_frog" to "늪두꺼비", "plague_rat" to "역병쥐", "swamp_ghoul" to "늪구울", "will_wisp" to "도깨비불"), "venom_wyrm" to "독룡지렁이", "plague_lord" to "역병군주", 1, 1),
         Zone("shadow", "그림자성", listOf("shadow_goblin" to "그림자고블린", "shadow_wolf" to "그림자늑대", "dark_knight" to "암흑기사", "gargoyle" to "가고일", "shade" to "그림자망령", "vampire_bat" to "흡혈박쥐"), "demon_overlord" to "마왕군주", "dark_emperor" to "암흑황제", 0, 5),
         Zone("spire", "탑의 문턱", listOf("stone_guard" to "석상병사", "living_armor" to "살아있는갑옷", "tower_mage" to "탑의마법사", "gold_slime" to "황금슬라임", "star_wisp" to "별빛정령", "rune_bat" to "룬박쥐"), "bone_dragon" to "뼈용", "tower_keeper" to "탑의 문지기", 4, 2),
-        // 2026-12-28 끝없는 탑: 12구역 문지기를 넘으면 탑 안으로 들어가요. 구역 하나 = 10층 (전투 10번, 10층마다 보스).
-        // 1~10층 무너진 회랑, 11~20층 잠든 서고, 21~30층 태엽 시계탑, 그 뒤로는 세 곳이 더 센 몬스터로 끝없이 되풀이돼요 (tools/bgtower.py, monpix4.py)
+        // 2026-12-28 탑 안 세 곳이었던 장소 (tools/bgtower.py, monpix4.py). 2027-01-03부터 탑에 들어가지 않고 길에서 만나는 13~15구역이에요.
+        // 그 뒤로는 LOOP 순서로 모든 장소가 더 센 몬스터와 함께 끝없이 돌아와요
         Zone("ruin", "무너진 회랑", listOf("dust_slime" to "먼지슬라임", "ruin_rat" to "폐허쥐", "stone_bat" to "돌박쥐", "skel_guard" to "해골경비병", "rubble_golem" to "돌무더기골렘", "chain_ghost" to "사슬유령"), "ruin_knight" to "폐허기사", "colossus" to "무너진 거상", 3, 4),
         Zone("library", "잠든 서고", listOf("ink_slime" to "잉크슬라임", "page_moth" to "책장나방", "scroll_snake" to "두루마리뱀", "lib_ghost" to "사서유령", "candle_imp" to "촛불도깨비", "rune_spider" to "룬거미"), "grand_librarian" to "대사서", "forbidden_sage" to "금서의 현자", 1, 5),
         Zone("clock", "태엽 시계탑", listOf("oil_slime" to "기름슬라임", "brass_crab" to "놋쇠게", "clock_spider" to "태엽거미", "steam_hound" to "증기사냥개", "tin_soldier" to "양철병정", "spark_wisp" to "불꽃정령"), "clock_knight" to "태엽기사", "clock_king" to "시계탑의 왕", 2, 1))
-    /** 탑 밖 길 (1~12구역). 그 다음 구역부터는 탑 안이에요 */
+    /** 첫 길 (1~12구역): 영웅 만나기·수련이 구역 번호에 묶여 있어서 이 순서는 그대로 둬요 */
     const val ROAD = 12
-    /** 탑 안 장소 수 (회랑, 서고, 시계탑) */
-    const val TOWER_N = 3
+    /** 2027-01-03 끝없는 원정길: 탑 안으로 들어가지 않고, 멀리 빛나는 탑을 향해 길이 끝없이 이어져요.
+     *  12구역 다음부터는 이 순서대로 장소가 돌아와요 (ZONES 칸 번호). 새 장소(산길·바닷길 …)는 ZONES 끝에 더하고
+     *  이 목록 아무 곳에나 끼워 넣으면 돼요. 몬스터 세기·골드·힘은 구역 번호로만 정해져서 순서를 바꿔도 예전 저장이 약해지지 않아요. */
+    val LOOP = intArrayOf(12, 13, 14, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11)
     /** 휘청임: 보스는 체력 15%, 정예는 30% 피해가 쌓이면. 휘청이는 동안 받는 피해 1.25배 */
     const val STG_B = .15; const val STG_E = .30; const val STG_MUL = 1.25
-    /** 구역 번호 → ZONES 칸: 1~12구역은 그대로, 그 뒤는 탑 안 세 장소를 차례로 되풀이 */
-    fun zi(z: Int = Game.zone) = if (z < ROAD) z else ROAD + (z - ROAD) % TOWER_N
-    fun inTower(z: Int = Game.zone) = z >= ROAD
-    /** 탑 층 (1층부터). 구역 하나가 10층이고, 전투 하나가 한 층이에요 */
-    fun floorOf(z: Int = Game.zone, st: Int = Game.step) = (z - ROAD) * 10 + st + 1
-    /** 도감·목록에 쓰는 이름: "탑 11~20층 · 잠든 서고" */
-    fun zLabel(i: Int) = if (i < ROAD) ZONES[i].nm else "탑 " + ((i - ROAD) * 10 + 1) + "~" + ((i - ROAD) * 10 + 10) + "층 · " + ZONES[i].nm
+    /** 구역 번호 → ZONES 칸: 1~12구역은 그대로, 그 뒤는 LOOP 순서로 끝없이 되풀이 */
+    fun zi(z: Int = Game.zone) = if (z < ROAD) z else LOOP[(z - ROAD) % LOOP.size]
+    /** 몇 바퀴째 원정길인지: 번개초원(ZONES 0)으로 돌아올 때마다 한 바퀴 (1~15구역 = 1바퀴, 16구역부터 2바퀴 …) */
+    private fun lp(z: Int) = z - ROAD - LOOP.indexOf(0)
+    fun round(z: Int = Game.zone) = if (lp(z) < 0) 1 else 2 + lp(z) / LOOP.size
+    /** 바퀴가 새로 시작되는 구역인지 */
+    fun roundStart(z: Int = Game.zone) = lp(z) >= 0 && lp(z) % LOOP.size == 0
+    /** 실내 그림이라 글씨 뒤를 어둡게 까는 곳 (무너진 회랑·잠든 서고·태엽 시계탑을 밖 풍경으로 다시 그리기 전까지) */
+    fun dimBg(z: Int = Game.zone) = zi(z) >= ROAD && ZONES[zi(z)].z in DIM
+    private val DIM = setOf("ruin", "library", "clock")
+    /** 도감·목록에 쓰는 이름 */
+    fun zLabel(i: Int) = ZONES[i].nm
+    /** 화면 위 한 줄: "185구역 · 용암바위 · 13바퀴" */
+    fun zTitle(z: Int = Game.zone) = (z + 1).toString() + "구역 · " + ZONES[zi(z)].nm + (if (round(z) > 1) " · " + round(z) + "바퀴" else "")
 
     class Mon(val k: String, val nm: String, val kind: Char, var hp: Double, val max: Double, val atk: Double, val gold: Double, val xp: Double, var wx: Float, val sc: Float) {
         var ht = 0f; var dead = false; var dt = 0f; var cd = 1.2f + Random.nextFloat() * .4f; var lunge = 0f; var t = Random.nextFloat() * 3
@@ -347,7 +356,7 @@ object World {
         if (Random.nextDouble() < Tree.f("r3")) later(.05f) { boom(0, sx, y - 30, 1.2f); mons.filter { !it.dead && abs(it.wx - m.wx) < 90 }.forEach { t -> hit(t, Game.heroHit(H(Game.party[0])) * 1.5, 0, false) } }
         // 피버 게이지 · 정수
         addFever(when (m.kind) { 'b' -> 8.0; 'e' -> 4.0; else -> .8 })
-        if (m.kind != 'n') { val c = Tree.ZONE_C[zi()]; val a = if (m.kind == 'b') 3.0 else 1.0; Tree.gain(c, a); Tree.add("ess", a) }
+        if (m.kind != 'n') { val c = Tree.ZONE_C.getOrElse(zi()) { "purple" }; val a = if (m.kind == 'b') 3.0 else 1.0; Tree.gain(c, a); Tree.add("ess", a) }
         if (m.kind == 'e' && Random.nextDouble() < Tree.f("s2")) later(1f) { rollNow() }
         if (m.bounty) {
             bountyT = 0f; Daily.bountyWin()
@@ -360,22 +369,19 @@ object World {
             Game.zone++; Game.step = 0; boneUsed = false
             later(3.6f) { Meet.check() }
             banner("보스 처치!", 0xFFFFD76A.toInt())
-            // 12구역 문지기를 넘으면 끝이 아니라 탑 안으로: 1층부터 끝없이 올라가요 (방치형이라 결말이 없어요)
-            val enter = Game.zone == ROAD; val again = Game.zone > ROAD && (Game.zone - ROAD) % TOWER_N == 0
-            val fl = floorOf(Game.zone, 0) - 1   // 방금 넘은 층 (10, 20, 30 …)
-            if (Game.zone > ROAD) {   // 10층마다 보스: 큰 보상으로 축복·보호 주문서를 꼭 하나씩
+            // 2027-01-03 끝없는 원정길: 12구역 문지기를 넘어도 탑에는 닿지 않아요. 탑은 또 자라나고 길은 끝없이 이어져요 (방치형이라 결말이 없어요)
+            if (Game.zone > ROAD) {   // 13구역부터 보스마다 큰 보상: 축복·보호 주문서를 꼭 하나씩
                 Game.bless++; Game.protect++; Game.invVer++
-                later(.3f) { toast("i/bless", fl.toString() + "층 돌파 보상 · 축복 주문서 +1 · 보호 주문서 +1", 0xFFFFD76A.toInt()) }
+                later(.3f) { toast("i/bless", "구역 돌파 보상 · 축복 주문서 +1 · 보호 주문서 +1", 0xFFFFD76A.toInt()) }
             }
             later(.9f) { fade = 1f; keepArt(); banner(when {
-                enter -> "탑 안으로! 1층부터 끝없이 올라가요"
-                again -> "탑 " + (fl + 1) + "층 · 다시 " + zone().nm + " · 몬스터가 더 강해져요"
-                inTower() -> "탑 " + (fl + 1) + "층 · " + zone().nm
-                else -> zone().nm + " 도착" }, 0xFFBFE6FF.toInt()) }
-            // 보스를 처음 잡으면 새 강화가 열려요 (구역 수련). 탑의 힘은 탑에 들어설 때, 그 뒤 60층마다
+                Game.zone == ROAD -> "탑은 또 한 뼘 자라났어요 · 원정길은 계속돼요"
+                roundStart() -> round().toString() + "바퀴째 원정길 · " + zone().nm + " · 몬스터가 더 강해져요"
+                else -> (Game.zone + 1).toString() + "구역 " + zone().nm + " 도착" }, 0xFFBFE6FF.toInt()) }
+            // 보스를 처음 잡으면 새 강화가 열려요 (구역 수련). 원정의 힘은 13구역에 들어설 때, 그 뒤 6구역마다
             val zk = Game.ZUPS.indexOfFirst { it.need == Game.zone }
             if (zk >= 0 && !Game.easy) later(2.4f) { banner("새 수련이 열렸어요 · " + Game.ZUPS[zk].nm + " (강화 메뉴)", 0xFFFFD76A.toInt()) }
-            if (Game.lapUpAt(Game.zone) && !Game.easy) later(2.4f) { banner("탑의 힘 " + Game.laps() + "단계! 공격·체력·골드 +" + Game.laps() * 5 + "%", 0xFFFFD76A.toInt()) }
+            if (Game.lapUpAt(Game.zone) && !Game.easy) later(2.4f) { banner("원정의 힘 " + Game.laps() + "단계! 공격·체력·골드 +" + Game.laps() * 5 + "%", 0xFFFFD76A.toInt()) }
             later(3.2f) { rollNow() }
         } else {
             groupLeft--
@@ -1536,9 +1542,9 @@ object World {
     private fun drawHudWp(c: Canvas) {
         // 홈 화면: 나무 줄 위에 작은 한 줄만 (지역 · 전투 n/10). 골드·피버는 앱에서
         val gy = (gTop() - 240) * Z; val z = zone()
-        // 탑 안은 뒤 그림이 촘촘해서 한 줄 글씨 뒤에 어두운 띠를 깔아요 (2026-12-28 시계탑 글씨가 톱니와 겹쳤어요)
-        if (inTower()) { scrimP.shader = LinearGradient(0f, 0f, vw * .85f, 0f, intArrayOf(0xD9000000.toInt(), 0xB3000000.toInt(), 0x00000000), floatArrayOf(0f, .6f, 1f), Shader.TileMode.CLAMP); c.drawRect(0f, gy - 17, vw * .85f, gy + 7, scrimP) }
-        outlined(c, (if (inTower()) "탑 " + floorOf() + "층 " + z.nm + wxName() + " · 보스 " + (floorOf(Game.zone, 9)) + "층" else (Game.zone + 1).toString() + "구역 " + z.nm + wxName() + " · 전투 " + (Game.step + 1) + "/10"), 12f, gy, 10.5f, 0xFFEDE3CC.toInt(), Paint.Align.LEFT, 3f)
+        // 실내 그림(회랑·서고·시계탑)은 뒤가 촘촘해서 한 줄 글씨 뒤에 어두운 띠를 깔아요 (2026-12-28 시계탑 글씨가 톱니와 겹쳤어요)
+        if (dimBg()) { scrimP.shader = LinearGradient(0f, 0f, vw * .85f, 0f, intArrayOf(0xD9000000.toInt(), 0xB3000000.toInt(), 0x00000000), floatArrayOf(0f, .6f, 1f), Shader.TileMode.CLAMP); c.drawRect(0f, gy - 17, vw * .85f, gy + 7, scrimP) }
+        outlined(c, zTitle() + wxName() + " · 전투 " + (Game.step + 1) + "/10", 12f, gy, 10.5f, 0xFFEDE3CC.toInt(), Paint.Align.LEFT, 3f)
         // 8시간 가득: 짧은 표시 한 줄 + 처음 한 번 알림 띠
         if (Game.idleFull()) { outlined(c, "골드 가득 · 앱을 열어 짐을 내려 주세요", 12f, gy + 14f, 9.5f, 0xFFFFCF4A.toInt(), Paint.Align.LEFT, 3f)
             if (!fullShown) { fullShown = true; banner("골드가 꽉 찼어요! 앱을 열어 받아 가세요", 0xFFFFCF4A.toInt()) } } else fullShown = false
@@ -1556,9 +1562,9 @@ object World {
         if (wallpaper) { drawHudWp(c); return }
         val t0 = top
         val z = zone()
-        // 2026-12-28 탑 안은 위쪽 벽 그림(큰 시계, 톱니, 책장)이 밝아서 글씨 뒤를 위에서 아래로 어둡게 깔아요
-        if (inTower()) { scrimP.shader = LinearGradient(0f, t0 + 40, 0f, t0 + 190, intArrayOf(0xE6000000.toInt(), 0x99000000.toInt(), 0x00000000), floatArrayOf(0f, .45f, 1f), Shader.TileMode.CLAMP); c.drawRect(0f, t0 - 40, vw, t0 + 190, scrimP) }
-        outlined(c, (if (inTower()) "탑 " + floorOf() + "층 · " + z.nm else (Game.zone + 1).toString() + "구역 · " + z.nm) + wxName(), 14f, t0 + 26, 15f, 0xFFE8DCC0.toInt(), Paint.Align.LEFT, 3f, Sprites.title)
+        // 2026-12-28 실내 그림(큰 시계, 톱니, 책장)은 위쪽이 밝아서 글씨 뒤를 위에서 아래로 어둡게 깔아요
+        if (dimBg()) { scrimP.shader = LinearGradient(0f, t0 + 40, 0f, t0 + 190, intArrayOf(0xE6000000.toInt(), 0x99000000.toInt(), 0x00000000), floatArrayOf(0f, .45f, 1f), Shader.TileMode.CLAMP); c.drawRect(0f, t0 - 40, vw, t0 + 190, scrimP) }
+        outlined(c, zTitle() + wxName(), 14f, t0 + 26, 15f, 0xFFE8DCC0.toInt(), Paint.Align.LEFT, 3f, Sprites.title)
         outlined(c, "영웅 레벨 " + Game.hl, vw - 14, t0 + 24, 13f, 0xFFC4CAD6.toInt(), Paint.Align.RIGHT, 3f)
         fill.color = 0x88000000.toInt(); c.drawRect(vw - 106, t0 + 30, vw - 14, t0 + 35, fill)
         fill.color = 0xFFC9A85E.toInt(); c.drawRect(vw - 106, t0 + 30, vw - 106 + 92 * min(1.0, Game.xp / Game.xpNeed()).toFloat(), t0 + 35, fill)
