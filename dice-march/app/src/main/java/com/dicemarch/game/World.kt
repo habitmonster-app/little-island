@@ -967,7 +967,7 @@ object World {
         val img = skin ?: base ?: return
         val bc = (base ?: img).height / 4
         // 전설: 발밑 마법진 (16장, 납작하게)
-        if (skin != null && fx && sn == 3) Sprites["e/mc_" + id]?.let { m -> val mf = ((tod * 10).toInt()) % 16; sR.set(mf * 96, 0, mf * 96 + 96, 48); val mw = 96 * sc * .62f; dR.set(x - mw / 2, y - mw * .25f - 1 * sc, x + mw / 2, y + mw * .25f - 1 * sc); auraP.alpha = 230; c.drawBitmap(m, sR, dR, auraP) }
+        if (skin != null && fx && sn == 3 && terr() != "boat" && terr() != "wade") Sprites["e/mc_" + id]?.let { m -> val mf = ((tod * 10).toInt()) % 16; sR.set(mf * 96, 0, mf * 96 + 96, 48); val mw = 96 * sc * .62f; dR.set(x - mw / 2, y - mw * .25f - 1 * sc, x + mw / 2, y + mw * .25f - 1 * sc); auraP.alpha = 230; c.drawBitmap(m, sR, dR, auraP) }
         sheetExt(c, img, f, x, y, sc, bc, pix)
         // 화려·전설: 작은 알갱이 3개가 몸 둘레에서 떠올라요
         if (skin != null && fx && sn >= 2) Skins.of(id, sn)?.part?.takeIf { it.isNotEmpty() }?.let { pn -> Sprites["e/sp_" + pn]?.let { sp ->
@@ -1365,11 +1365,11 @@ object World {
         val R = 340f
         nightM.setScale(R / .8f, R / 1.1f); nightM.postTranslate(lx, ly)
         val sh1 = nightShader(nAmb, nLamp, 1f); sh1.setLocalMatrix(nightM); mulP.shader = sh1; c.drawRect(0f, nightR.top, ww, min(nightR.bottom, gt + 24), mulP)
-        if (nightR.bottom > gt + 24) { val sh2 = nightShader(nAmb, nLamp, .55f); sh2.setLocalMatrix(nightM); mulP.shader = sh2; c.drawRect(0f, gt + 24, ww, nightR.bottom, mulP) }
+        if (nightR.bottom > gt + 24) { val sh2 = nightShader(nAmb, nLamp, if (terr().isEmpty()) .55f else 1f); sh2.setLocalMatrix(nightM); mulP.shader = sh2; c.drawRect(0f, gt + 24, ww, nightR.bottom, mulP) }
         mulP.shader = null; c.restore()
         // 그 아래 땅: 칸 밖에서 다시 그리고 바로 곱해요 (땅은 빈틈이 없어요)
         c.save(); c.clipRect(0f, nightR.bottom, ww, wh + 10); drawGround(c)
-        val sh3 = nightShader(nAmb, nLamp, .15f); sh3.setLocalMatrix(nightM); mulP.shader = sh3; c.drawRect(0f, nightR.bottom, ww, wh + 10, mulP); mulP.shader = null; c.restore()
+        val sh3 = nightShader(nAmb, nLamp, if (terr().isEmpty()) .15f else 1f)   // 새 길(비탈·물)은 등불 빛이 가로로 끊기지 않게 같은 세기로; sh3.setLocalMatrix(nightM); mulP.shader = sh3; c.drawRect(0f, nightR.bottom, ww, wh + 10, mulP); mulP.shader = null; c.restore()
         // 스스로 빛나는 것(용암, 수정, 촛불, 창문)은 어둠 위에 다시
         val gtt = px2(gTop())
         if (nAmb != 0xFFFFFF) {
