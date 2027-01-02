@@ -1517,7 +1517,7 @@ object World {
             if (m.wf > 0 && Game.optFlash) sheet(c, Sprites["m/" + m.k + "_hit"], 0, 1, x, y, m.sc, whiteP)
             c.restore()
         }
-        else if (m.ht > 0) { sheet(c, Sprites["m/" + m.k + "_hit"], if (m.ht > .05f) 0 else 1, 1, x, y, m.sc);   // 번쩍(흰) → 붉게 한 번: 하얀 그림만 남던 것 if (m.wf > 0 && Game.optFlash) sheet(c, Sprites["m/" + m.k + "_hit"], 0, 1, x, y, m.sc, whiteP) }
+        else if (m.ht > 0) { sheet(c, Sprites["m/" + m.k + "_hit"], if (m.ht > .05f) 0 else 1, 1, x, y, m.sc); /* 번쩍(흰) → 붉게 한 번: 하얀 그림만 남던 것 */ if (m.wf > 0 && Game.optFlash) sheet(c, Sprites["m/" + m.k + "_hit"], 0, 1, x, y, m.sc, whiteP) }
         else {
             // 새 그림 몬스터는 공격 동작이 따로 있어요: 치기 직전에 힘을 모으고(0~2칸) 달려들며 내리쳐요(3~7칸)
             val at = if (m.frz > 0) null else Sprites["m/" + m.k + "_attack"]
