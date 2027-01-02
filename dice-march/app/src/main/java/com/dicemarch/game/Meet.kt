@@ -5,7 +5,8 @@ import org.json.JSONObject
 /**
  * 영웅 만나기 (2027-01-01 사용자: "영웅을 모집하는 게 다 돈이니까 특별할 게 없어", "다른 조건들로 영웅 소집이 됐으면" → '둘 다 섞기').
  * 골드로 사는 영입은 없어요. 이미 모은 영웅은 그대로예요.
- *  - 길에서 만나는 영웅 12명: 구역에 들어서면 파티 뒤에 검은 그림자(?)가 따라와요. 부탁을 들어주면 합류해요. 한 번에 한 명씩.
+ *  - 길에서 만나는 영웅 12명: 구역에 들어서면 부탁이 생겨요(영웅 메뉴에서 봐요). 부탁을 들어주면 합류해요. 한 번에 한 명씩.
+ *    2027-01-02 사용자: 전투 화면의 검은 그림자·물음표·부탁 글자는 아예 없애기 ("검정 그림자랑 글자 아예 없애")
  *  - 주사위로 부르는 영웅 12명: 보스·피버 주사위에서 같은 색이 나오면 그 색 부름 칸이 차요 (페어 +1, 트리플 +3, 황금은 모든 색).
  *    5칸이 차면 그 색 영웅이 찾아와요.
  */
@@ -34,7 +35,7 @@ object Meet {
     fun active(): Road? = ROAD.firstOrNull { !Game.owned.contains(it.id) && it.z <= Game.zone }
     fun waiting(c: String) = CALL[c]?.firstOrNull { !Game.owned.contains(it) }
 
-    /** 부탁 한 줄 (검은 그림자 위, 영웅 목록) */
+    /** 부탁 한 줄 (영웅 목록, 새 부탁 알림) */
     fun ask(r: Road): String {
         val zn = World.ZONES[r.z]
         return when (r.k) {
@@ -54,7 +55,7 @@ object Meet {
         if (r == null) { cur = ""; return null }
         if (r.id != cur) {
             cur = r.id; prog = 0; ver++; Game.save()
-            World.banner("? 부탁: " + ask(r), 0xFFBFE6FF.toInt()); World.toast(null, "길가의 누군가가 파티를 따라와요. 부탁을 들어주면 합류해요", 0xFFBFE6FF.toInt())
+            World.banner("새 부탁: " + ask(r), 0xFFBFE6FF.toInt()); World.toast(null, "부탁을 들어주면 새 영웅이 합류해요 (영웅 메뉴에서 확인)", 0xFFBFE6FF.toInt())
         }
         return r
     }

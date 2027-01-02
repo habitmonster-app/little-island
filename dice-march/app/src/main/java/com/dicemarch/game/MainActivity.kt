@@ -988,7 +988,7 @@ class MainActivity : Activity() {
                 "골드x4 8:56 같은 글씨 = 지금 골드가 4배로 들어오고 있고, 8분 56초 남았다는 뜻이에요. (광고 주사위나 물약으로 켜요)",
                 "아래 메뉴는 구역을 깰 때마다 하나씩 열려요.\n강화 → 주사위 → 영웅 → 상점 → 장비 → 패시브")
             "hero" -> "영웅 안내" to listOf(
-                "영웅은 골드로 사지 않아요.\n길에서 만난 그림자(?)의 부탁을 들어주거나,\n주사위에서 같은 색이 나오면 그 색 영웅이 찾아와요.",
+                "영웅은 골드로 사지 않아요.\n구역마다 생기는 부탁을 들어주거나,\n주사위에서 같은 색이 나오면 그 색 영웅이 찾아와요.",
                 "맨 위 출전 칸을 누르면 싸울 영웅을 바꿀 수 있어요.\n영웅마다 기술과 특성이 달라요.",
                 "결정(보라색 보석)으로 승급하면 더 강해져요.\n승급 5단계 뒤에 조건을 채우면 변신해요.")
             "shop" -> "상점 안내" to listOf(
@@ -1513,8 +1513,8 @@ class MainActivity : Activity() {
         return 20 + (if (Meet.waiting(c) == id) 0 else 20) + Meet.CALL.keys.indexOf(c)
     }
     private fun meetLine(id: String): String {
-        Meet.road(id)?.let { r -> return if (Meet.active()?.id == id) "지금 파티 뒤를 따라와요 · 부탁: " + Meet.ask(r) + Meet.progTxt(r)
-            else if (r.z <= Game.zone) "앞의 부탁을 들어주면 길가에 나타나요" else (r.z + 1).toString() + "구역 " + World.ZONES[r.z].nm + " 길가에서 기다려요" }
+        Meet.road(id)?.let { r -> return if (Meet.active()?.id == id) "지금 부탁: " + Meet.ask(r) + Meet.progTxt(r)
+            else if (r.z <= Game.zone) "앞의 부탁을 들어주면 차례가 와요" else (r.z + 1).toString() + "구역 " + World.ZONES[r.z].nm + "에서 만나요" }
         val c = Meet.colorOf(id) ?: return ""
         val f = Dice.FACES[c]!!
         return if (Meet.waiting(c) == id) f.el + " 주사위 부름 " + (Meet.call[c] ?: 0) + "/" + Meet.CALL_NEED + " · 같은 색 페어 +1, 트리플 +3"
@@ -1523,7 +1523,7 @@ class MainActivity : Activity() {
     private fun meetInfo(h: Data.Hero) {
         pixDialog("아직 못 만난 영웅", "확인") { b, _ ->
             val r = Meet.road(h.id)
-            val t = if (r != null) "길에서 만나는 영웅이에요.\n" + (r.z + 1) + "구역 " + World.ZONES[r.z].nm + "에 들어서면\n파티 뒤를 검은 그림자로 따라와요.\n부탁을 들어주면 합류해요.\n\n부탁: " + Meet.ask(r)
+            val t = if (r != null) "길에서 만나는 영웅이에요.\n" + (r.z + 1) + "구역 " + World.ZONES[r.z].nm + "에 들어서면\n부탁이 생겨요.\n부탁을 들어주면 합류해요.\n\n부탁: " + Meet.ask(r)
                 else { val c = Meet.colorOf(h.id); val f = c?.let { Dice.FACES[it] }
                     "주사위로 부르는 영웅이에요.\n보스·피버 주사위에서 " + (f?.el ?: "") + " 색이 나오면\n부름 칸이 차요. (페어 +1, 트리플 +3,\n황금은 모든 색)\n" + Meet.CALL_NEED + "칸이 차면 찾아와요." }
             b.gap(dCard(dText(t, 15f).apply { gravity = Gravity.CENTER }), 0f)

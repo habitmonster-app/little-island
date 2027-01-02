@@ -169,7 +169,7 @@ object World {
         keepArt()
         later(6f) { Meet.check() }
     }
-    fun keepArt() { val z = zone(); Sprites.keepOnly((z.n.map { it.first } + z.e.first + z.b.first + Game.party.filter { Data.isMate(it) }.map { it.substring(2) }).toSet(), (Game.party + listOfNotNull(Meet.active()?.id)).toSet(), z.z)
+    fun keepArt() { val z = zone(); Sprites.keepOnly((z.n.map { it.first } + z.e.first + z.b.first + Game.party.filter { Data.isMate(it) }.map { it.substring(2) }).toSet(), Game.party.toSet(), z.z)
         // 기술 그림·보스·쓰러짐 그림을 뒤에서 미리 읽어 둬요: 처음 쓰는 순간 읽으면 그때 화면이 멈칫했어요 (2026-12-25 시험에서 60~90ms)
         try { Sprites.warm(warmList()) } catch (e: Throwable) { } }
 
@@ -713,7 +713,6 @@ object World {
             if (heroHp < maxHp * .3) bump("low", dt.toDouble())
             val inR = tg != null && tg.wx - cam - hx < range(tg)
             walking = !inR && !(acts[0].st == "atk" && acts[0].t < 8 / acts[0].fps)   // 휘두르는 동안은 멈춰 서요 (미끄러지지 않게)
-            walkNow = walking
             if (tg != null) standT += dt else standT = 0f
             if (has("serin") && standT > 2 && !shield) { shield = true }
         }
@@ -1019,7 +1018,6 @@ object World {
         data class E(val y: Float, val f: () -> Unit)
         val ents = ArrayList<E>()
         for (i in 0 until min(5, Game.party.size)) { val id = Game.party[i]; val yy = slotY(i); if (shots.any { it.mk != null && it.mk!!.st == 'd' && it.slot == i }) continue; ents.add(E(yy) { drawHero(c, i, id, slotX(i), yy) }) }
-        if (!dead) Meet.active()?.let { r -> val yy = lane() + 1; ents.add(E(yy) { drawStranger(c, r, max(150f, slotX(min(5, Game.party.size)) - 34), yy) }) }
         for (m in mons) ents.add(E(ln + (if (m.kind == 'b') 6 else 0) + m.oy) { drawMon(c, m) })
         ents.sortBy { it.y }; ents.forEach { it.f() }
         if (shield) { addP.alpha = 120; cellAt(c, gs, 32, 0, 3, hx, ln - 40, 110f, addP); addP.alpha = 255 }
@@ -1331,18 +1329,6 @@ object World {
     }
 
     private val GX = floatArrayOf(22f, 22f, 40f, 52f, 52f, 40f); private val GY = floatArrayOf(98f, 102f, 88f, 88f, 88f, 84f)
-    private var walkNow = false
-    private val shadeP = Paint().apply { isFilterBitmap = false; isAntiAlias = false; colorFilter = android.graphics.PorterDuffColorFilter(0xFF0B0A14.toInt(), android.graphics.PorterDuff.Mode.SRC_IN); alpha = 235 }
-    /** 길에서 만나는 영웅: 부탁을 들어주기 전까지 파티 뒤를 검은 그림자로 따라와요 (누군지 비밀) */
-    private fun drawStranger(c: Canvas, r: Meet.Road, x: Float, y: Float) {
-        val a = if (walkNow) "walk" else "idle"
-        val b = Sprites["h/" + r.id + "_" + a] ?: Sprites["h/" + r.id + "_idle"]
-        shadow(c, x, y, 22f)
-        if (b != null) { val f = (tod * (if (a == "walk") 16f else 6f)).toInt(); sheetExt(c, b, f, x, y, 2f, b.height / 4, shadeP) }
-        val u = 1f / Z; val bob = sin(tod * 3f) * 2f * u
-        outlined(c, "?", x, y - 74 + bob, 17f * u, 0xFFFFE27A.toInt(), Paint.Align.CENTER, 3f * u)
-        if (!wallpaper) outlined(c, "부탁: " + Meet.ask(r) + Meet.progTxt(r), x + 14 * u, y - 100 + bob + 14 * u, 9f * u, 0xFFBFE6FF.toInt(), Paint.Align.RIGHT, 2.5f * u)
-    }
     private fun drawHero(c: Canvas, i: Int, id: String, x: Float, y: Float) {
         val s = acts[i]; val sc = 2f; if (!dead) shadow(c, x, y, 24f)
         if (dead) { drawFallen(c, i, id, x, y, sc); return }
