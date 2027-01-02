@@ -45,8 +45,8 @@ jobs:
             adb uninstall com.dicemarch.game
             adb install -r dm.apk
             adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es zone 1 --es wx clear --es tab 0 --es sy 250 --es gold 50000; sleep 8; adb exec-out screencap -p > tr/after_y250.png
-            adb shell input tap 985 1460; sleep 0.4; adb exec-out screencap -p > tr/up1.png
-            adb shell input tap 985 1460; sleep 0.2; adb shell input tap 985 1460; sleep 0.6; adb exec-out screencap -p > tr/ms1.png; sleep 0.6; adb exec-out screencap -p > tr/ms2.png; sleep 2; adb exec-out screencap -p > tr/ms3.png
+            adb shell input tap 892 1790; sleep 0.4; adb exec-out screencap -p > tr/up1.png
+            adb shell input tap 892 1790; sleep 0.2; adb shell input tap 892 1790; sleep 0.6; adb exec-out screencap -p > tr/ms1.png; sleep 0.6; adb exec-out screencap -p > tr/ms2.png; sleep 2; adb exec-out screencap -p > tr/ms3.png
             adb shell am force-stop com.dicemarch.game
             adb logcat -d -s AndroidRuntime:E > tr/crash.txt || true
       - name: 사진 올리기
