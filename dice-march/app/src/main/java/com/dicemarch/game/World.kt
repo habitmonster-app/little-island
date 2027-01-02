@@ -186,7 +186,7 @@ object World {
     private fun say(i: Int, s: String, col: Int) = num(slotX(i) + 10, slotY(i) - 140, s, col, false)
     // ---------- 강화 느낌 (2027-01-02 "강화의 맛") ----------
     private var upT = 0f; private var msT = 0f; private var bigT = 0f
-    private val auraP = Paint().apply { isFilterBitmap = false; alpha = 235 }
+    private val upAuraP = Paint().apply { isFilterBitmap = false; alpha = 235 }
     /** 대성공: 가운데 큰 도장 + 동전 터짐 + 작은 종소리 */
     fun bigFx() {
         if (dead) return
@@ -1412,8 +1412,8 @@ object World {
         val wt = if (i == 0) Game.wTier() else 0; val au = Sprites["u/aura"]; val fr = (tod * 10).toInt() % 6
         if (wt >= 2 && au != null) {   // 푸른·금빛 불꽃이 리더 몸 뒤에서 일렁여요
             glow(c, x, y - 40, 70f, if (wt == 3) 0xFFD23F else 0x78C8FF, .3f + .06f * sin(tod * 5))
-            cellAt(c, au, 24, fr, wt - 1, px2(x - 16), px2(y - 40), 48f, auraP); cellAt(c, au, 24, (fr + 3) % 6, wt - 1, px2(x + 14), px2(y - 36), 48f, auraP)
-            if (wt == 3) { cellAt(c, au, 24, (fr + 1) % 6, 2, px2(x - 2), px2(y - 64), 48f, auraP); cellAt(c, au, 24, (fr + 4) % 6, 2, px2(x + 26), px2(y - 58), 48f, auraP) } }
+            cellAt(c, au, 24, fr, wt - 1, px2(x - 16), px2(y - 40), 48f, upAuraP); cellAt(c, au, 24, (fr + 3) % 6, wt - 1, px2(x + 14), px2(y - 36), 48f, upAuraP)
+            if (wt == 3) { cellAt(c, au, 24, (fr + 1) % 6, 2, px2(x - 2), px2(y - 64), 48f, upAuraP); cellAt(c, au, 24, (fr + 4) % 6, 2, px2(x + 26), px2(y - 58), 48f, upAuraP) } }
         heroSheet(c, id, a, if (a == "attack") min(frames(img) - 1, (s.t * fps).toInt()) else (s.t * fps).toInt() % frames(img), x, y, sc)
         if (wt >= 1 && au != null) cellAt(c, au, 24, fr, 0, px2(x + 4), px2(y - 70), 48f, pix)   // 하얀 반짝이 (Lv 10부터)
         if (wt >= 2 && a == "attack") Sprites["u/slash"]?.let { sl -> val f = (s.t * fps).toInt() - 1
