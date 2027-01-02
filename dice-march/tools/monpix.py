@@ -187,12 +187,12 @@ def pengo(c, p):
     O.limb((-7, -21), (-12 + k * 14, -9 - abs(k) * 8 - sin(w) * 2), 3.6, 1.8, n, bias=.12); return f
 # ---------- 용암바위 ----------
 def fslime(c, p):
-    w, k, run = base(p); f = slime(c, p); top = np.argwhere(f.a)[:, 0].min() / K; x = CX + k * 8
+    w, k, run = base(p); f = slime(c, p); top = (np.argwhere(f.a)[:, 0].min() - P) / K; x = CX + k * 8
     g = Fig(); flame(g, x - 1, top + 5, w, 1.1); flame(g, x - 7, top + 8, w + 1, .7); flame(g, x + 6, top + 8, w + 2, .7) if c.get("fire") else None
     if not c.get("fire"): return f
     m = f.a; g.c, e = g.c, m; g.a |= m; g.mat[m] = f.mat[m]; g.lv[m] = f.lv[m]; g.lock[m] = f.lock[m]; g.lock[~m & g.a] = True; return g
 def blob(c, p):
-    f = slime(c, p); w, k, run = base(p); x = CX + k * 8; ys = np.argwhere(f.a)[:, 0]; t, b = ys.min() / K, ys.max() / K; h = b - t
+    f = slime(c, p); w, k, run = base(p); x = CX + k * 8; ys = np.argwhere(f.a)[:, 0]; t, b = (ys.min() - P) / K, (ys.max() - P) / K; h = b - t
     for (u, v, r) in ((-8, .3, 4), (-1, .14, 4.6), (7, .24, 3.6), (-10, .7, 3.4), (-3, .62, 3), (10, .66, 3)): f.poly([(x + u + cos(a) * r * (1 + .2 * sin(a * 3 + u)), t + h * v + sin(a) * r * .8 + 2) for a in np.arange(0, 6.2, .9)], "4a3230", np.where(Y < t + h * v + 1.6, 3, 2))
     return f
 def crab(c, p):

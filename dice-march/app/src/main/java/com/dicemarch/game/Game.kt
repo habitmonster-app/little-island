@@ -277,8 +277,8 @@ object Game {
             Frame("기본", 0, "처음부터") { true },
             Frame("동", 0, "5구역 도착") { zone >= 4 },
             Frame("은", 0, "10구역 도착") { zone >= 9 },
-            Frame("금", 0, "탑 1층 도착") { zone >= 12 },
-            Frame("다이아", 0, "탑 121층 도착") { zone >= 24 },
+            Frame("금", 0, "13구역 도착") { zone >= 12 },
+            Frame("다이아", 0, "25구역 도착") { zone >= 24 },
             Frame("겨울 축제", 0, "12월에 접속") { dec || frameOwned.contains(5) },
             Frame("수집왕", 0, "스킨 10벌 모으기") { skinOwned.size >= 10 },
             Frame("개근", 0, "출석 7일 다 받기") { att7 },
@@ -373,7 +373,7 @@ object Game {
     fun teamHpMul() = party.map { Data.heroById[it]!!.hp / 100 + min(pr(it), 4) * .05 }.average().let { if (it.isNaN()) 1.0 else it }
     fun maxHp() = relicMul(2) * (if (easy) (120 + lv[1] * 25) * 1.07.pow(lv[1] * K) else 120 * (1 + tPct(1) / 100)) * towerMul() * (1 + (hl - 1) * .05) * teamHpMul() * (1 + gear("hp") / 100) * Dice.hpMul() * (1 + Tree.f("b1")) * Dice.buffHp()
     fun baseIntv() = .9 / spdF(lv[2])
-    /** 골드 배율. 2026-12-28 "돈이 너무 잘 벌려": 영구 보너스(스킨·황금 주사위 보물·골드 훈련·탑의 힘·영웅/장비·주사위 면·패시브)는
+    /** 골드 배율. 2026-12-28 "돈이 너무 잘 벌려": 영구 보너스(스킨·황금 주사위 보물·골드 훈련·원정의 힘·영웅/장비·주사위 면·패시브)는
      *  서로 곱하지 않고 더해요. 잠깐 켜지는 것(물약·광고·피버·주사위 버프)만 곱해요. 그리고 전체에 GOLD_K. */
     const val GOLD_K = .6
     fun goldBonus() = skinPct() * .01 + relicPct(0) / 100 + tPct(3) / 100 + laps() * .05 + (party.sumOf { Data.heroById[it]!!.mg } + gear("mag")) / 200 + (Dice.goldMul() - 1) + Tree.f("g2")
@@ -445,7 +445,7 @@ object Game {
     fun msHit(i: Int, a: Int, b: Int) = if (easy || b <= a) 0.0 else msBonus(i, b) - msBonus(i, a)
 
     // ---------- 구역 수련 (2026-12-28): 6~11구역 보스를 처음 잡을 때마다 새 강화가 하나씩 열려요 ----------
-    // 1~5구역 보스는 메뉴(주사위·영웅·상점·장비·패시브)를 열고, 12구역 보스는 탑 안으로 가는 문과 탑의 힘. 그래서 1~12구역 모두 보스를 잡으면 뭔가 열려요.
+    // 1~5구역 보스는 메뉴(주사위·영웅·상점·장비·패시브)를 열고, 12구역 보스는 원정의 힘. 그래서 1~12구역 모두 보스를 잡으면 뭔가 열려요.
     // 값은 더하기로만 올라요 (작은 숫자 규칙). 숫자는 계산으로 맞춘 제 값이에요 (/tmp 시뮬레이션, 폰에서 해 보며 다시 맞춰요)
     class ZUp(val nm: String, val need: Int, val step: Double, val max: Int, val unit: String, val what: String)
     val ZUPS = listOf(
@@ -472,17 +472,17 @@ object Game {
     /** 다음에 열릴 구역 수련 (없으면 -1) */
     fun zNext() = ZUPS.indexOfFirst { zone < it.need }
 
-    // ---------- 탑 보상 "탑의 힘": 사라지지 않아요. 단계마다 공격·체력·골드 +5% (더하기) ----------
-    // 2026-12-28 끝없는 탑: 12구역 다음부터는 탑 안 층이에요 (구역 하나 = 10층). 탑에 들어서면 1단계, 그 뒤 60층마다 1단계.
+    // ---------- "원정의 힘" (2026-12-28 이름은 탑의 힘): 사라지지 않아요. 단계마다 공격·체력·골드 +5% (더하기) ----------
+    // 13구역에 들어서면 1단계, 그 뒤 6구역마다 1단계 (2027-01-03 끝없는 원정길: 규칙은 탑 때와 똑같아서 예전 저장의 단계가 그대로예요).
     // 예전(12구역마다 1단계)보다 자주 오르지만, 예전 저장도 단계가 줄지 않아요 (24구역 = 예전 2단계 → 지금 3단계)
     fun lapsAt(z: Int) = if (z < World.ROAD) 0 else 1 + (z - World.ROAD) / 6
     fun laps() = if (easy) 0 else lapsAt(zone)
     fun lapUpAt(z: Int) = z >= World.ROAD && lapsAt(z) > lapsAt(z - 1)
-    /** 다음 탑의 힘 단계가 오르는 층 */
-    fun nextLapFloor() = if (zone < World.ROAD) 1 else (laps() * 6) * 10 + 1
+    /** 다음 원정의 힘 단계가 오르는 구역 (화면 번호, 1부터) */
+    fun nextLapZone() = World.ROAD + laps() * 6 + 1
 
     fun towerMul() = 1 + laps() * .05
-    /** 몬스터 세기 보정 (곱 아님, ml 에 대해 직선): 회차마다 +0.1 (탑의 힘 +5% 가 회차를 너무 빨리 끝내지 않게).
+    /** 몬스터 세기 보정 (곱 아님, ml 에 대해 직선): 회차마다 +0.1 (원정의 힘 +5% 가 회차를 너무 빨리 끝내지 않게).
      *  2026-12-28 골드를 줄이면서 첫 바퀴 보정은 뺐어요. 시뮬레이션(/tmp, 대략): 12구역 약 26시간(줄이기 전과 비슷), 1~6구역은 조금 느려요 */
     fun ramp(ml: Int) = 1 + .1 * max(0.0, (ml - 120) / 120.0)   // 2026-12-28 골드를 줄인 만큼 첫 바퀴 보정(+25%)은 뺐어요
 
@@ -728,6 +728,35 @@ object Sprites {
     fun warm(names: List<String>) { Thread { for (n in names) try { get(n) } catch (e: Throwable) { } }.apply { priority = Thread.MIN_PRIORITY; isDaemon = true }.start() }
 
     fun text(name: String): String? = try { ctx!!.assets.open(name).bufferedReader().use { it.readText() } } catch (e: Exception) { null }
+
+    /** 몬스터 그림 칸 둘레 여유 (a/m/pad.json, tools/monall.py): 칸 = 원래 칸 + 여유 x2 (양옆 여유, 위 여유 x2, 아래 0).
+     *  꼬리·날개·뿔이 칸에 잘리지 않게 넓힌 칸이에요. 게임 속 크기·사거리는 원래 칸(cell0)으로 셈해요 (2027-01-03) */
+    private val pads: Map<String, Int> by lazy {
+        val o = HashMap<String, Int>()
+        try { val j = org.json.JSONObject(text("a/m/pad.json") ?: "{}"); for (k in j.keys()) o[k] = j.getInt(k) } catch (e: Exception) { }
+        o
+    }
+    fun mpad(k: String) = pads[k] ?: 0
+    /** 몬스터 몸 크기 (걷기 그림 왼쪽 보기 줄에서 잰 값, px): foot = 칸 바닥~가장 낮은 발, top = 칸 바닥~머리 꼭대기, front = 칸 가운데~앞(왼쪽) 끝 */
+    class Body(val cell: Int, val cell0: Int, val foot: Int, val top: Int, val front: Int, val back: Int)
+    private val bodies = HashMap<String, Body?>()
+    fun body(k: String): Body? {
+        synchronized(bodies) { if (bodies.containsKey(k)) return bodies[k] }
+        val b = get("m/" + k + "_walk")
+        val r = if (b == null) null else {
+            val cell = b.height / 4; val n = maxOf(1, b.width / cell); val px = IntArray(cell * cell)
+            var foot = cell; var top = 0; var l = cell; var rr = -1
+            for (f in 0 until n) {
+                b.getPixels(px, 0, cell, f * cell, cell, cell, cell)
+                for (y in 0 until cell) for (x in 0 until cell) if ((px[y * cell + x] ushr 24) > 40) {
+                    foot = minOf(foot, cell - 1 - y); if (f == 0) { top = maxOf(top, cell - y); if (x < l) l = x; if (x > rr) rr = x }
+                }
+            }
+            if (rr < 0) null else Body(cell, cell - 2 * mpad(k), foot, top, cell / 2 - l, rr - cell / 2)
+        }
+        synchronized(bodies) { bodies[k] = r }
+        return r
+    }
 
     /** 지금 지역 몬스터와 파티 영웅 그림만 남기고 놓아 준다 (메모리 절약). */
     fun keepOnly(mons: Set<String>, heroes: Set<String>, zone: String) {
