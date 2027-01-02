@@ -335,12 +335,12 @@ def serpent(c, p):
     f.a[Y > FY] = False; return f
 def octo(c, p):
     """큰 문어: 바다에서 솟아올라 여덟 다리를 휘둘러요. 한 다리에 배의 등불을 들고, 산호 왕관을 써요"""
-    f = Fig(); w, k, run = base(p); s = c["skin"]; x = CX - 2 + k * 4; y = FY - 34 + sin(w) * 1.6 + max(0, k) * 4
+    f = Fig(); w, k, run = base(p); s = c["skin"]; x = CX - .6 + k * 4; y = FY - 34 + sin(w) * 1.6 + max(0, k) * 4
     for i in range(8):
         sd = -1 if i < 4 else 1; j = i % 4; a0 = (x + sd * (3 + j * 2), y + 11); ph = w + i * .8
         if i == 7: P = [a0, (x + 14, y + 6), (x + 18 + sin(w) * 1.4, y - 4), (x + 17, y - 13)]
         elif i == 6 and k > 0: P = [a0, (x + 14 + k * 4, y + 8 - k * 10), (x + 22 + k * 8, y - 2 - k * 6), (x + 28 + k * 6, y + 6 - k * 2)]
-        else: r = 9 + j * 3; P = [a0, (a0[0] + sd * r * .5 + sin(ph) * 1.6, a0[1] + 9), (a0[0] + sd * r + sin(ph + 1) * 2, FY - 4), (a0[0] + sd * (r + 5) + sin(ph + 2) * 2.4, FY - 7 - abs(sin(ph)) * 4)]
+        else: r = 6.5 + j * 2; P = [a0, (a0[0] + sd * r * .5 + sin(ph) * 1.6, a0[1] + 9), (a0[0] + sd * r + sin(ph + 1) * 2, FY - 4), (a0[0] + sd * (r + 5) + sin(ph + 2) * 2.4, FY - 7 - abs(sin(ph)) * 4)]
         chain(f, P, [4.2, 3.2, 2.2, 1], s, bias=.04 - .3 * (j % 2 == 0 and sd < 0))
         for t in (.3, .55, .8): b = mx(P[1], P[2], t) if t < .6 else mx(P[2], P[3], t - .5); f.dot(b[0] + sd * .6, b[1] + 1.4, c["sucker"], 4)
     lt = (x + 17, y - 16); f.limb(lt, (lt[0], lt[1] - 3), .5, .5, "gold", ao=0); f.poly([(lt[0] - 2.6, lt[1] + 5), (lt[0] - 2.2, lt[1] - 1), (lt[0] + 2.2, lt[1] - 1), (lt[0] + 2.6, lt[1] + 5)], "ffd27a", 5); f.limb((lt[0] - 2.8, lt[1] - 1.4), (lt[0] + 2.8, lt[1] - 1.4), .9, .9, "3a2a2a"); f.limb((lt[0] - 2.8, lt[1] + 5.4), (lt[0] + 2.8, lt[1] + 5.4), .9, .9, "3a2a2a"); f.glow.append((lt[0], lt[1] + 2, 2.2 + sin(w * 2) * .4, "ffd27a"))

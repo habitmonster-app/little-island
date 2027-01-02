@@ -52,7 +52,7 @@ def aurora(c, p):
     R = c["ribbon"]
     for j, m in enumerate(R):        # 오로라 띠: 몸 아래로 흘러 뒤쪽 위로 휘어 올라가요
         P = [(x + j * 1.5 - 1, hy)]
-        for i in range(1, 9): t = i / 8; P.append((x - t * 24 - j * 3 + sin(w + t * 4 + j) * 2.4, hy + sin(t * 2.6) * 18 - t * t * (20 + j * 6)))
+        for i in range(1, 9): t = i / 8; P.append((x - t * 19 - j * 2.4 + sin(w + t * 4 + j) * 2.4, hy + sin(t * 2.6) * 18 - t * t * (20 + j * 6)))
         chain(f, P, [max(.6, 4.4 - j * .6 - i * .4) for i in range(9)], m, bias=.3 - j * .1, ao=0)
     ch = (x + 1 + k * 2, hy - 9); Q = Loc(f, ch, .04 + k * .12); sk = c["skin"]
     f.ball(mx((x, hy), ch, .4), 4.6, 5.2, c["robe"], bias=.2); Q.ball(.6, .6, 5, 5.4, c["robe"], bias=.25); Q.limb((-4, 4.6), (5, 5), 1, 1, c["ribbon"][0], bias=.4)
