@@ -62,55 +62,69 @@ class MainActivity : Activity() {
     private lateinit var burst: Burst
     private var gameView: View? = null
     /** 강화·구매할 때 동전(또는 결정)이 튀어 올랐다가 위의 금화 숫자로 빨려 들어가는 연출 + "+1" 글자 */
+    /** 강화 동전 (2027-01-03 사용자 "동전 효과 퀄리티 올려야, 냅다 때려 넣은 것 같아"):
+     *  누를 때마다 작은 동전 몇 개만 단추 둘레에서 곡선을 그리며 등불 속으로 빨려 들어가요 (단추 글씨는 안 가려요).
+     *  화면에 있는 동전은 10개까지. "+1" 은 쌓지 않고 단추 위 한 자리에서 +5, +12 처럼 숫자가 올라가요 */
     inner class Burst(c: Context) : View(c) {
-        private inner class P(var x: Float, var y: Float, var vx: Float, var vy: Float, var t: Float, val f: Int)
+        private inner class P(val v: View, val sx: Float, val sy: Float, val side: Float, var t: Float, val f: Int, val gem: Boolean)
+        private inner class Cnt(var n: Int, var t: Float, var pop: Float, val gem: Boolean)
         private val ps = ArrayList<P>()
-        private val plus = ArrayList<FloatArray>()   // x, y, t, gem
+        private val cnt = java.util.WeakHashMap<View, Cnt>()
         private val pt = android.graphics.Paint().apply { isFilterBitmap = false }
-        private val tp = android.graphics.Paint().apply { isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER; typeface = Sprites.title }
-        private val sp = android.graphics.Paint().apply { isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER; typeface = Sprites.title; style = android.graphics.Paint.Style.STROKE; strokeWidth = 6f; color = Color.BLACK; strokeJoin = android.graphics.Paint.Join.ROUND }
+        private val tp = android.graphics.Paint().apply { isAntiAlias = true; textAlign = android.graphics.Paint.Align.RIGHT; typeface = Sprites.title }
+        private val sp = android.graphics.Paint().apply { isAntiAlias = true; textAlign = android.graphics.Paint.Align.RIGHT; typeface = Sprites.title; style = android.graphics.Paint.Style.STROKE; color = 0xFF140B05.toInt(); strokeJoin = android.graphics.Paint.Join.ROUND }
         private val sR = android.graphics.Rect(); private val dR = android.graphics.RectF()
-        private var gem = false; private var lastMs = 0L
+        private var lastMs = 0L
+        private val FLY = .42f
         init { isClickable = false; isFocusable = false }
-        fun pop(v: View, gemKind: Boolean) {
-            gem = gemKind
-            val a = IntArray(2); val me = IntArray(2); v.getLocationInWindow(a); getLocationInWindow(me)
-            val cx = a[0] - me[0] + v.width / 2f; val cy = a[1] - me[1] + v.height / 2f
-            for (i in 0 until 12) ps.add(P(cx, cy, (Random.nextFloat() - .5f) * dp(520f), -dp(260f) - Random.nextFloat() * dp(380f), -i * .015f, Random.nextInt(8)))
-            plus.add(floatArrayOf(cx, cy - dp(10f), 0f, if (gemKind) 1f else 0f))
-            while (ps.size > 90) ps.removeAt(0)
+        private fun at(v: View): FloatArray { val a = IntArray(2); val me = IntArray(2); v.getLocationInWindow(a); getLocationInWindow(me); return floatArrayOf((a[0] - me[0]).toFloat(), (a[1] - me[1]).toFloat()) }
+        fun pop(v: View, gemKind: Boolean, n: Int = 1) {
+            val room = 10 - ps.size; val k = min(if (n > 1) 4 else 3, room)
+            for (i in 0 until k) {   // 단추 왼쪽 위 둘레에서 출발 (조금씩 다른 자리·때)
+                val ang = Math.toRadians((200 + Random.nextInt(70)).toDouble())
+                val r = dp(46f + Random.nextInt(18))
+                ps.add(P(v, (kotlin.math.cos(ang) * r).toFloat(), (kotlin.math.sin(ang) * r).toFloat(), if (Random.nextBoolean()) 1f else -1f, -i * .06f, Random.nextInt(8), gemKind))
+            }
+            val c = cnt[v]
+            if (c != null && c.t < .9f) { c.n += n; c.t = 0f; c.pop = 0f } else cnt[v] = Cnt(n, 0f, 0f, gemKind)
             lastMs = 0L; invalidate()
         }
         override fun onDraw(c: Canvas) {
-            if (ps.isEmpty() && plus.isEmpty()) { lastMs = 0L; return }
+            if (ps.isEmpty() && cnt.isEmpty()) { lastMs = 0L; return }
             val now = SystemClock.uptimeMillis(); val dt = if (lastMs == 0L) .016f else min(.05f, (now - lastMs) / 1000f); lastMs = now
-            val gv = gameView; val s = (gv?.width ?: width) / 390f
-            val gl = IntArray(2); val me = IntArray(2); gv?.getLocationInWindow(gl); getLocationInWindow(me)
-            val tx = gl[0] - me[0] + World.goldX * s; val ty = gl[1] - me[1] + World.goldY * s
             val coin = Sprites["e/coin_spin"]; val gemB = Sprites["e/xp_gem"]
-            val sz = dp(22f)
             val it = ps.iterator()
             while (it.hasNext()) {
                 val p = it.next(); p.t += dt
                 if (p.t < 0) continue
-                if (p.t < .42f) { p.vy += dp(1500f) * dt; p.x += p.vx * dt; p.y += p.vy * dt }
-                else { val dx = tx - p.x; val dy = ty - p.y; val d = kotlin.math.hypot(dx, dy); val v = (dp(500f) + (p.t - .42f) * dp(4200f)) * dt
-                    if (d < v + 8) { it.remove(); continue }; p.x += dx / d * v; p.y += dy / d * v }
-                if (gem && gemB != null) { val cell = 32; sR.set(cell, 2 * cell, 2 * cell, 3 * cell) }
-                else if (coin != null) { val f = ((p.t * 16).toInt() + p.f) % 8; sR.set(f * 32, 0, f * 32 + 32, 32) }
-                dR.set(p.x - sz / 2, p.y - sz / 2, p.x + sz / 2, p.y + sz / 2)
-                (if (gem) gemB else coin)?.let { b -> c.drawBitmap(b, sR, dR, pt) }
+                if (p.t >= FLY || !p.v.isAttachedToWindow) { it.remove(); continue }
+                val o = at(p.v); val cx = o[0] + p.v.width / 2f; val cy = o[1] + p.v.height / 2f
+                val u = p.t / FLY; val e = u * u * (3 - 2 * u)   // 천천히 출발해 빨려 들어가요
+                val bend = kotlin.math.sin(u * Math.PI).toFloat() * dp(16f) * p.side   // 곡선
+                val dx = p.sx * (1 - e); val dy = p.sy * (1 - e)
+                val len = max(1f, kotlin.math.hypot(p.sx, p.sy))
+                val x = cx + dx - p.sy / len * bend; val y = cy + dy + p.sx / len * bend
+                // 단추 안으로 들어가면 작아지며 사라져요 (가격 글씨를 덮지 않게)
+                val inside = x > o[0] + dp(4f) && x < o[0] + p.v.width - dp(4f) && y > o[1] + dp(2f) && y < o[1] + p.v.height - dp(2f)
+                if (inside && u > .5f) { it.remove(); continue }
+                val sz = dp(15f) * (if (u < .15f) u / .15f else 1f - max(0f, u - .6f) * 1.2f)
+                pt.alpha = (if (u < .12f) u / .12f * 255 else 255f).toInt()
+                if (p.gem && gemB != null) sR.set(32, 64, 64, 96) else if (coin != null) { val f = ((p.t * 14).toInt() + p.f) % 8; sR.set(f * 32, 0, f * 32 + 32, 32) }
+                dR.set(x - sz / 2, y - sz / 2, x + sz / 2, y + sz / 2)
+                (if (p.gem) gemB else coin)?.let { b -> c.drawBitmap(b, sR, dR, pt) }
             }
-            val pi = plus.iterator()
-            while (pi.hasNext()) {
-                val q = pi.next(); q[2] += dt
-                if (q[2] > .9f) { pi.remove(); continue }
-                val k = q[2] / .9f; val a = ((1 - k * k) * 255).toInt()
-                val size = dp(22f) * (if (k < .15f) .7f + k * 2 else 1f)
-                tp.textSize = size; sp.textSize = size; tp.color = if (q[3] > 0) 0xFFC9A2FF.toInt() else 0xFFFFE066.toInt()
-                tp.alpha = a; sp.alpha = a
-                val y = q[1] - k * dp(56f)
-                c.drawText("+1", q[0], y, sp); c.drawText("+1", q[0], y, tp)
+            pt.alpha = 255
+            val ci = cnt.entries.iterator()
+            while (ci.hasNext()) {
+                val (v, q) = ci.next(); q.t += dt; q.pop += dt
+                if (q.t > 1.1f || !v.isAttachedToWindow) { ci.remove(); continue }
+                val a = if (q.t > .75f) ((1.1f - q.t) / .35f).coerceIn(0f, 1f) else 1f
+                val o = at(v)
+                val size = dp(15f) * (if (q.pop < .1f) 1.18f - q.pop / .1f * .18f else 1f)
+                tp.textSize = size; sp.textSize = size; sp.strokeWidth = size * .22f
+                tp.color = if (q.gem) 0xFFC9A2FF.toInt() else 0xFFF3DCA6.toInt(); tp.alpha = (a * 255).toInt(); sp.alpha = (a * 220).toInt()
+                val x = o[0] + v.width - dp(6f); val y = o[1] - dp(3f) - min(1f, q.t / .2f) * dp(3f)
+                c.drawText("+" + q.n, x, y, sp); c.drawText("+" + q.n, x, y, tp)
             }
             postInvalidateOnAnimation()
         }
@@ -944,10 +958,11 @@ class MainActivity : Activity() {
         if (two) { a = btn("", 0xFF263650.toInt(), Color.WHITE, 13f); a.setOnClickListener { onA?.invoke(); refresh() }; r.addView(a, LinearLayout.LayoutParams(dpi(56f), dpi(46f)).apply { rightMargin = dpi(5f) }) }
         val b = btn("", 0xFF3F6E58.toInt(), Color.WHITE, 14f)
         if (tab == 0) { lamps[b] = LampD(dp(1f)); b.typeface = Sprites.title }
-        val press = { val g0 = Game.gold; val c0 = Game.crystals; onB(); refresh()
+        val press = { val g0 = Game.gold; val c0 = Game.crystals; val l0 = Game.lv.sum() + Game.zl.sum(); onB(); refresh()
             val paid = Game.gold < g0 - .5 || Game.crystals < c0 - .01
             if (paid) lamps[b]?.flare()
-            if (Game.gold < g0 - .5) burst.pop(b, false) else if (Game.crystals < c0 - .01) burst.pop(b, true)
+            val n = max(1, Game.lv.sum() + Game.zl.sum() - l0)
+            if (Game.gold < g0 - .5) burst.pop(b, false, n) else if (Game.crystals < c0 - .01) burst.pop(b, true, n)
             paid }
         pressFeel(b, press)
         r.addView(b, LinearLayout.LayoutParams(dpi(92f), dpi(46f)))
@@ -1007,7 +1022,9 @@ class MainActivity : Activity() {
             val l0 = Game.lv.copyOf()
             val n = Game.buyAll()
             val ms = (0..3).filter { Game.msHit(it, l0[it], Game.lv[it]) > 0 }
-            if (n > 0) { allL.flare(); World.upFx("전체", if (ms.isNotEmpty()) "고비 보상! " + ms.joinToString(" ") { TR_NM[it] } else null); World.goldShown = Game.gold; World.heroHp = Game.maxHp(); World.banner(if (ms.isNotEmpty()) "전체 강화 +" + n + "번 · 고비 보상! " + ms.joinToString(" ") { TR_NM[it] } else "전체 강화! +" + n + "번", 0xFFE6CF9A.toInt()); burst.pop(all, true) } else toast("골드가 모자라요")
+            if (n > 0) { allL.flare(); val line = "전체 강화 +" + n + "번 · 한 방 " + Game.num1(Game.leadHit())
+                if (ms.isNotEmpty()) World.upFx(line, "고비 보상 · " + ms.joinToString(" · ") { TR_NM[it] }, line) else World.upFx(line)
+                World.goldShown = Game.gold; World.heroHp = Game.maxHp(); burst.pop(all, false, n) } else toast("골드가 모자라요")
             refresh()
         }
         seg.addView(all, LinearLayout.LayoutParams(dpi(78f), dpi(32f)).apply { leftMargin = dpi(6f) })
@@ -1183,8 +1200,9 @@ class MainActivity : Activity() {
         Game.gold -= c; World.goldShown = Game.gold; Game.lv[i] += kk; Daily.add(1, k); if (i == 1) World.heroHp = Game.maxHp(); Game.save()
         if (big) { World.bigFx(); Game.vib(20) }
         val g = Game.msHit(i, a, Game.lv[i])
-        if (g > 0) { World.banner("고비 보상! " + TR_NM[i] + " +" + Math.round(g) + "%", 0xFFFFD76A.toInt()); Game.vib(40) }
-        World.upFx(TR_NM[i], if (g > 0) msText(i, a) else null)
+        if (g > 0) Game.vib(30)
+        val line = TR_NM[i] + " Lv " + Game.lv[i] + (if (i == 0) " · 한 방 " + Game.num1(Game.leadHit()) else "")
+        if (g > 0) World.upFx(line, "고비 보상 · " + TR_NM[i] + " +" + Math.round(g) + "%", msText(i, a)) else World.upFx(line)
         return true
     }
 

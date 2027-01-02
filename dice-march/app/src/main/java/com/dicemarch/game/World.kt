@@ -220,13 +220,56 @@ object World {
         for (i in 0 until Game.party.size) later(i * .06f) { addFx("hit_spark", 48, 5, 18f, 4, slotX(i), slotY(i) - 50, 2.4f, true) }
     }
     /** 훈련을 샀을 때: 영웅 위 "UP!" + 몇 초 동안 피해 숫자 금색. ms = 고비를 넘었으면 큰 글씨(예: "한 방 14 → 16") */
-    fun upFx(what: String, ms: String?) {
+    /** 강화했을 때 (2027-01-03 사용자 "동전 효과 글 퀄리티 올려야, 냅다 때려 넣은 것 같아"):
+     *  영웅 머리 위 빈 하늘에 글 한 줄만. 새로 누르면 같은 자리에서 글이 바뀌어요 (쌓이지 않아요).
+     *  고비를 넘으면 그 한 줄 대신 얇은 금선 장식 + 제목 글꼴 카드가 부드럽게 떴다 사라져요 (검은 띠 없음) */
+    private var upLine = ""; private var lineT = 9f; private var lineAt = -9f
+    private var msTitle = ""; private var msSub = ""
+    fun upFx(line: String, title: String? = null, sub: String? = null) {
         if (dead) return
-        upT = 2.5f
-        if (bigT <= 0) num(hx() + 4, lane() - 150, what + " UP!", 0xFFFFE08A.toInt(), true)   // 대성공 도장이 뜰 땐 겹치지 않게 빼요
-        if (ms != null) { msT = 2.2f; shake = max(shake, .25f); Sfx.lvup()
-            later(.35f) { num(hx() + 4, lane() - 185, ms, 0xFFFFD23F.toInt(), true) }
+        upT = 2.5f; if (upLine != line) lineAt = tod; upLine = line; lineT = 0f
+        if (title != null) { msTitle = title; msSub = sub ?: ""; msT = 2.6f; shake = max(shake, .1f); Sfx.lvup()
             for (i in 0 until Game.party.size) later(i * .08f) { addFx("hit_spark", 48, 5, 18f, 4, slotX(i), slotY(i) - 50, 2.4f, true) } }
+    }
+    private val lineP = Paint(Paint.ANTI_ALIAS_FLAG); private val lineS = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeJoin = Paint.Join.ROUND }
+    private val softP = Paint(Paint.ANTI_ALIAS_FLAG)
+    private fun glowText(c: Canvas, t: String, x: Float, y: Float, size: Float, col: Int, a: Float) {
+        lineP.typeface = Sprites.title; lineS.typeface = Sprites.title; lineP.textSize = size; lineS.textSize = size
+        lineP.textAlign = Paint.Align.CENTER; lineS.textAlign = Paint.Align.CENTER
+        lineS.strokeWidth = size * .2f; lineS.color = ((a * 200).toInt() shl 24) or 0x140B05; c.drawText(t, x, y, lineS)
+        lineP.color = (col and 0xFFFFFF) or ((a * 255).toInt() shl 24); c.drawText(t, x, y, lineP)
+    }
+    /** 한 줄 또는 고비 카드를 그릴 가운데 높이: 영웅 머리 위, 진행 막대·보스 체력바·왼쪽 단추 아래 */
+    private fun upY(): Float { val boss = mons.any { it.kind == 'b' && !it.dead }; return max(lane() * Z - 64f, top + (if (boss) 232f else 196f)) }
+    private fun drawUpText(c: Canvas) {
+        if (wallpaper || dead) return
+        val cx = 60f + (vw - 60f) / 2; val cy = upY()
+        if (msT > 0 && bigT <= 0) {   // 고비 카드
+            val t = 2.6f - msT; val a = if (t < .3f) t / .3f else if (msT < .6f) msT / .6f else 1f
+            val rise = (1 - min(1f, t / .3f)) * 8f
+            val y = cy - 8 + rise
+            lineP.typeface = Sprites.title; lineP.textSize = 17f; val tw = lineP.measureText(msTitle)
+            softP.shader = RadialGradient(cx, y - 4, tw * .75f, intArrayOf(((a * 110).toInt() shl 24) or 0x0B0A14, 0x000B0A14), null, Shader.TileMode.CLAMP)
+            c.drawRect(cx - tw, y - 40, cx + tw, y + 34, softP); softP.shader = null
+            glowText(c, msTitle, cx, y, 17f, 0xFFF0D58A.toInt(), a)
+            // 얇은 금선 두 줄 + 끝의 작은 마름모
+            val lw = min(70f, (vw - 60f - tw) / 2 - 14); val gold = ((a * 230).toInt() shl 24) or 0xC9A45C
+            fill.color = gold
+            for (sg in intArrayOf(-1, 1)) {
+                val x0 = cx + sg * (tw / 2 + 8); val x1 = x0 + sg * lw
+                c.drawRect(min(x0, x1), y - 6.5f, max(x0, x1), y - 5.5f, fill)
+                val dx = x1; val path = Path().apply { moveTo(dx, y - 9); lineTo(dx + 3, y - 6); lineTo(dx, y - 3); lineTo(dx - 3, y - 6); close() }; c.drawPath(path, fill)
+            }
+            if (msSub.isNotEmpty()) glowText(c, msSub, cx, y + 20, 12.5f, 0xFFF3E6C4.toInt(), a)
+            return
+        }
+        if (lineT < 1.8f && bigT <= 0 && upLine.isNotEmpty()) {   // 한 줄: 같은 자리에서 바뀌고, 바뀔 때 살짝 톡
+            val a = if (lineT > 1.3f) (1.8f - lineT) / .5f else 1f
+            val pop = (tod - lineAt).let { if (it < .12f) 1.1f - it / .12f * .1f else 1f }
+            c.save(); c.scale(pop, pop, cx, cy - 5)
+            glowText(c, upLine, cx, cy, 13.5f, 0xFFF3DCA6.toInt(), a)
+            c.restore()
+        }
     }
 
     /** 지금 파티·지역에서 곧 쓸 그림 이름들 (앱을 켤 때 미리 읽기용) */
@@ -824,7 +867,7 @@ object World {
         val maxHp = Game.maxHp()
         var walking = false
         if (dead) deadT += dt
-        upT = max(0f, upT - dt); msT = max(0f, msT - dt); bigT = max(0f, bigT - dt)
+        upT = max(0f, upT - dt); msT = max(0f, msT - dt); bigT = max(0f, bigT - dt); lineT += dt
         goldPopT += dt; if (goldPopT > .7f && goldPop >= 1) { num(hx() + 6, lane() - 122, "+" + Game.fmt(goldPop), 0xFFFFCF4A.toInt(), false); goldPop -= kotlin.math.floor(goldPop); goldPopT = 0f }
         else {
             // 회복: 장비 회복, 붕대, 텃밭
@@ -1217,8 +1260,8 @@ object World {
             }
         }
         if (bigT > 0 && !wallpaper) Sprites["u/big_ok"]?.let { b ->   // 대성공 도장: 툭 커졌다 제자리, 마지막에 사라져요
-            val t = 1.7f - bigT; val k = max(1f, floor(vw * scale * .56f / b.width)) / scale * (if (t < .12f) .6f + t / .12f * .55f else if (t < .22f) 1.15f - (t - .12f) / .1f * .15f else 1f)
-            val cx = vw / 2; val cy = (lane() - 190) * Z
+            val t = 1.7f - bigT; val k = max(1f, floor(vw * scale * .46f / b.width)) / scale * (if (t < .12f) .6f + t / .12f * .55f else if (t < .22f) 1.15f - (t - .12f) / .1f * .15f else 1f)
+            val cx = min(vw - b.width * k / 2 - 8, 60f + (vw - 60f) / 2 + 28); val cy = upY() - 16
             pix.alpha = (min(1f, bigT / .3f) * 255).toInt()
             dR.set(cx - b.width * k / 2, cy - b.height * k / 2, cx + b.width * k / 2, cy + b.height * k / 2); c.drawBitmap(b, null, dR, pix); pix.alpha = 255 }
         for (n in nums) {
@@ -1248,6 +1291,7 @@ object World {
             if (b.stg > 0) outlined(c, "휘청!", bx + bw, by - 6, 13f, 0xFFFFD23F.toInt(), Paint.Align.RIGHT, 3f)
             outlined(c, b.nm + (Data.bosses[b.k]?.let { " · " + it.nm } ?: ""), bx, by - 6, 14f, Color.WHITE, Paint.Align.LEFT, 3f)
         }
+        drawUpText(c)
         if (bannerT < 2.2f) {
             val p = bannerT / 2.2f
             val a = if (p < .12f) p / .12f else if (p > .8f) (1 - p) / .2f else 1f
