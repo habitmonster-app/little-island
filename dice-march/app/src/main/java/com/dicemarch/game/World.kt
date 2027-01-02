@@ -1140,8 +1140,8 @@ object World {
             }
         }
         if (bigT > 0 && !wallpaper) Sprites["u/big_ok"]?.let { b ->   // 대성공 도장: 툭 커졌다 제자리, 마지막에 사라져요
-            val t = 1.7f - bigT; val k = floor(vw * .5f / b.width) * (if (t < .12f) .6f + t / .12f * .55f else if (t < .22f) 1.15f - (t - .12f) / .1f * .15f else 1f)
-            val cx = vw / 2; val cy = (lane() - 150) * Z
+            val t = 1.7f - bigT; val k = max(1f, floor(vw * scale * .56f / b.width)) / scale * (if (t < .12f) .6f + t / .12f * .55f else if (t < .22f) 1.15f - (t - .12f) / .1f * .15f else 1f)
+            val cx = vw / 2; val cy = (lane() - 190) * Z
             pix.alpha = (min(1f, bigT / .3f) * 255).toInt()
             dR.set(cx - b.width * k / 2, cy - b.height * k / 2, cx + b.width * k / 2, cy + b.height * k / 2); c.drawBitmap(b, null, dR, pix); pix.alpha = 255 }
         for (n in nums) {
