@@ -57,6 +57,8 @@ object Meet {
         val r = active()
         if (r == null) { cur = ""; return null }
         if (r.id == PROMISE && !Game.tabFree && Journal.dayNow() >= 1) { join(PROMISE, "어제 약속대로 찾아왔어요!"); return active() }
+        if (r.id == cur && prog >= r.n && join(r.id, "부탁을 들어줬어요!")) return active()   // 어제 다 들어줬는데 못 온 영웅
+        for (c in CALL.keys) { val w = waiting(c) ?: continue; if ((call[c] ?: 0) >= CALL_NEED && join(w, "어제 주사위 소리를 듣고 찾아왔어요!")) call[c] = 0 }
         if (r.id != cur) {
             cur = r.id; prog = 0; ver++; Game.save()
             World.banner("새 부탁: " + ask(r), 0xFFBFE6FF.toInt()); World.toast(null, "부탁을 들어주면 새 영웅이 합류해요 (영웅 메뉴에서 확인)", 0xFFBFE6FF.toInt())
@@ -85,23 +87,28 @@ object Meet {
             if (!CALL.containsKey(c)) continue
             val id = waiting(c) ?: continue
             val v = (call[c] ?: 0) + add
-            if (v >= CALL_NEED) { call[c] = v - CALL_NEED; join(id, Dice.FACES[c]!!.el + " 주사위 소리를 듣고 찾아왔어요!") }
-            else call[c] = v
+            if (v >= CALL_NEED && join(id, Dice.FACES[c]!!.el + " 주사위 소리를 듣고 찾아왔어요!")) call[c] = v - CALL_NEED
+            else call[c] = Math.min(v, CALL_NEED)
         }
         // 부를 영웅이 남지 않은 색은 칸을 비워 둬요
         for (c in CALL.keys) if (waiting(c) == null) call[c] = 0
         ver++; Game.heroVer++
     }
 
-    fun join(id: String, why: String) {
-        val h = Data.heroById[id] ?: return
-        if (Game.owned.contains(id)) return
+    /** 오늘은 더 못 오지만 기다리는 영웅이 있어요 (내일 카드에 "???") */
+    fun waitingTomorrow() = promiseWaiting() || (!Game.canMeet(false) && (active()?.let { prog >= it.n } == true || CALL.keys.any { (call[it] ?: 0) >= CALL_NEED && waiting(it) != null }))
+    fun join(id: String, why: String): Boolean {
+        val h = Data.heroById[id] ?: return false
+        if (Game.owned.contains(id)) return false
+        if (!Game.canMeet(false)) return false   // 오늘 몫은 찼어요: 내일 와요
+        Game.meetCount(false)
         Game.owned.add(id); if (Game.canJoin(id)) Game.party.add(id)
         joined = id; Game.heroVer++; ver++
         World.banner(h.nm + " 합류!", 0xFFFFD76A.toInt()); World.toast(null, why, 0xFFFFD76A.toInt())
         World.keepArt(); World.heroHp = Game.maxHp()
         Game.save()
         check()
+        return true
     }
 
     fun toJson(): JSONObject = JSONObject().apply {

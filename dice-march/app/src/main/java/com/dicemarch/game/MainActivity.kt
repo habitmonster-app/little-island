@@ -1045,7 +1045,7 @@ class MainActivity : Activity() {
         pixDialog("내일 또 와요!", if (exit) "조금 더 할게요" else "확인") { b, d ->
             b.addView(dText("내일 들어오면 이걸 받아요", 14.5f).apply { gravity = Gravity.CENTER })
             if (Game.dayGate()) b.gap(chipLine(bossIcon(), (Game.zone + 1).toString() + "구역 보스 등장", "오늘의 길은 여기까지, 내일 더 가요", "NEW"), 8f)
-            if (Meet.promiseWaiting()) Data.heroById[Meet.PROMISE]?.let { ph -> b.gap(chipLine(lockIcon(ph), "새 영웅이 찾아와요", "누굴까요? 내일 들어오면 바로 합류", "???", gold = true), 8f) }
+            if (Meet.waitingTomorrow()) Data.heroById[if (Meet.promiseWaiting()) Meet.PROMISE else (Meet.active()?.id ?: Meet.PROMISE)]?.let { ph -> b.gap(chipLine(lockIcon(ph), "새 영웅이 찾아와요", "누굴까요? 내일 들어오면 바로 합류", "???", gold = true), 8f) }
             Game.TAB_DAY.indices.firstOrNull { i -> !Game.tabFree && i > Game.tabsSeen && Game.TAB_DAY[i] == Journal.dayNow() + 1 }?.let { i -> b.gap(chipLine(uIcon("tab_" + Game.TAB_ORDER[i]), "새 메뉴 [" + Game.TAB_NAME[Game.TAB_ORDER[i]] + "]", "구역을 깨면 열려요", "NEW"), 8f) }
             b.gap(chipLine(die("purple", nd % 6 + 1), "출석 " + (nd + 1) + "일째", if (nd == 6) "결정 + ★황금 주사위 굴림" else "매일 조금씩 커져요", Attend.REWARD[nd].toString(), gem = true), 8f)
             b.gap(chipLine(die("gold", 6), "무료 황금 주사위", "★황금 면 고정 굴림", "공짜", gold = true))

@@ -176,7 +176,7 @@ object Game {
             zone = o.optInt("zone"); step = o.optInt("step"); if (eco4) { zone = 0; step = 0; relic.fill(0) }
             xp = o.optDouble("xp", 0.0); hl = o.optInt("hl", 1); last = o.optLong("last", System.currentTimeMillis())
             gps = o.optDouble("gps", 0.0); if (eco3 && gps > 1) gps = gps.pow(.6); if (eco4) gps = 0.0
-            Dice.fromJson(o.optJSONObject("dice")); Daily.fromJson(o.optJSONObject("day")); Journal.fromJson(o.optJSONObject("jr")); hardOn = o.optBoolean("hd", false); tmrDay = o.optLong("tmr"); if (o.has("gd")) { guide = o.optInt("gd"); tabFree = o.optBoolean("tbf"); tabsSeen = o.optInt("tbs"); guideRw = o.optInt("grw"); if (!o.has("gv") && guide < 99) guide = when (guide) { 0 -> 0; 1 -> 3; else -> 5 } } else { guide = 99; tabFree = true; tabsSeen = 5 }; Tree.fromJson(o.optJSONObject("tree")); Meet.fromJson(o.optJSONObject("meet"))
+            Dice.fromJson(o.optJSONObject("dice")); Daily.fromJson(o.optJSONObject("day")); Journal.fromJson(o.optJSONObject("jr")); hardOn = o.optBoolean("hd", false); meetDay = o.optInt("mtd", -1); meetH = o.optInt("mth"); meetM = o.optInt("mtm"); tmrDay = o.optLong("tmr"); if (o.has("gd")) { guide = o.optInt("gd"); tabFree = o.optBoolean("tbf"); tabsSeen = o.optInt("tbs"); guideRw = o.optInt("grw"); if (!o.has("gv") && guide < 99) guide = when (guide) { 0 -> 0; 1 -> 3; else -> 5 } } else { guide = 99; tabFree = true; tabsSeen = 5 }; Tree.fromJson(o.optJSONObject("tree")); Meet.fromJson(o.optJSONObject("meet"))
             for (it in allEquipped() + bag) if (it.def.g > maxG) maxG = it.def.g
         } catch (e: Exception) { last = System.currentTimeMillis() }
     }
@@ -197,7 +197,7 @@ object Game {
         o.put("eqh", JSONObject().also { eh -> for ((id, arr) in equipOf) eh.put(id, JSONArray(arr.map { it?.toJson() ?: JSONObject.NULL })) }); o.put("bag", JSONArray(bag.map { it.toJson() }))
         o.put("stn", stones); o.put("bls", bless); o.put("prt", protect); o.put("ub", useBless); o.put("up", useProtect)
         o.put("gb", goldBuff); o.put("gbm", goldBuffMul); o.put("niu", noInterUntil); o.put("ab", atkBuff); o.put("du", dealsUntil); o.put("fr", freeRefresh); o.put("deals", JSONArray(deals.map { it.toJson() }))
-        o.put("zone", zone); o.put("step", step); o.put("xp", xp); o.put("hl", hl); o.put("last", last); o.put("gps", gps); o.put("dice", Dice.toJson()); o.put("day", Daily.toJson()); o.put("jr", Journal.toJson()); o.put("tmr", tmrDay); o.put("gd", guide); o.put("hd", hardOn); o.put("gv", 2); o.put("grw", guideRw); o.put("tbf", tabFree); o.put("tbs", tabsSeen); o.put("tree", Tree.toJson()); o.put("meet", Meet.toJson())
+        o.put("zone", zone); o.put("step", step); o.put("xp", xp); o.put("hl", hl); o.put("last", last); o.put("gps", gps); o.put("dice", Dice.toJson()); o.put("day", Daily.toJson()); o.put("jr", Journal.toJson()); o.put("tmr", tmrDay); o.put("gd", guide); o.put("hd", hardOn); o.put("mtd", meetDay); o.put("mth", meetH); o.put("mtm", meetM); o.put("gv", 2); o.put("grw", guideRw); o.put("tbf", tabFree); o.put("tbs", tabsSeen); o.put("tree", Tree.toJson()); o.put("meet", Meet.toJson())
         prefs?.edit()?.putString("s", o.toString())?.apply()
         if (Sweep.on) Sweep.saved(System.nanoTime() - t0)
     }
@@ -233,6 +233,8 @@ object Game {
         if (owned.contains(id)) return null
         if (!force && (bookN(k) < MATE_NEED || Math.random() >= MATE_P)) return null
         if (!force && hardOn && !tabFree && !easy && Journal.dayNow() < 1) return null   // 몬스터 동료는 2일째(새 친구가 오는 날)부터: 첫날은 단순하게
+        if (!force && !canMeet(true)) return null
+        meetCount(true)
         owned.add(id); if (canJoin(id)) party.add(id)
         newMate = id; if (awayMates.size < 12) awayMates.add(id); heroVer++; save()
         return h
@@ -297,6 +299,14 @@ object Game {
     fun skinMul() = 1 + skinPct() * .01
     var optNum = true; var optFlash = true; var optRed = true; var optSkill = true; var optBgm = true; var optSfx = true; var introSeen = false
     var tmrDay = 0L   // "내일 또 와요" 카드를 마지막으로 보여 준 날
+    /** 처음 7일은 하루에 새 영웅 1명, 몬스터 동료 2마리까지만 (한꺼번에 몰려오면 누가 누군지 몰라요. 남은 친구는 내일 와요) */
+    var meetDay = -1; var meetH = 0; var meetM = 0
+    fun canMeet(mate: Boolean): Boolean {
+        if (!hardOn || tabFree || easy || Journal.dayNow() >= 7) return true
+        if (meetDay != Journal.dayNow()) { meetDay = Journal.dayNow(); meetH = 0; meetM = 0 }
+        return if (mate) meetM < 2 else meetH < 1
+    }
+    fun meetCount(mate: Boolean) { if (canMeet(mate)) { if (mate) meetM++ else meetH++ } }
     const val WALL_Z = 6; const val WALL_HP = 12.0; const val WALL_ATK = 3.0   // 7구역 보스: 처음으로 막히는 곳 (임시 숫자)
     const val FIRST_BOSS_HP = .4; const val FIRST_BOSS_ATK = .6   // 1구역 첫 보스: 처음 잡을 때까지만 약하게 (첫 주사위를 꼭 보게)
     private var app: Context? = null
