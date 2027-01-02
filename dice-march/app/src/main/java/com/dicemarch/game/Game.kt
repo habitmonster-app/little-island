@@ -115,7 +115,7 @@ object Game {
     var xp = 0.0
     var hl = 1
     var last = 0L
-    var gps = 0.0; private var eco3 = false; private var eco4 = false; var ecoNote = false
+    var gps = 0.0; private var eco3 = false; private var eco4 = false; var ecoNote = false; var tvNote = false   // tvNote: 훈련 +3% 로 바꾼 예전 저장 안내 (한 번)
     private var prefs: SharedPreferences? = null
 
     fun init(c: Context) {
@@ -146,15 +146,17 @@ object Game {
             if (o.optInt("eco", 1) < 2 && gold > 1) { goldOld = gold; gold = gold.pow(K) }
             if (o.optInt("eco", 1) < 3 && gold > 1) { gold = gold.pow(.6); eco3 = true }
             // 작은 숫자 경제로 바뀌기 전 저장: 골드·훈련·보물·구역만 처음부터 (영웅·장비·주사위·패시브·스킨·결정·영웅 레벨은 그대로)
-            eco4 = o.optInt("eco", 1) < 4; ecoNote = o.optBoolean("en", false) || eco4
+            eco4 = o.optInt("eco", 1) < 4; ecoNote = o.optBoolean("en", false) || eco4; tvNote = o.optBoolean("tvn", false)
             if (eco4) { gold = 0.0; try { prefs?.edit()?.putString("s_eco3", s)?.apply() } catch (e: Throwable) { } }   // 바꾸기 전 저장은 따로 남겨 둬요 (되돌릴 수 있게)   // 골드 숫자 줄이기: 가진 골드도 같은 비율로
             o.optJSONArray("lv")?.let { l -> for (i in 0 until min(4, l.length())) lv[i] = if (eco4) 0 else l.optInt(i) }
             // 훈련 +1% → +3% 바꾸기 전 저장: 힘이 같게 레벨을 1/3 로, 덜 쓰게 된 골드는 돌려줘요 (저장 "tv")
+            // 2027-01-03 출시 준비: 고비 보상(10·25·50)까지 합친 예전 %보다 작아지지 않는 가장 낮은 레벨로 (힘이 줄지 않게)
             if (!o.has("tv")) for (i in intArrayOf(0, 1, 3)) { val old = lv[i]; if (old <= 0) continue
-                val nl = Math.round(old / 3.0).toInt()
+                val oldPct = old + (if (old >= 10) 10.0 else 0.0) + (if (old >= 25) 10.0 else 0.0) + (if (old >= 50) 10.0 else 0.0) + 5.0 * max(0, old / 50 - 1)
+                var nl = 0; while (tPct(i, nl) < oldPct - 1e-9) nl++
                 var spent = 0.0; for (k in 0 until old) spent += floor(doubleArrayOf(10.0, 10.0, 30.0, 20.0)[i] * (k + 1.0).pow(1.5))
                 var now = 0.0; for (k in 0 until nl) now += cost(i, k)
-                lv[i] = nl; if (spent > now) gold += spent - now }
+                lv[i] = nl; tvNote = true; if (spent > now) gold += spent - now }
             appSeen = o.optLong("aps", 0L)
             o.optJSONArray("zl")?.let { l -> for (i in 0 until min(6, l.length())) zl[i] = l.optInt(i) }
             bossZ = o.optInt("bz", -1); bossLeft = o.optDouble("bl", 0.0); o.optJSONArray("blv")?.let { l -> for (i in 0 until min(3, l.length())) bossLv[i] = l.optInt(i) }
@@ -198,7 +200,7 @@ object Game {
         dirty = false; lastSaveMs = android.os.SystemClock.uptimeMillis()
         last = System.currentTimeMillis()
         val o = JSONObject()
-        o.put("gold", gold); o.put("awk", awayK); o.put("awm", JSONArray(awayMates)); o.put("aws", awayStone); o.put("awg", JSONArray(awayGear)); o.put("bk", JSONObject(book as Map<*, *>)); o.put("bkg", JSONObject(bookGot as Map<*, *>)); o.put("eco", 4); o.put("en", ecoNote); o.put("gold0", goldOld); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("zl", JSONArray(zl.toList())); o.put("aps", appSeen); o.put("tv", 2); o.put("bz", bossZ); o.put("bl", bossLeft); o.put("blv", JSONArray(bossLv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("os", optShake); o.put("ov", optVib); o.put("ow", optWx); o.put("on", optNum); o.put("skr", skinRw); o.put("pfw", JSONArray(frameOwned.toList())); o.put("sko", JSONArray(skinOwned.toList())); o.put("skn2", JSONObject(skinOn as Map<*, *>)); o.put("ofl", optFlash); o.put("ord", optRed); o.put("osk", optSkill); o.put("obg", optBgm); o.put("osf", optSfx); o.put("hpt", JSONObject().apply { for ((k, v) in heroPts) put(k, JSONArray(v.toList())) }); o.put("ist", introSeen); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
+        o.put("gold", gold); o.put("awk", awayK); o.put("awm", JSONArray(awayMates)); o.put("aws", awayStone); o.put("awg", JSONArray(awayGear)); o.put("bk", JSONObject(book as Map<*, *>)); o.put("bkg", JSONObject(bookGot as Map<*, *>)); o.put("eco", 4); o.put("en", ecoNote); o.put("tvn", tvNote); o.put("gold0", goldOld); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("zl", JSONArray(zl.toList())); o.put("aps", appSeen); o.put("tv", 2); o.put("bz", bossZ); o.put("bl", bossLeft); o.put("blv", JSONArray(bossLv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("os", optShake); o.put("ov", optVib); o.put("ow", optWx); o.put("on", optNum); o.put("skr", skinRw); o.put("pfw", JSONArray(frameOwned.toList())); o.put("sko", JSONArray(skinOwned.toList())); o.put("skn2", JSONObject(skinOn as Map<*, *>)); o.put("ofl", optFlash); o.put("ord", optRed); o.put("osk", optSkill); o.put("obg", optBgm); o.put("osf", optSfx); o.put("hpt", JSONObject().apply { for ((k, v) in heroPts) put(k, JSONArray(v.toList())) }); o.put("ist", introSeen); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
         o.put("own", JSONArray(owned.toList())); o.put("party", JSONArray(party))
         o.put("promo", JSONObject(promo as Map<*, *>)); o.put("stars", JSONObject(stars as Map<*, *>)); o.put("cnt", JSONObject(cnt as Map<*, *>))
         o.put("tf", JSONArray(tf.toList())); o.put("tails", tails); o.put("hk", hoyaKills)
