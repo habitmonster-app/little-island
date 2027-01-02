@@ -192,6 +192,7 @@ object World {
     private var starT = 25f; private var starAt = -9f; private var starX = 0f; private var starY = 0f
     fun emo(k: Int, t: Float) { emoK = k; emoT = t; emoAt = tod }
     var starEvery = 0f   // 시험용: n초마다 별똥별
+    var noSpawn = false  // 시험용: 몬스터 안 나오게 (감정 몸짓 사진)
     private val upAuraP = Paint().apply { isFilterBitmap = false; alpha = 235 }
     /** 대성공: 가운데 큰 도장 + 동전 터짐 + 작은 종소리 */
     fun bigFx() {
@@ -818,7 +819,8 @@ object World {
         val near = tg != null && tg.wx - cam - hx < range(tg) + 24   // 적이 공격 거리 안에 들어오면 감정은 접고 싸워요
         if (emoK != 0) { emoT -= dt; if (emoT <= 0 || dead || fz || (near && emoK != 3)) emoK = 0 }
         starT -= dt
-        if (starT <= 0) { starT = if (starEvery > 0) starEvery else 45f + Random.nextFloat() * 60f
+        if (starT <= 0 && (near || dead || fz) && starT > -25f) { /* 싸우는 중이면 잠깐 기다렸다가 (파티가 볼 수 있을 때) */ }
+        else if (starT <= 0) { starT = if (starEvery > 0) starEvery else 45f + Random.nextFloat() * 60f
             if (!indoor() && !dead && !fz) { starAt = tod; starX = ww * (.45f + Random.nextFloat() * .45f); starY = max(24f, (gTop() - 300f) * (.15f + Random.nextFloat() * .55f))
                 if (!near && emoK == 0) { emoK = 1; emoT = 2.6f; emoAt = tod + .35f } } }
         if (emoK == 1 || emoK == 2) walking = false   // 올려다볼 때·기뻐할 때는 잠깐 멈춰 서요
@@ -912,7 +914,7 @@ object World {
         // 몬스터
         spawnT -= dt
         val alive = mons.any { !it.dead }
-        if (!alive && spawnT <= 0 && !dead && !fz) { spawn(); spawnT = .7f }
+        if (!alive && spawnT <= 0 && !dead && !fz && !noSpawn) { spawn(); spawnT = .7f }
         if (alive) spawnT = max(spawnT, .7f)
         for (m in mons.toList()) {
             m.t += dt; m.ht -= dt; m.lunge = max(0f, m.lunge - dt); m.frz -= dt; m.wf -= dt
