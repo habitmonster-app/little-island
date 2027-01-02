@@ -5,7 +5,8 @@ FF=${1:-30}; MIN=${2:-40}
 adb install -r dm.apk
 adb shell pm clear com.dicemarch.game
 adb shell am start -n com.dicemarch.game/.MainActivity --es ff $FF
-for i in $(seq 1 $MIN); do
+for i in $(seq 1 24); do sleep 10; adb exec-out screencap -p > $O/f$(printf %03d $i).png; done
+for i in $(seq 5 $MIN); do
   sleep 60
   adb exec-out screencap -p > $O/m$(printf %03d $i).png
   adb shell cat /sdcard/Android/data/com.dicemarch.game/files/pace/pace.tsv > $O/pace.tsv 2>/dev/null

@@ -33,6 +33,7 @@ object Pace {
 
     const val DAY = 1800.0   // 시험: 게임 시간 30분 = 하루 (하루에 30분쯤 한다고 보고)
     private var lastDay = 0
+    var onGate: (() -> Unit)? = null; private var gateShown = false
     var rawT = 0.0; var frames = 0L
     fun frame(dt: Float, ff: Int) { if (on) { rawT += dt * ff; frames++ } }
     fun lost() { if (!on) return; losses++; zoneLoss++; log("loss", "보스에게 짐 (이 구역 " + zoneLoss + "번째)") }
@@ -45,6 +46,7 @@ object Pace {
         if (Game.tabsSeen != lastTabs) { lastTabs = Game.tabsSeen; log("tab", "메뉴 열림 " + Game.TAB_NAME[Game.TAB_ORDER[Game.tabsSeen.coerceIn(0, 5)]]) }
         if (Game.owned.size != lastOwned) { val nw = Game.owned.size > lastOwned; lastOwned = Game.owned.size; if (nw) log("join", "동료·영웅이 늘었어요") }
         val dn = Journal.dayNow(); if (dn != lastDay) { lastDay = dn; log("day", (dn + 1).toString() + "일째 시작"); Meet.check() }
+        if (!gateShown && Game.dayGate()) { gateShown = true; log("gate", "오늘은 여기까지 (" + (Game.zone + 1) + "구역 보스는 내일)"); onGate?.invoke() }
         botT += dt; snapT += dt
         if (botT >= 10) { botT = 0.0
             val n = Game.buyAll(); if (n > 0) { buys += n; lastBuy = gt }
