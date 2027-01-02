@@ -87,6 +87,7 @@ class MainActivity : Activity() {
             }
             val c = cnt[v]
             if (c != null && c.t < .9f) { c.n += n; c.t = 0f; c.pop = 0f } else cnt[v] = Cnt(n, 0f, 0f, gemKind)
+            if (k <= 0) lamps[v]?.flare()   // 동전이 꽉 찼으면 바로 환하게
             lastMs = 0L; invalidate()
         }
         override fun onDraw(c: Canvas) {
@@ -97,7 +98,7 @@ class MainActivity : Activity() {
             while (it.hasNext()) {
                 val p = it.next(); p.t += dt
                 if (p.t < 0) continue
-                if (p.t >= FLY || !p.v.isAttachedToWindow) { it.remove(); continue }
+                if (!p.v.isAttachedToWindow) { it.remove(); continue }
                 val o = at(p.v); val cx = o[0] + p.v.width / 2f; val cy = o[1] + p.v.height / 2f
                 val u = p.t / FLY; val e = u * u * (3 - 2 * u)   // 천천히 출발해 빨려 들어가요
                 val bend = kotlin.math.sin(u * Math.PI).toFloat() * dp(16f) * p.side   // 곡선
@@ -106,7 +107,7 @@ class MainActivity : Activity() {
                 val x = cx + dx - p.sy / len * bend; val y = cy + dy + p.sx / len * bend
                 // 단추 안으로 들어가면 작아지며 사라져요 (가격 글씨를 덮지 않게)
                 val inside = x > o[0] + dp(4f) && x < o[0] + p.v.width - dp(4f) && y > o[1] + dp(2f) && y < o[1] + p.v.height - dp(2f)
-                if (inside && u > .5f) { it.remove(); continue }
+                if ((inside && u > .5f) || p.t + dt >= FLY) { lamps[p.v]?.flare(); it.remove(); continue }   // 동전이 등불에 닿는 순간 환해져요
                 val sz = dp(15f) * (if (u < .15f) u / .15f else 1f - max(0f, u - .6f) * 1.2f)
                 pt.alpha = (if (u < .12f) u / .12f * 255 else 255f).toInt()
                 if (p.gem && gemB != null) sR.set(32, 64, 64, 96) else if (coin != null) { val f = ((p.t * 14).toInt() + p.f) % 8; sR.set(f * 32, 0, f * 32 + 32, 32) }
@@ -960,7 +961,6 @@ class MainActivity : Activity() {
         if (tab == 0) { lamps[b] = LampD(dp(1f)); b.typeface = Sprites.title }
         val press = { val g0 = Game.gold; val c0 = Game.crystals; val l0 = Game.lv.sum() + Game.zl.sum(); onB(); refresh()
             val paid = Game.gold < g0 - .5 || Game.crystals < c0 - .01
-            if (paid) lamps[b]?.flare()
             val n = max(1, Game.lv.sum() + Game.zl.sum() - l0)
             if (Game.gold < g0 - .5) burst.pop(b, false, n) else if (Game.crystals < c0 - .01) burst.pop(b, true, n)
             paid }
@@ -1016,13 +1016,13 @@ class MainActivity : Activity() {
             mulBtns.add(bt); bt.tag = m
             seg.addView(bt, LinearLayout.LayoutParams(dpi(46f), dpi(32f)).apply { leftMargin = dpi(4f) })
         }
-        val all = btn("전체 강화", 0, 0xFFF3DCA6.toInt(), 13f); val allL = LampD(dp(1f)); all.background = allL; all.setShadowLayer(3f, 0f, 1.5f, 0xAA140B05.toInt())
+        val all = btn("전체 강화", 0, 0xFFF3DCA6.toInt(), 13f); val allL = LampD(dp(1f)); all.background = allL; lamps[all] = allL; all.setShadowLayer(3f, 0f, 1.5f, 0xAA140B05.toInt())
         all.setOnClickListener {
             Ads.maybeInter(this)
             val l0 = Game.lv.copyOf()
             val n = Game.buyAll()
             val ms = (0..3).filter { Game.msHit(it, l0[it], Game.lv[it]) > 0 }
-            if (n > 0) { allL.flare(); val line = "전체 강화 +" + n + "번 · 한 방 " + Game.num1(Game.leadHit())
+            if (n > 0) { val line = "전체 강화 +" + n + "번 · 한 방 " + Game.num1(Game.leadHit())
                 if (ms.isNotEmpty()) World.upFx(line, "고비 보상 · " + ms.joinToString(" · ") { TR_NM[it] }, line) else World.upFx(line)
                 World.goldShown = Game.gold; World.heroHp = Game.maxHp(); burst.pop(all, false, n) } else toast("골드가 모자라요")
             refresh()
