@@ -108,6 +108,8 @@ object Game {
     fun tabWait(n: Int): String { val nm = "[" + TAB_NAME[TAB_ORDER[n]] + "] 메뉴가 열려요"
         if (zone < n) return n.toString() + "구역 보스를 잡으면 " + nm
         val dd = TAB_DAY[n] - Journal.dayNow(); return (if (dd <= 1) "내일 " else dd.toString() + "일 뒤 ") + nm }
+    /** 잠긴 메뉴 단추 글씨: 구역이 모자라면 "N구역", 날이 모자라면 "내일" 또는 "N일째" */
+    fun tabLock(n: Int): String { if (zone < n) return n.toString() + "구역"; val dd = TAB_DAY[n] - Journal.dayNow(); return if (dd <= 1) "내일" else (TAB_DAY[n] + 1).toString() + "일째" }
     fun tabOpen(i: Int) = tabFree || tabAll || tabNeed(i) <= tabsSeen
     var step = 0
     var xp = 0.0

@@ -203,7 +203,7 @@ class MainActivity : Activity() {
             val lt = tv(11.5f, Color.WHITE); lt.gravity = Gravity.CENTER; lt.text = label
             t.addView(lt, LinearLayout.LayoutParams(-2, -2))
             t.tag = i
-            t.setOnClickListener { if (!Game.tabOpen(i)) { toast(Game.tabNeed(i).toString() + "구역 보스를 잡으면 [" + Game.TAB_NAME[i] + "] 메뉴가 열려요"); return@setOnClickListener }; val ch = tab != i; tab = i; paintTabs(); buildList(); scroll.scrollTo(0, 0); if (ch) Ads.maybeInter(this) }
+            t.setOnClickListener { if (!Game.tabOpen(i)) { toast(Game.tabWait(Game.tabNeed(i))); return@setOnClickListener }; val ch = tab != i; tab = i; paintTabs(); buildList(); scroll.scrollTo(0, 0); if (ch) Ads.maybeInter(this) }
             val fr = FrameLayout(this); fr.addView(t, FrameLayout.LayoutParams(-1, -1))
             val dot = ImageView(this).apply { setImageDrawable(round(0xFFC0503A.toInt(), 8f, 0xFF1A0C0C.toInt())); visibility = View.GONE }
             fr.addView(dot, FrameLayout.LayoutParams(dpi(9f), dpi(9f), Gravity.TOP or Gravity.END).apply { topMargin = dpi(3f); rightMargin = dpi(4f) })
@@ -460,7 +460,7 @@ class MainActivity : Activity() {
             v.background = if (on) tabOn() else tabOff()
             ((v as? LinearLayout)?.getChildAt(0) as? ImageView)?.setColorFilter(if (on) 0xFFF1E2B8.toInt() else 0xFF7E8796.toInt(), android.graphics.PorterDuff.Mode.SRC_IN)
             val i = v.tag as Int; val open = Game.tabOpen(i)
-            lt.text = if (open) Game.TAB_NAME[i] else "🔒" + Game.tabNeed(i) + "구역"
+            lt.text = if (open) Game.TAB_NAME[i] else "🔒" + Game.tabLock(Game.tabNeed(i))
             lt.setTextColor(if (on) 0xFFF1E2B8.toInt() else 0xFF8A93A3.toInt()); v.alpha = if (open) 1f else .6f }
     }
     private fun paintMul() { for (b in mulBtns) { val on = b.tag == mul; b.background = if (on) pill(0xFFC9A85E.toInt()) else pill(0xFF2A313D.toInt()); b.setTextColor(if (on) 0xFF2A1800.toInt() else 0xFFCFCBE0.toInt()) } }
