@@ -184,7 +184,7 @@ object Game {
             zone = o.optInt("zone"); step = o.optInt("step"); if (eco4) { zone = 0; step = 0; relic.fill(0) }
             xp = o.optDouble("xp", 0.0); hl = o.optInt("hl", 1); last = o.optLong("last", System.currentTimeMillis())
             gps = o.optDouble("gps", 0.0); if (eco3 && gps > 1) gps = gps.pow(.6); if (eco4) gps = 0.0
-            Dice.fromJson(o.optJSONObject("dice")); Daily.fromJson(o.optJSONObject("day")); Journal.fromJson(o.optJSONObject("jr")); hardOn = o.optBoolean("hd", false); meetDay = o.optInt("mtd", -1); meetH = o.optInt("mth"); meetM = o.optInt("mtm"); tmrDay = o.optLong("tmr"); if (o.has("gd")) { guide = o.optInt("gd"); tabFree = o.optBoolean("tbf"); tabsSeen = o.optInt("tbs"); guideRw = o.optInt("grw"); if (!o.has("gv") && guide < 99) guide = when (guide) { 0 -> 0; 1 -> 3; else -> 5 } } else { guide = 99; tabFree = true; tabsSeen = 5 }; Tree.fromJson(o.optJSONObject("tree")); Meet.fromJson(o.optJSONObject("meet"))
+            Dice.fromJson(o.optJSONObject("dice")); Daily.fromJson(o.optJSONObject("day")); Journal.fromJson(o.optJSONObject("jr")); hardOn = o.optBoolean("hd", false); hardBase = if (o.has("hb")) o.optInt("hb") else if (hardOn) 0 else max(0, zone * 10 - 30); meetDay = o.optInt("mtd", -1); meetH = o.optInt("mth"); meetM = o.optInt("mtm"); tmrDay = o.optLong("tmr"); if (o.has("gd")) { guide = o.optInt("gd"); tabFree = o.optBoolean("tbf"); tabsSeen = o.optInt("tbs"); guideRw = o.optInt("grw"); if (!o.has("gv") && guide < 99) guide = when (guide) { 0 -> 0; 1 -> 3; else -> 5 } } else { guide = 99; tabFree = true; tabsSeen = 5 }; Tree.fromJson(o.optJSONObject("tree")); Meet.fromJson(o.optJSONObject("meet"))
             for (it in allEquipped() + bag) if (it.def.g > maxG) maxG = it.def.g
         } catch (e: Exception) { last = System.currentTimeMillis() }
     }
@@ -205,7 +205,7 @@ object Game {
         o.put("eqh", JSONObject().also { eh -> for ((id, arr) in equipOf) eh.put(id, JSONArray(arr.map { it?.toJson() ?: JSONObject.NULL })) }); o.put("bag", JSONArray(bag.map { it.toJson() }))
         o.put("stn", stones); o.put("bls", bless); o.put("prt", protect); o.put("ub", useBless); o.put("up", useProtect)
         o.put("gb", goldBuff); o.put("gbm", goldBuffMul); o.put("niu", noInterUntil); o.put("ab", atkBuff); o.put("du", dealsUntil); o.put("fr", freeRefresh); o.put("deals", JSONArray(deals.map { it.toJson() }))
-        o.put("zone", zone); o.put("step", step); o.put("xp", xp); o.put("hl", hl); o.put("last", last); o.put("gps", gps); o.put("dice", Dice.toJson()); o.put("day", Daily.toJson()); o.put("jr", Journal.toJson()); o.put("tmr", tmrDay); o.put("gd", guide); o.put("hd", hardOn); o.put("mtd", meetDay); o.put("mth", meetH); o.put("mtm", meetM); o.put("gv", 2); o.put("grw", guideRw); o.put("tbf", tabFree); o.put("tbs", tabsSeen); o.put("tree", Tree.toJson()); o.put("meet", Meet.toJson())
+        o.put("zone", zone); o.put("step", step); o.put("xp", xp); o.put("hl", hl); o.put("last", last); o.put("gps", gps); o.put("dice", Dice.toJson()); o.put("day", Daily.toJson()); o.put("jr", Journal.toJson()); o.put("tmr", tmrDay); o.put("gd", guide); o.put("hd", hardOn); o.put("hb", hardBase); o.put("mtd", meetDay); o.put("mth", meetH); o.put("mtm", meetM); o.put("gv", 2); o.put("grw", guideRw); o.put("tbf", tabFree); o.put("tbs", tabsSeen); o.put("tree", Tree.toJson()); o.put("meet", Meet.toJson())
         prefs?.edit()?.putString("s", o.toString())?.apply()
         if (Sweep.on) Sweep.saved(System.nanoTime() - t0)
     }
@@ -361,7 +361,10 @@ object Game {
      *  예전엔 영웅이 몬스터보다 훨씬 빨리 커서 한 번도 지지 않았어요. 새로 시작한 게임만 (hardOn), 예전 저장은 그대로. 숫자는 임시 */
     var hardOn = true
     const val HARD = 1.05
-    fun hard(ml: Int): Double = if (!hardOn || ml < 30) 1.0 else HARD.pow(min(ml, 120) - 30.0) * 1.03.pow(max(0, ml - 120).toDouble())
+    /** 예전 저장(1~3일 흐름 전): 진행은 그대로 두고, 업데이트한 그 자리부터 몬스터가 천천히 세져요 (hardBase = 그때의 칸 - 30) */
+    var hardBase = 0
+    fun hard(ml: Int): Double { if (easy) return 1.0; val x = ml - hardBase; return if (x < 30) 1.0 else HARD.pow(min(x, 120) - 30.0) * HARD2.pow(max(0, x - 120).toDouble()) }
+    var HARD2 = 1.03
     /** 그날 잡을 수 있는 마지막 보스 (구역 번호 0부터): 1일째 3구역, 2일째 6구역까지. 3일째부터는 막지 않아요 (난이도로 천천히).
      *  배경화면도 계속 싸우니까, 날짜로 막지 않으면 밤새 다 지나가 버려요. 막힌 동안은 그 구역 몬스터를 계속 잡으며 골드·경험치를 모아요 */
     val DAY_CAP = intArrayOf(2, 5)
