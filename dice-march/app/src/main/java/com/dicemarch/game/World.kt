@@ -1227,9 +1227,9 @@ object World {
     // ---------- 하루: 폰 시각대로 새벽(5~7시)·낮(7~17시)·노을(17~19시)·밤. 바뀔 때는 한 시간 동안 천천히 섞여요 ----------
     var forceTod: Float? = null   // 시험용: 시각 (예 12 = 낮)
     private fun hourNow(): Float = forceTod ?: java.util.Calendar.getInstance().let { it.get(java.util.Calendar.HOUR_OF_DAY) + it.get(java.util.Calendar.MINUTE) / 60f }
-    /** (지금 모습, 다음 모습, 섞는 비율). 0 밤, 1 새벽, 2 낮, 3 노을. 탑 안과 낮 그림이 없는 곳은 늘 밤 */
+    /** (지금 모습, 다음 모습, 섞는 비율). 0 밤, 1 새벽, 2 낮, 3 노을. 낮 그림이 없는 곳은 늘 밤 (13~15구역도 이제 하늘 아래 바깥이에요) */
     private fun todState(): Triple<Int, Int, Float> {
-        if (inTower() || Sprites["bg/" + zone().z + "_dsky"] == null) return Triple(0, 0, 0f)
+        if (Sprites["bg/" + zone().z + "_dsky"] == null) return Triple(0, 0, 0f)
         val h = hourNow()
         return when {
             h < 4.5f || h >= 19.5f -> Triple(0, 0, 0f); h < 5.5f -> Triple(0, 1, h - 4.5f); h < 6.5f -> Triple(1, 1, 0f); h < 7.5f -> Triple(1, 2, h - 6.5f)
@@ -1237,7 +1237,7 @@ object World {
         }
     }
     private val TOD_AMB = intArrayOf(0, 0xC8A8BC, 0xFFFFFF, 0xDC9A7A); private val TOD_LAMP = floatArrayOf(1f, .35f, 0f, .75f)
-    private val tintP = arrayOf(bgP, Paint(bgP).apply { colorFilter = PorterDuffColorFilter(0xFFE8C8D4.toInt(), PorterDuff.Mode.MULTIPLY) }, bgP, Paint(bgP).apply { colorFilter = PorterDuffColorFilter(0xFFF4B894.toInt(), PorterDuff.Mode.MULTIPLY) })
+    private val todTintP = arrayOf(bgP, Paint(bgP).apply { colorFilter = PorterDuffColorFilter(0xFFE8C8D4.toInt(), PorterDuff.Mode.MULTIPLY) }, bgP, Paint(bgP).apply { colorFilter = PorterDuffColorFilter(0xFFF4B894.toInt(), PorterDuff.Mode.MULTIPLY) })
     private val skyR = RectF()
     private fun drawBg(c: Canvas) {
         val (a, b, f) = todState()
@@ -1246,13 +1246,13 @@ object World {
     }
     /** 한 모습의 뒤 배경: 하늘 → 별 → 구름 → 먼 능선 → 먼 풍경 → 탑 → 뒷줄 → 안개 */
     private fun drawBgState(c: Canvas, st: Int) {
-        val d = st != 0; val pre = if (d) "d" else ""; val p = tintP[st]
+        val d = st != 0; val pre = if (d) "d" else ""; val p = todTintP[st]
         val gt = px2(gTop()); val sky = bg(when (st) { 1 -> "esky"; 2 -> "dsky"; 3 -> "usky"; else -> "sky" }) ?: bg("sky") ?: return
         val sw = sky.width * 2f; val sh = sky.height * 2f; val sy = gt - sh
         if (sy > 0) { fill.color = sky.getPixel(2, 0) or 0xFF000000.toInt(); c.drawRect(0f, 0f, ww, sy + 1, fill) }
         dR.set(0f, sy, sw, gt); c.drawBitmap(sky, null, dR, bgP)
         if (ww > sw) { c.save(); c.scale(-1f, 1f, sw, 0f); c.drawBitmap(sky, null, dR, bgP); c.restore() }   // 넓은 화면은 거울처럼 이어서
-        if (st == 0 && !inTower()) drawStars(c, sy, gt)
+        if (st == 0) drawStars(c, sy, gt)
         fun at(n: String, par: Float, dy: Float, drift: Float = 0f, pp: Paint = p) { bg(n)?.let { tileBg(c, it, par, dy, drift, pp) } }
         fun hOf(n: String) = (bg(n)?.height ?: 0) * 2f
         if (d) at("dcloud", .05f, gt - 1100, tod * 6) else at("cloud", .06f, gt - hOf("cloud"), tod * 5)
@@ -1285,7 +1285,7 @@ object World {
     /** 구역마다 달빛(어둠) 색. tools/nightpix.py 가 알려 주는 AMB 값 */
     private val NIGHT = mapOf("grass" to 0x252946, "moss" to 0x1F332F, "sand" to 0x332C40, "snow" to 0x333C53, "lava" to 0x391F1C, "grave" to 0x252539,
         "crystal" to 0x332549, "coast" to 0x1F2C39, "cloud" to 0x373E59, "swamp" to 0x202C15, "shadow" to 0x2C181F, "spire" to 0x2C3253,
-        "ruin" to 0x25283C, "library" to 0x2C253C, "clock" to 0x2C2932)
+        "ruin" to 0x282B43, "library" to 0x2C253F, "clock" to 0x2C2932)
     private val mulP = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.MULTIPLY) }
     private val nightM = Matrix(); private val nightS = HashMap<String, RadialGradient>(); private val nightR = RectF()
     /** 등불 빛 둥근 띠: 도트처럼 12칸으로 끊어진 빛. k = 땅속에서 줄어드는 빛 */
@@ -1322,7 +1322,7 @@ object World {
     private fun nightEnd(c: Canvas) {
         val lx = lampX(); val ly = lampY(); val gt = px2(gTop()) + 12
         if (!nightOn) { dR.set(lx - 10, ly - 12, lx + 10, ly + 12); c.drawBitmap(lampBmp, null, dR, lampOffP); return }
-        val R = if (inTower()) 460f else 340f
+        val R = 340f
         nightM.setScale(R / .8f, R / 1.1f); nightM.postTranslate(lx, ly)
         val sh1 = nightShader(nAmb, nLamp, 1f); sh1.setLocalMatrix(nightM); mulP.shader = sh1; c.drawRect(0f, nightR.top, ww, min(nightR.bottom, gt + 24), mulP)
         if (nightR.bottom > gt + 24) { val sh2 = nightShader(nAmb, nLamp, .55f); sh2.setLocalMatrix(nightM); mulP.shader = sh2; c.drawRect(0f, gt + 24, ww, nightR.bottom, mulP) }
@@ -1381,7 +1381,7 @@ object World {
         "lava" to listOf("ash", "ash", "ember"), "grave" to listOf("fog", "rain", "storm"),
         "crystal" to listOf("clear", "fog", "snow"), "coast" to listOf("rain", "storm", "wind"), "cloud" to listOf("clear", "wind", "snow"),
         "swamp" to listOf("fog", "spore", "rain"), "shadow" to listOf("fog", "ash", "storm"), "spire" to listOf("clear", "wind", "ember"),
-        "ruin" to listOf("clear", "fog", "clear"), "library" to listOf("clear"), "clock" to listOf("clear", "ember", "fog"))   // 탑 안은 비·눈이 없어요
+        "ruin" to listOf("clear", "fog", "wind"), "library" to listOf("clear", "rain", "fog"), "clock" to listOf("clear", "rain", "fog"))   // 13~15구역도 이제 바깥이에요
     private val WXNM = mapOf("clear" to "맑음", "wind" to "바람", "rain" to "비", "storm" to "폭풍우", "spore" to "독포자", "fog" to "안개", "sand" to "모래바람", "snow" to "눈", "blizzard" to "눈보라", "ash" to "화산재", "ember" to "불티")
     private fun wxNow(): Pair<String, Float> {
         forceWx?.let { return Pair(it, 1f) }

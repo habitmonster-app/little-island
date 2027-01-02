@@ -26,9 +26,10 @@ P = dict(
  swamp=dict(top='050a03', hor='1c2a0e', glo='34461a', mw='6a8a3a', core='e0ffb0', moon='d8ff9a', mr=13, mx=420, my=190, amb='4e6a34', haze='22300e', rcol=['18240c', '101a08']),
  shadow=dict(top='0a0204', hor='2a0810', glo='4a1018', mw='7a2030', core='ffb0b0', moon='ff5a4a', mr=18, mx=120, my=220, amb='6a3a4a', haze='2a0c14', rcol=['22080e', '16060a']),
  spire=dict(top='020624', hor='1a2a6a', glo='2a3a8a', mw='5a6ae0', core='fff0c0', moon='fffbe0', mr=12, mx=120, my=190, amb='6a78c8', haze='24306a', rcol=['1c2656', '141c42'], gold=1),
- ruin=dict(indoor=1, amb='5a6090', haze='1a1c2a'),
- library=dict(indoor=1, amb='6a5a90', haze='1c1628'),
- clock=dict(indoor=1, amb='6a6478', haze='1c1a20'),
+ # 13~15구역: 2027-01-03 탑 안이 아니라 하늘 아래 바깥 장소 (tools/outdoor3.py)
+ ruin=dict(top='040a1c', hor='20304a', glo='3a4a6a', mw='7080b0', core='e8e8ff', moon='f8f4e8', mr=16, mx=140, my=200, amb='6068a0', haze='2e3650', rcol=['232a44', '1a2036']),
+ library=dict(top='08051a', hor='2a1a44', glo='4a2a60', mw='8a5ab0', core='ffe0f0', moon='fff0d8', mr=12, mx=420, my=180, amb='6a5a98', haze='30244a', rcol=['2a2044', '1e1834']),
+ clock=dict(top='06060e', hor='2a2028', glo='4a3430', mw='8a7060', core='ffe8c0', moon='fff4d8', mr=14, mx=120, my=210, amb='6a6478', haze='2e2830', rcol=['2a2430', '1e1a22']),
 )
 def vnoise(h, w, cell, seed, wrap=False):
     r = np.random.RandomState(seed); gw = (w // cell) if wrap else w // cell + 3; g = r.rand(h // cell + 3, gw + 1).astype(np.float32)
@@ -196,6 +197,9 @@ DP = dict(   # top/hor 하늘, rc 능선 4칸(먼→가까운), haze, tint 먼 �
  swamp=('5a7a4a', 'd0d8a0', ['8a9a6a', '6e8054', '566842', '405032'], 'b0bc8a', 'f4f8e0'),
  shadow=('4a3a4a', 'c09090', ['806070', '684c5c', '503a48', '3c2a36'], 'a88088', 'f0dcdc'),
  spire=('2a5ad8', 'c8d8ff', ['98a8e0', '7a8cd0', '5e70b8', '46589c'], 'b8c4f0', 'f8f8ff'),
+ ruin=('3a7ad8', 'd8e8f0', ['a0b4c8', '8098b0', '6a8098', '546a80'], 'b0c4d8', 'fffaf0'),
+ library=('4a6ad0', 'f0d8c8', ['b8a8c0', '9a8aa8', '7e7090', '645878'], 'd0c0c8', 'fff4e8'),
+ clock=('4a78c0', 'f0dcc0', ['b0a8a0', '948c88', '787070', '5e5858'], 'c8b8a8', 'fff0dc'),
 )
 EDAWN = ('1c2a5c', 'f0a0a0', 'ffd0a0'); EDUSK = ('2a1a4a', 'ff8a4a', 'ffc070')
 def grad_sky(top, hor, glo, sx, sy, sr, sun, stars=0.0, seed=3):
