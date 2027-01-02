@@ -160,6 +160,9 @@ class MainActivity : Activity() {
         intent?.getStringExtra("bhp")?.toDoubleOrNull()?.let { World.dbgHp = it }
         intent?.getStringExtra("zone")?.toIntOrNull()?.let { Game.zone = it; Game.step = 1; World.keepArt() }
         intent?.getStringExtra("lv0")?.toIntOrNull()?.let { Game.lv[0] = it }   // 시험용: 공격력 훈련 레벨
+        if (intent?.getStringExtra("calm") == "1") World.noSpawn = true   // 시험용: 몬스터 없이 걷기만
+        intent?.getStringExtra("star")?.toFloatOrNull()?.let { World.starTest(it) }   // 시험용: n초마다 별똥별 (파티가 올려다봐요)
+        intent?.getStringExtra("emo")?.toIntOrNull()?.let { k -> ui.postDelayed({ World.emo(k, 30f) }, 3500) }   // 시험용: 감정 몸짓 30초 (1 올려다보기 2 환호 3 어깨 처짐)
         if (intent?.getStringExtra("big") == "1") Game.bigForce = true   // 시험용: 다음 강화 한 번은 대성공
         intent?.getStringExtra("bl")?.toDoubleOrNull()?.let { Game.bossLost(it / 100) }
         intent?.getStringExtra("gold")?.toDoubleOrNull()?.let { Game.gold = it; World.goldShown = it }   // 시험용
@@ -463,10 +466,10 @@ class MainActivity : Activity() {
         tabBtns.forEach { (v, lt) -> val on = v.tag == tab
             // 고른 탭: 금 테두리 카드 + 금빛 아이콘, 나머지: 어두운 칸 + 회색 아이콘 (고른 탭 아이콘이 바탕에 묻히지 않게)
             v.background = if (on) tabOn() else tabOff()
-            ((v as? LinearLayout)?.getChildAt(0) as? ImageView)?.setColorFilter(if (on) 0xFFF1E2B8.toInt() else 0xFF7E8796.toInt(), android.graphics.PorterDuff.Mode.SRC_IN)
+            ((v as? LinearLayout)?.getChildAt(0) as? ImageView)?.setColorFilter(if (on) 0xFFF1E2B8.toInt() else 0xFF6E7598.toInt(), android.graphics.PorterDuff.Mode.SRC_IN)
             val i = v.tag as Int; val open = Game.tabOpen(i)
             lt.text = if (open) Game.TAB_NAME[i] else "🔒" + Game.tabLock(Game.tabNeed(i))
-            lt.setTextColor(if (on) 0xFFF1E2B8.toInt() else 0xFF8A93A3.toInt()); v.alpha = if (open) 1f else .6f }
+            lt.setTextColor(if (on) 0xFFF1E2B8.toInt() else 0xFF767DA0.toInt()); v.alpha = if (open) 1f else .6f }
     }
     private fun paintMul() { for (b in mulBtns) { val on = b.tag == mul; b.background = if (on) pill(0xFFC9A85E.toInt()) else pill(0xFF2A313D.toInt()); b.setTextColor(if (on) 0xFF2A1800.toInt() else 0xFFCFCBE0.toInt()) } }
     /** 입체 버튼: 아래쪽 진한 턱 + 위가 밝은 그라데이션 */
@@ -486,8 +489,9 @@ class MainActivity : Activity() {
     private fun tabBarBg(): android.graphics.drawable.Drawable = android.graphics.drawable.LayerDrawable(arrayOf(
         GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFF1C222C.toInt(), 0xFF12161D.toInt())),
         ColorDrawable(0xFF4A3E26.toInt()), ColorDrawable(0xFF06080B.toInt()))).apply { setLayerHeight(1, dpi(1f)); setLayerGravity(1, Gravity.TOP); setLayerHeight(2, dpi(1f)); setLayerGravity(2, Gravity.BOTTOM) }
-    private fun tabOn(): android.graphics.drawable.Drawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFF2E3140.toInt(), 0xFF1E212B.toInt())).apply { cornerRadius = dp(5f); setStroke(dpi(1.5f), 0xFFC9A85E.toInt()) }
-    private fun tabOff(): android.graphics.drawable.Drawable = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFF1F2530.toInt(), 0xFF181D25.toInt())).apply { cornerRadius = dp(5f); setStroke(dpi(1f), 0xFF2C3442.toInt()) }
+    // 고른 탭: 등불 빛 + 가는 금줄과 작은 마름모 (Lamp.kt). 나머지 탭은 바탕 그대로 (달빛 회청색 아이콘)
+    private fun tabOn(): android.graphics.drawable.Drawable = TabOnD(dp(1f))
+    private fun tabOff(): android.graphics.drawable.Drawable = ColorDrawable(0)
     private fun slotBg(edge: Int): android.graphics.drawable.Drawable = if (edge == 0) nine(R.drawable.pix_slot) else android.graphics.drawable.LayerDrawable(arrayOf(nine(R.drawable.pix_slot), GradientDrawable().apply { setColor(0); setStroke(dpi(2f), edge) }))
 
     private fun crop(name: String, cell: Int, f: Int, row: Int): BitmapDrawable? {
@@ -919,9 +923,12 @@ class MainActivity : Activity() {
             true }
     }
 
+    /** 강화 탭 단추는 등불 단추 (Lamp.kt). 단추마다 하나씩, 새로 고칠 때도 같은 것을 써서 불빛이 이어져요 */
+    private val lamps = java.util.WeakHashMap<View, LampD>()
+    private fun upCard(gold: Boolean): android.graphics.drawable.Drawable = if (tab == 0) CardD2(dp(1f), gold) else nine(if (gold) R.drawable.pix_card_gold else R.drawable.pix_card)
     private fun row(ic: ImageView, two: Boolean, onText: (() -> Unit)?, onA: (() -> Unit)?, onB: () -> Unit, update: (TextView, TextView, Button?, Button) -> Unit) {
         val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(8f), dpi(7f), dpi(8f), dpi(7f))
-            background = nine(R.drawable.pix_card) }
+            background = upCard(false) }
         r.setPadding(dpi(8f), dpi(7f), dpi(8f), dpi(7f))
         lastCard = r
         r.addView(ic, LinearLayout.LayoutParams(dpi(44f), dpi(44f)))
@@ -936,8 +943,10 @@ class MainActivity : Activity() {
         var a: Button? = null
         if (two) { a = btn("", 0xFF263650.toInt(), Color.WHITE, 13f); a.setOnClickListener { onA?.invoke(); refresh() }; r.addView(a, LinearLayout.LayoutParams(dpi(56f), dpi(46f)).apply { rightMargin = dpi(5f) }) }
         val b = btn("", 0xFF3F6E58.toInt(), Color.WHITE, 14f)
+        if (tab == 0) { lamps[b] = LampD(dp(1f)); b.typeface = Sprites.title }
         val press = { val g0 = Game.gold; val c0 = Game.crystals; onB(); refresh()
             val paid = Game.gold < g0 - .5 || Game.crystals < c0 - .01
+            if (paid) lamps[b]?.flare()
             if (Game.gold < g0 - .5) burst.pop(b, false) else if (Game.crystals < c0 - .01) burst.pop(b, true)
             paid }
         pressFeel(b, press)
@@ -957,6 +966,15 @@ class MainActivity : Activity() {
 
     private fun setBtn(b: Button, label: String, enabled: Boolean, done: Boolean = false, col: Int = 0xFF3F6E58.toInt()) {
         b.text = label; b.isEnabled = enabled && !done
+        val ld = lamps[b]
+        if (ld != null && !done) {   // 등불 단추: 켜진 등 = 살 수 있어요, 꺼진 등 = 골드가 모자라요
+            ld.on = enabled; if (b.background !== ld) b.background = ld
+            b.setTextColor(if (enabled) 0xFFF3DCA6.toInt() else 0xFF5E6390.toInt())
+            val nl = label.indexOf('\n')
+            if (nl > 0) b.text = android.text.SpannableString(label).apply { setSpan(android.text.style.RelativeSizeSpan(.72f), nl, label.length, 0); setSpan(android.text.style.ForegroundColorSpan(if (enabled) 0xFFD8B880.toInt() else 0xFF4A4E76.toInt()), nl, label.length, 0) }
+            if (enabled) b.setShadowLayer(3f, 0f, 1.5f, 0xAA140B05.toInt()) else b.setShadowLayer(0f, 0f, 0f, 0)
+            return
+        }
         b.background = if (done) nine(R.drawable.pix_slot) else if (enabled) pill(col) else pill(0xFF3A3F4A.toInt())
         b.setTextColor(if (done) 0xFFE6CF9A.toInt() else if (enabled) Color.WHITE else 0xFFB3A390.toInt())
         val nl = label.indexOf('\n')
@@ -983,13 +1001,13 @@ class MainActivity : Activity() {
             mulBtns.add(bt); bt.tag = m
             seg.addView(bt, LinearLayout.LayoutParams(dpi(46f), dpi(32f)).apply { leftMargin = dpi(4f) })
         }
-        val all = btn("전체 강화", 0, Color.WHITE, 13f); all.background = pill(0xFFC0392B.toInt())
+        val all = btn("전체 강화", 0, 0xFFF3DCA6.toInt(), 13f); val allL = LampD(dp(1f)); all.background = allL; all.setShadowLayer(3f, 0f, 1.5f, 0xAA140B05.toInt())
         all.setOnClickListener {
             Ads.maybeInter(this)
             val l0 = Game.lv.copyOf()
             val n = Game.buyAll()
             val ms = (0..3).filter { Game.msHit(it, l0[it], Game.lv[it]) > 0 }
-            if (n > 0) { World.upFx("전체", if (ms.isNotEmpty()) "고비 보상! " + ms.joinToString(" ") { TR_NM[it] } else null); World.goldShown = Game.gold; World.heroHp = Game.maxHp(); World.banner(if (ms.isNotEmpty()) "전체 강화 +" + n + "번 · 고비 보상! " + ms.joinToString(" ") { TR_NM[it] } else "전체 강화! +" + n + "번", 0xFFE6CF9A.toInt()); burst.pop(all, true) } else toast("골드가 모자라요")
+            if (n > 0) { allL.flare(); World.upFx("전체", if (ms.isNotEmpty()) "고비 보상! " + ms.joinToString(" ") { TR_NM[it] } else null); World.goldShown = Game.gold; World.heroHp = Game.maxHp(); World.banner(if (ms.isNotEmpty()) "전체 강화 +" + n + "번 · 고비 보상! " + ms.joinToString(" ") { TR_NM[it] } else "전체 강화! +" + n + "번", 0xFFE6CF9A.toInt()); burst.pop(all, true) } else toast("골드가 모자라요")
             refresh()
         }
         seg.addView(all, LinearLayout.LayoutParams(dpi(78f), dpi(32f)).apply { leftMargin = dpi(6f) })
@@ -1190,7 +1208,7 @@ class MainActivity : Activity() {
             t1.setTextColor(0xFFE6CF9A.toInt())
             val (k, c) = Game.plan(r.i, mul); setBtn(b, Game.fmt(c) + "\n+" + k + " 강화", Game.gold >= c, col = 0xFFA8743A.toInt())
         }
-        lastCard?.background = nine(R.drawable.pix_card_gold); lastCard?.setPadding(dpi(8f), dpi(7f), dpi(8f), dpi(7f))
+        lastCard?.background = upCard(true); lastCard?.setPadding(dpi(8f), dpi(7f), dpi(8f), dpi(7f))
         // 오늘 할 일 (매일 접속 보상)
         if (!Game.newbie()) row(iconView(uIcon("ico_daily") ?: die("gold", 6)), false, null, null, { daily() }) { t1, t2, _, b ->
             val n = Daily.waiting()
@@ -1222,7 +1240,7 @@ class MainActivity : Activity() {
             t2.text = "진행 " + Game.fmt(min(g.cur, g.need)) + "/" + Game.fmt(g.need) + " · 결정 " + g.cry.toInt() + " + " + Tree.BR.first { it.c == g.essC }.nm + " 정수 " + g.ess.toInt()
             t1.setTextColor(if (done) 0xFFE6CF9A.toInt() else 0xFFF4EFE2.toInt())
             setBtn(b, if (done) "받기!" else Math.round(100 * min(1.0, g.cur / g.need)).toString() + "%", done, col = 0xFFA8743A.toInt())
-            lastGoal?.let { gv -> val want = if (done) 1 else 0; if (gv.tag != want) { gv.tag = want; gv.background = nine(if (done) R.drawable.pix_card_gold else R.drawable.pix_card); gv.setPadding(dpi(8f), dpi(7f), dpi(8f), dpi(7f)) } }
+            lastGoal?.let { gv -> val want = if (done) 1 else 0; if (gv.tag != want) { gv.tag = want; gv.background = upCard(done); gv.setPadding(dpi(8f), dpi(7f), dpi(8f), dpi(7f)) } }
         }
         lastGoal = lastCard
         mulBar("훈련")
