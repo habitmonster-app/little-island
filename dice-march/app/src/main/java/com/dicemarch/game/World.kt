@@ -85,7 +85,7 @@ object World {
         dR.set(x - m.cx * u, y - m.cy * u, x + (m.w - m.cx) * u, y + (m.h - m.cy) * u); c.drawBitmap(b, sR, dR, skP)
         if (rot != 0f) c.restore()
     }
-    private fun monMid(m: Mon): Float { val w = Sprites["m/" + m.k + "_walk"]; return lane() - (if (w != null) w.height / 4 * m.sc * .42f else 30f) }
+    private fun monMid(m: Mon): Float { val w = Sprites["m/" + m.k + "_walk"]; return laneAt(m.wx - cam) - (if (w != null) w.height / 4 * m.sc * .42f else 30f) }
 
     class Shot(var x: Float, var y: Float, val m: Mon, val h: Data.Hero) { val tr = ArrayList<FloatArray>(); var mk: Data.MateAtk? = null; var slot = 0; var back = false; var d0 = 0f; var hop = 0f }
     class Actor { var st = "walk"; var t = 0f; var cd = .5f; var hitDone = false; var skT = 2f; var fps = 22f }
@@ -165,7 +165,7 @@ object World {
     private fun has(id: String) = Game.party.contains(id)
     private fun H(id: String) = Data.heroById[id]!!
     private fun slotX(i: Int) = hx() - i * (if (Game.party.size > 3) 40f else 54f)
-    private fun slotY(i: Int) = lane() + when (i) { 1 -> -3f; 2 -> 3f; 3 -> -2f; 4 -> 4f; else -> 0f }
+    private fun slotY(i: Int) = laneAt(slotX(i)) + bob() + when (i) { 1 -> -3f; 2 -> 3f; 3 -> -2f; 4 -> 4f; else -> 0f }
 
     private fun start() {
         if (started) return; started = true
@@ -196,6 +196,7 @@ object World {
         for (n in listOf("sky", "cloud", "tower", "mist", "far", "mid", "trees", "ground", "blades", "ridge", "trees_em", "ground_em")) l.add("bg/" + z.z + "_" + n)
         if (z.z in SEA_Z && sea() != "summer") for (n in listOf("trees", "mid", "gtop")) l.add("bg/" + z.z + "_" + n + "_" + sea())
         for (n in listOf("dsky", "esky", "usky", "dcloud", "dridge", "dfar", "dmid", "dtower")) l.add("bg/" + z.z + "_" + n)
+        if (terr() == "boat") l.add("bg/boat")
         l.addAll(listOf("c/m_needle", "c/m_rock", "c/m_orb", "c/m_fire", "c/ember", "c/flame"))
         l.addAll(listOf("e/coin_spin", "e/explosion", "e/hit_spark", "e/glow_spark", "e/xp_gem", "e/coin_burst", "u/steps", "u/coin", "u/gem", "d/gold", "d/xp", "d/hold"))
         for (c in listOf("red", "yellow", "blue", "purple", "green")) { for (i in 1..6) l.add("d/" + c + "_" + i); l.add("d/glow_$c") }
@@ -276,7 +277,7 @@ object World {
         val big = m.kind != 'n'
         val d = d0 * partyMul(m) * (if (m.kind == 'b') 1 + Tree.f("r4") else 1.0) * (if (m.stg > 0) STG_MUL else 1.0)
         m.hp -= d; m.ht = .1f
-        val sx = m.wx - cam; val y = lane() - 30
+        val sx = m.wx - cam; val y = laneAt(sx) - 30
         addFx("hit_spark", 48, 5, 25f, col, sx - 10 + Random.nextFloat() * 20, y - Random.nextFloat() * 20, if (big && heavy) 1.7f else 1.3f, true)
         num(sx, y - 30, Game.fmt(d), if (crit || (big && m.stg > 0)) 0xFFFFD23F.toInt() else Color.WHITE, crit)
         if (big && heavy) Sfx.impact(col) else Sfx.hit(crit)
@@ -309,7 +310,7 @@ object World {
     private fun kill(m: Mon) {
         m.dead = true; m.dt = 0f
         if (m.kind != 'n') android.util.Log.d("DMSTG", "kill " + m.kind + " " + m.k + " t=" + m.t)
-        val sx = m.wx - cam; val y = lane()
+        val sx = m.wx - cam; val y = laneAt(sx)
         var g = if (wpCapped()) 0.0 else m.gold * Game.gmul()
         if (m.kind != 'n' && has("gob")) g *= 1.3
         addFx("coin_burst", 192, 12, 11f, 0, sx, y - 20, .6f, false)
@@ -1023,10 +1024,11 @@ object World {
         if (has("peng") && !dead) for (i in 0 until min(5, Game.hl / 10)) {
             val pw = Sprites["h/pengpet_walk"]; sheet(c, pw, ((tod * 16).toInt() + i) % frames(pw), 2, hx - 150 - i * 34, ln + 1, 2f)
         }
+        drawBoat(c)
         data class E(val y: Float, val f: () -> Unit)
         val ents = ArrayList<E>()
         for (i in 0 until min(5, Game.party.size)) { val id = Game.party[i]; val yy = slotY(i); if (shots.any { it.mk != null && it.mk!!.st == 'd' && it.slot == i }) continue; ents.add(E(yy) { drawHero(c, i, id, slotX(i), yy) }) }
-        for (m in mons) ents.add(E(ln + (if (m.kind == 'b') 6 else 0) + m.oy) { drawMon(c, m) })
+        for (m in mons) ents.add(E(laneAt(m.wx - cam) + (if (m.kind == 'b') 6 else 0) + m.oy) { drawMon(c, m) })
         ents.sortBy { it.y }; ents.forEach { it.f() }
         drawBlades(c)
         nightEnd(c)
@@ -1180,6 +1182,28 @@ object World {
     // ---------- 사계절: 폰 날짜대로 (3~5월 봄, 6~8월 여름, 9~11월 가을, 12~2월 겨울). 풀·나무가 있는 곳만 (tools/nightpix.py 가 그려요) ----------
     val SEA_Z = setOf("grass", "moss", "swamp")
     var forceSea: String? = null
+    // ---------- 땅 모양 (2027-01-03 새 길: 산을 오르고, 내려가고, 모래언덕을 넘고, 배를 타고, 물을 건너요) ----------
+    // 장소마다 땅 높이 곡선 하나. 카메라가 원정대 높이를 따라가서 원정대·등불·체력바는 늘 같은 줄에 있고,
+    // 몬스터·동전·땅·나무 줄만 그 자리 높이만큼 올라가거나 내려가요 (시안: 공유 폴더 walkfight/roads/src/road.py)
+    var forceTerr: String? = null
+    /** 장소 → 땅 모양. 새 길을 ZONES 에 더할 때 여기에 한 줄 ("mount" 오르막, "down" 내리막, "hill" 언덕, "dune" 모래언덕, "boat" 배, "wade" 얕은 물) */
+    private val TERR = mapOf<String, String>()
+    fun terr(): String = forceTerr ?: TERR[zone().z] ?: ""
+    /** 세상 좌표 x 의 땅 높이 (위로 +, 세상 단위). 비탈은 완만하게 (기울기 0.3 안쪽) */
+    private fun hgt(x: Float): Float = when (terr()) {
+        "hill" -> 22 * sin(x / 160f) + 8 * sin(x / 61f + 1)
+        "mount" -> .16f * x + 16 * sin(x / 150f) + 4 * sin(x / 41f)
+        "down" -> -.14f * x + 10 * sin(x / 120f) + 3 * sin(x / 37f)
+        "dune" -> 30 * sin(x / 210f) + 10 * sin(x / 83f + 1)
+        else -> 0f
+    }
+    private fun sloped() = when (terr()) { "hill", "mount", "down", "dune" -> true; else -> false }
+    /** 화면 x 에서 땅이 원정대 자리보다 얼마나 높은지 */
+    private fun gOff(sx: Float): Float = if (!sloped()) 0f else hgt(cam + sx) - hgt(cam + hx())
+    /** 화면 x 자리의 땅 줄 (몬스터 발, 떨어지는 동전) */
+    private fun laneAt(sx: Float) = lane() - gOff(sx)
+    /** 배 위에서는 원정대가 물결 따라 오르내려요 */
+    private fun bob() = if (terr() == "boat") sin(tod * 1.4f) * 3f else 0f
     fun sea(): String = forceSea ?: when (java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) + 1) { 3, 4, 5 -> "spring"; 6, 7, 8 -> "summer"; 9, 10, 11 -> "autumn"; else -> "winter" }
     /** 계절에 날리는 것: 적게, 천천히 (사용자 2027-01-03 "고급스러워야") */
     private fun drawSeason(c: Canvas) {
@@ -1239,6 +1263,19 @@ object World {
     private val TOD_AMB = intArrayOf(0, 0xC8A8BC, 0xFFFFFF, 0xDC9A7A); private val TOD_LAMP = floatArrayOf(1f, .35f, 0f, .75f)
     private val tintP = arrayOf(bgP, Paint(bgP).apply { colorFilter = PorterDuffColorFilter(0xFFE8C8D4.toInt(), PorterDuff.Mode.MULTIPLY) }, bgP, Paint(bgP).apply { colorFilter = PorterDuffColorFilter(0xFFF4B894.toInt(), PorterDuff.Mode.MULTIPLY) })
     private val skyR = RectF()
+    /** 비탈: 그림을 좁은 세로 줄로 잘라 그 자리 땅 높이만큼 올리거나 내려 그려요 (줄 135개쯤, 평평한 곳은 tileBg 그대로) */
+    private fun tileSlope(c: Canvas, b: Bitmap, par: Float, top: Float) {
+        if (!sloped()) { tileBg(c, b, par, top); return }
+        val w = b.width * 2f; val h = b.height * 2f; val st = 8f
+        var sx = -(((cam * par) % 2f + 2f) % 2f)
+        while (sx < ww) {
+            val u = floor(((((cam * par + sx) % w) + w) % w) / 2f) * 2f
+            val seg = min(st, w - u)
+            val oy = px2(-gOff(sx + seg / 2))
+            sR.set((u / 2).toInt(), 0, ((u + seg) / 2).toInt(), b.height); dR.set(sx, top + oy, sx + seg, top + oy + h)
+            c.drawBitmap(b, sR, dR, bgP); sx += seg
+        }
+    }
     private fun drawBg(c: Canvas) {
         val (a, b, f) = todState()
         drawBgState(c, a)
@@ -1267,7 +1304,7 @@ object World {
         val gt = px2(gTop())
         fun at(n: String, par: Float, dy: Float, drift: Float = 0f) { bg(n)?.let { tileBg(c, it, par, dy, drift) } }
         fun hOf(n: String) = (bg(n)?.height ?: 0) * 2f
-        at("trees", .55f, gt - hOf("trees") + 8)
+        bg("trees")?.let { tileSlope(c, it, .55f, gt - hOf("trees") + 8) }
         at("mist", .7f, gt - 96, 600 - tod * 9)
         drawGround(c)
     }
@@ -1275,8 +1312,9 @@ object World {
         val gt = px2(gTop())
         fun at(n: String, par: Float, dy: Float, drift: Float = 0f) { bg(n)?.let { tileBg(c, it, par, dy, drift) } }
         fun hOf(n: String) = (bg(n)?.height ?: 0) * 2f
-        at("ground", 1f, gt)
-        if (zone().z in SEA_Z && sea() != "summer") at("gtop_" + sea(), 1f, gt)
+        if (terr() == "boat" || terr() == "wade") { drawWater(c, gt); return }
+        bg("ground")?.let { tileSlope(c, it, 1f, gt) }
+        if (zone().z in SEA_Z && sea() != "summer") bg("gtop_" + sea())?.let { tileSlope(c, it, 1f, gt) }
         val gb = gt + hOf("ground"); if (gb < wh) { fill.color = Color.BLACK; c.drawRect(0f, gb - 1, ww, wh + 10, fill) }
         // 아래로 갈수록 어둡게: 전투 줄만 또렷하게
         fill.shader = LinearGradient(0f, gt + 180, 0f, gt + 180 + (if (wallpaper) 840 else 420), 0x00000000, 0xE6000000.toInt(), Shader.TileMode.CLAMP); c.drawRect(0f, gt + 180, ww, wh + 10, fill); fill.shader = null
@@ -1333,8 +1371,8 @@ object World {
         // 스스로 빛나는 것(용암, 수정, 촛불, 창문)은 어둠 위에 다시
         val gtt = px2(gTop())
         if (nAmb != 0xFFFFFF) {
-            bg("trees_em")?.let { tileBg(c, it, .55f, gtt - (bg("trees")?.height ?: 0) * 2f + 8) }
-            bg("ground_em")?.let { tileBg(c, it, 1f, gtt) }
+            bg("trees_em")?.let { tileSlope(c, it, .55f, gtt - (bg("trees")?.height ?: 0) * 2f + 8) }
+            if (terr() != "boat" && terr() != "wade") bg("ground_em")?.let { tileSlope(c, it, 1f, gtt) }
         }
         // 금빛 주사위 등불 (탑 꼭대기의 빛과 같은 빛). 낮에는 꺼져 있어요
         if (nLamp > 0f) glow(c, lx, ly, 80f + 3 * sin(tod * 7), 0xFFB050, .5f * nLamp)
@@ -1475,7 +1513,44 @@ object World {
             }
         }
     }
-    private fun drawBlades(c: Canvas) { bg("blades")?.let { tileBg(c, it, 1f, px2(gTop()) - it.height * 2f + 20) } }
+    private fun drawBlades(c: Canvas) { if (terr() == "boat" || terr() == "wade") { drawWaterFront(c); return }; bg("blades")?.let { tileSlope(c, it, 1f, px2(gTop()) - it.height * 2f + 20) } }
+    // ---------- 물 (배 타기, 얕은 물 건너기) ----------
+    /** 물결 조각: 한 줄에 몇 개씩, 멀수록 작고 느리게. 달빛 길은 가운데 위쪽 */
+    private fun drawWater(c: Canvas, gt: Float) {
+        val top = gt + 14
+        fill.shader = LinearGradient(0f, top, 0f, top + 700, 0xFF14244A.toInt(), 0xFF040818.toInt(), Shader.TileMode.CLAMP); c.drawRect(0f, top, ww, wh + 10, fill); fill.shader = null
+        fill.color = 0xFF6A7AC0.toInt(); c.drawRect(0f, top, ww, top + 2, fill)
+        var y = top + 6f; var r = 0
+        while (y < top + 520) {
+            val d = (y - top) / 520f; val sp = 10f + d * 40f; val len = 6f + d * 26f
+            for (k in 0 until 7) {
+                val x = ((hsh(r, k) * (ww + 80) - cam * (.3f + d) - tod * sp * (if (r % 2 == 0) 1 else -1)) % (ww + 80) + ww + 80) % (ww + 80) - 40
+                fill.color = (if (hsh(r, k + 9) > .7f) 0x556A84D0 else 0x332A4A90).toInt(); c.drawRect(px2(x), px2(y), px2(x + len), px2(y) + 2, fill)
+            }
+            // 달빛 길 (흔들리는 빛 조각)
+            val mx = ww * .72f + sin(y * .05f + tod * 2) * 6; val mw = 6 + d * 60
+            if (hsh(r, 30) > .35f) { fill.color = 0x66FFF2C8; c.drawRect(px2(mx - mw / 2), px2(y), px2(mx + mw / 2), px2(y) + 2, fill) }
+            y += 6f + d * 10f; r++
+        }
+    }
+    /** 앞 물결: 배 아래쪽과 몬스터 발을 덮어 물 위에 떠 있는 느낌 */
+    private fun drawWaterFront(c: Canvas) {
+        val wl = lane() + (if (terr() == "wade") -2f else 16f)
+        fill.color = 0xB0142650.toInt(); var x = 0f
+        while (x < ww) { val h = sin((x + cam * 1.3f) / 23f + tod * 1.4f) * 4 + sin(x / 9f - tod * 2) * 1.5f; c.drawRect(x, px2(wl + h), x + 4, wh + 10, fill); x += 4 }
+        fill.color = 0x996A80C8.toInt(); x = 0f
+        while (x < ww) { val h = sin((x + cam * 1.3f) / 23f + tod * 1.4f) * 4 + sin(x / 9f - tod * 2) * 1.5f; c.drawRect(x, px2(wl + h), x + 4, px2(wl + h) + 2, fill); x += 4 }
+        if (terr() == "wade") for (i in 0 until min(5, Game.party.size)) {   // 걸을 때 발 둘레 물결
+            val r = ((tod * 20 + i * 7) % 14) + 6; fill.color = 0x66C8DCFF; dR.set(slotX(i) - r, px2(wl) - 2, slotX(i) + r, px2(wl) + 3); c.drawOval(dR, fill)
+        }
+    }
+    /** 배: 원정대 밑에 나무배와 돛 (a/bg/boat.png, tools/boatpix.py). 물결 따라 오르내리고 살짝 기울어요 */
+    private fun drawBoat(c: Canvas) {
+        if (terr() != "boat") return
+        val b = Sprites["bg/boat"] ?: return
+        val w = b.width * 2f; val h = b.height * 2f; val x = px2(hx() - w * .62f); val y = px2(lane() + bob() - (b.height - 15) * 2f)   // 갑판 줄 = 전투 줄
+        c.save(); c.rotate(sin(tod * 1.4f + .8f) * 2f, x + w / 2, y + h); dR.set(x, y, x + w, y + h); c.drawBitmap(b, null, dR, bgP); c.restore()
+    }
     private fun drawFlies(c: Canvas) { if ((zone().z == "grass" || zone().z == "moss" || zone().z == "swamp") && sea() == "summer" && nLamp > 0f) drawFireflies(c); drawSeason(c) }
 
     private fun shadow(c: Canvas, x: Float, y: Float, w: Float) { fill.color = 0x59000000; dR.set(x - w, y - 2 - w * .32f, x + w, y - 2 + w * .32f); c.drawOval(dR, fill) }
@@ -1574,7 +1649,7 @@ object World {
     }
     private fun drawMon(c: Canvas, m: Mon) {
         val x = m.wx - cam - (if (m.lunge > 0) 16 * sin(m.lunge / .16f * PI.toFloat()) else 0f) + (if (m.stg > 0) sin(m.stg * 26) * 3 * min(1f, m.stg) else 0f)
-        val y = lane() + (if (m.kind == 'b') 6 else 0) + m.oy
+        val y = laneAt(m.wx - cam) + (if (m.kind == 'b') 6 else 0) + m.oy
         val w = Sprites["m/" + m.k + "_walk"] ?: return
         val d = w.height / 4 * m.sc
         if (m.dead) { sheet(c, Sprites["m/" + m.k + "_death"], (m.dt * 10).toInt(), 1, x, y, m.sc); return }
@@ -1602,7 +1677,7 @@ object World {
     private fun monBar(c: Canvas, m: Mon) {
         if (m.dead) return
         val x = m.wx - cam - (if (m.lunge > 0) 16 * sin(m.lunge / .16f * PI.toFloat()) else 0f) + (if (m.stg > 0) sin(m.stg * 26) * 3 * min(1f, m.stg) else 0f)
-        val y = lane() + (if (m.kind == 'b') 6 else 0) + m.oy
+        val y = laneAt(m.wx - cam) + (if (m.kind == 'b') 6 else 0) + m.oy
         val w = Sprites["m/" + m.k + "_walk"] ?: return
         val d = w.height / 4 * m.sc
         if ((m.kind != 'b' || wallpaper) && m.hp < m.max) {
