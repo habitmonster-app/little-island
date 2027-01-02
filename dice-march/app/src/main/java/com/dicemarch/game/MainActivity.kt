@@ -891,6 +891,30 @@ class MainActivity : Activity() {
     private fun tv(size: Float, col: Int) = TextView(this).apply { setTextColor(col); textSize = size; typeface = Sprites.font; maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
 
     /** 한 줄: 아이콘, 두 줄 글, 버튼 1~2개 */
+    /** 강화 손맛 (사용자 2027-01-02 "강화 이런 손맛을 아주 잘 살려야"): 누르면 쏙 들어갔다 통 튀어나오고,
+     *  짧은 진동 + 아주 작은 "탁". 꾹 누르고 있으면 점점 빠르게 계속 사요 (돈이 모자라면 멈춰요) */
+    private val holdH = Handler(Looper.getMainLooper())
+    private fun pressFeel(b: View, press: () -> Boolean) {
+        var held = false; var n = 0
+        val rep = object : Runnable { override fun run() {
+            if (!held) return
+            val ok = press(); if (!ok) { held = false; return }
+            n++; b.scaleX = .9f; b.scaleY = .9f; b.animate().scaleX(.94f).scaleY(.94f).setDuration(50).start()
+            Sfx.tap(); if (n % 3 == 0) Game.vib(8)
+            holdH.postDelayed(this, max(45L, 240L - n * 18L))
+        } }
+        b.setOnTouchListener { _, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { b.animate().cancel(); b.animate().scaleX(.9f).scaleY(.9f).setDuration(60).start(); Game.vib(12); Sfx.tap()
+                    held = true; n = 0; holdH.postDelayed(rep, 420) }
+                MotionEvent.ACTION_UP -> { val quick = held && n == 0; held = false; holdH.removeCallbacks(rep)
+                    b.animate().scaleX(1f).scaleY(1f).setDuration(220).setInterpolator(android.view.animation.OvershootInterpolator(3f)).start()
+                    if (quick && b.isEnabled) { b.performClick(); press() } }
+                MotionEvent.ACTION_CANCEL -> { held = false; holdH.removeCallbacks(rep); b.animate().scaleX(1f).scaleY(1f).setDuration(150).start() }
+            }
+            true }
+    }
+
     private fun row(ic: ImageView, two: Boolean, onText: (() -> Unit)?, onA: (() -> Unit)?, onB: () -> Unit, update: (TextView, TextView, Button?, Button) -> Unit) {
         val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dpi(8f), dpi(7f), dpi(8f), dpi(7f))
             background = nine(R.drawable.pix_card) }
@@ -908,8 +932,11 @@ class MainActivity : Activity() {
         var a: Button? = null
         if (two) { a = btn("", 0xFF263650.toInt(), Color.WHITE, 13f); a.setOnClickListener { onA?.invoke(); refresh() }; r.addView(a, LinearLayout.LayoutParams(dpi(56f), dpi(46f)).apply { rightMargin = dpi(5f) }) }
         val b = btn("", 0xFF3F6E58.toInt(), Color.WHITE, 14f)
-        b.setOnClickListener { val g0 = Game.gold; val c0 = Game.crystals; onB(); refresh()
-            if (Game.gold < g0 - .5) burst.pop(b, false) else if (Game.crystals < c0 - .01) burst.pop(b, true) }
+        val press = { val g0 = Game.gold; val c0 = Game.crystals; onB(); refresh()
+            val paid = Game.gold < g0 - .5 || Game.crystals < c0 - .01
+            if (Game.gold < g0 - .5) burst.pop(b, false) else if (Game.crystals < c0 - .01) burst.pop(b, true)
+            paid }
+        pressFeel(b, press)
         r.addView(b, LinearLayout.LayoutParams(dpi(92f), dpi(46f)))
         list.addView(r, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dpi(5f) })
         rows.add { update(t1, t2, a, b) }
