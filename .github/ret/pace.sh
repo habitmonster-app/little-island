@@ -1,10 +1,10 @@
 #!/bin/bash
 # 새 게임을 30배로 빠르게 돌리면서 자동 플레이어가 전체 강화를 눌러요. 구역·메뉴·합류 기록을 모아요.
 O=pace; mkdir -p $O
-FF=${1:-30}; MIN=${2:-40}
+FF=${1:-30}; MIN=${2:-40}; PDAY=${3:-1800}
 adb install -r dm.apk
 adb shell pm clear com.dicemarch.game
-adb shell am start -n com.dicemarch.game/.MainActivity --es ff $FF
+adb shell am start -n com.dicemarch.game/.MainActivity --es ff $FF --es pday $PDAY
 for i in $(seq 1 24); do sleep 10; adb exec-out screencap -p > $O/f$(printf %03d $i).png; done
 for i in $(seq 5 $MIN); do
   sleep 60
