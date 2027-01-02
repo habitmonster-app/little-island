@@ -297,6 +297,7 @@ object Game {
     fun skinMul() = 1 + skinPct() * .01
     var optNum = true; var optFlash = true; var optRed = true; var optSkill = true; var optBgm = true; var optSfx = true; var introSeen = false
     var tmrDay = 0L   // "내일 또 와요" 카드를 마지막으로 보여 준 날
+    const val WALL_Z = 6; const val WALL_HP = 4.0; const val WALL_ATK = 2.0   // 7구역 보스: 처음으로 막히는 곳 (임시 숫자)
     const val FIRST_BOSS_HP = .4; const val FIRST_BOSS_ATK = .6   // 1구역 첫 보스: 처음 잡을 때까지만 약하게 (첫 주사위를 꼭 보게)
     private var app: Context? = null
     fun vib(ms: Long) {

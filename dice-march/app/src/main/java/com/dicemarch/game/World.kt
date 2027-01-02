@@ -212,9 +212,10 @@ object World {
             val m = when (kind) { 'b' -> z.b; 'e' -> z.e; else -> z.n[Random.nextInt(z.n.size)] }
             val mul = when (kind) { 'b' -> doubleArrayOf(9.0, 1.7, if (Game.easy) 25.0 else 8.0); 'e' -> doubleArrayOf(4.0, 1.4, if (Game.easy) 6.0 else 4.0); else -> doubleArrayOf(1.0 / (1 + (n - 1) * .35), 1.0 / (1 + (n - 1) * .3), 1.0 / n * 1.3) }
             val first = kind == 'b' && Game.zone == 0 && !Game.easy   // 1구역 첫 보스: 처음 잡을 때까지만 약하게
-            val hp = Game.mHp(ml) * Game.partyHpK() * mul[0] * (if (kind == 'b') 1 - Tree.f("b4") else 1.0) * (if (first) Game.FIRST_BOSS_HP else 1.0) * (if (kind != 'n') dbgHp else 1.0)
+            val wall = kind == 'b' && Game.zone == Game.WALL_Z && Game.hardOn && !Game.easy   // 7구역 보스 = 첫 고비 (3일째, 장비로 넘기)
+            val hp = Game.mHp(ml) * Game.partyHpK() * mul[0] * (if (kind == 'b') 1 - Tree.f("b4") else 1.0) * (if (first) Game.FIRST_BOSS_HP else 1.0) * (if (wall) Game.WALL_HP else 1.0) * (if (kind != 'n') dbgHp else 1.0)
             val sc = 2f   // 모든 그림이 같은 도트 크기 (정예·보스는 그림 자체가 커요)
-            mons.add(Mon(m.first, m.second, kind, hp, hp, Game.mAtk(ml) * Game.partyAtkK() * mul[1] * (if (first) Game.FIRST_BOSS_ATK else 1.0), Game.mGold(ml) * mul[2], if (kind == 'b') 25.0 else if (kind == 'e') 8.0 else 2.0, cam + ww * 1.02f + i * 48, sc).apply { if (kind == 'b') skT = (Data.bosses[k]?.every ?: 6.0).toFloat() + 2 })
+            mons.add(Mon(m.first, m.second, kind, hp, hp, Game.mAtk(ml) * Game.partyAtkK() * mul[1] * (if (first) Game.FIRST_BOSS_ATK else 1.0) * (if (wall) Game.WALL_ATK else 1.0), Game.mGold(ml) * mul[2], if (kind == 'b') 25.0 else if (kind == 'e') 8.0 else 2.0, cam + ww * 1.02f + i * 48, sc).apply { if (kind == 'b') skT = (Data.bosses[k]?.every ?: 6.0).toFloat() + 2 })
         }
         groupLeft = n
         if (kind == 'b') { banner("보스 등장 · " + z.b.second, 0xFFFF7A6E.toInt()); shake = .5f; bump("bossmeet", 1.0) }
@@ -600,7 +601,7 @@ object World {
         if (bountyT > 0) { bountyT = 0f; Daily.bountyLost() }
         else mons.firstOrNull { it.kind == 'b' && !it.dead && !it.bounty }?.let { Game.bossLost(it.hp / it.max); Pace.lost() }   // 강화 화면 추천 "보스까지 약 N레벨" 계산용
         dead = true; deadT = 0f; sfx.clear(); Cast.list.clear()
-        banner("후퇴! 강화하고 다시 도전", 0xFFFF7A6E.toInt())
+        banner(if (Game.zone == Game.WALL_Z && Game.hardOn && Game.tabOpen(2)) "첫 고비! 장비를 끼우고 강화하면 이길 수 있어요" else "후퇴! 강화하고 다시 도전", 0xFFFF7A6E.toInt())
         later(3.1f) { mons.clear(); Game.step = 0; heroHp = Game.maxHp(); dead = false; spawnT = 1f; boneUsed = false; noHitT = 0f }
     }
 
