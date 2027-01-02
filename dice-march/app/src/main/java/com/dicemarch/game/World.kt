@@ -595,7 +595,7 @@ object World {
         if (has("bone") && !boneUsed) { boneUsed = true; heroHp = Game.maxHp() * .5; say(slotOf("bone"), "되살아나기!", 0xFFC9A2FF.toInt()); boom(2, hx(), lane() - 30, 1.2f); return }
         bump("revive", 1.0)
         if (bountyT > 0) { bountyT = 0f; Daily.bountyLost() }
-        else mons.firstOrNull { it.kind == 'b' && !it.dead && !it.bounty }?.let { Game.bossLost(it.hp / it.max) }   // 강화 화면 추천 "보스까지 약 N레벨" 계산용
+        else mons.firstOrNull { it.kind == 'b' && !it.dead && !it.bounty }?.let { Game.bossLost(it.hp / it.max); Pace.lost() }   // 강화 화면 추천 "보스까지 약 N레벨" 계산용
         dead = true; deadT = 0f; sfx.clear(); Cast.list.clear()
         banner("후퇴! 강화하고 다시 도전", 0xFFFF7A6E.toInt())
         later(3.1f) { mons.clear(); Game.step = 0; heroHp = Game.maxHp(); dead = false; spawnT = 1f; boneUsed = false; noHitT = 0f }
@@ -723,6 +723,7 @@ object World {
 
     private fun update(dt: Float) {
         tod += dt
+        Pace.tick(dt)
         Game.saveTick()
         if (bountyT > 0) { val b0 = bountyT; bountyT -= dt
             if (b0 > 30f && bountyT <= 30f) banner("현상금 30초 남음", 0xFFFFD76A.toInt())

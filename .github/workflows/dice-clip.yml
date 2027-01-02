@@ -11,6 +11,7 @@ permissions:
 jobs:
   shots:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -26,31 +27,17 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: 시작 화면 녹화
+      - name: 빠르게 돌려 보기
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 31
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: |
-            mkdir -p st
-            adb install -r dm.apk
-            for z in 0 1 2 3 4 5 6 7 8 9 10 11; do for s in 4 9; do adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es wx clear --es tab 0 --es zone $z --es step $s; sleep 7; adb exec-out screencap -p > st/z${z}_s${s}_a.png; sleep 3; adb exec-out screencap -p > st/z${z}_s${s}_b.png; adb shell am force-stop com.dicemarch.game; done; done
-            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es party rumi,kai,serin --es tf 1 --es cast 1.2 --es wx clear --es zone 0; sleep 6; adb shell screenrecord --time-limit 12 --size 720x1600 --bit-rate 8000000 /sdcard/s0.mp4; adb pull /sdcard/s0.mp4 st/skill_0.mp4; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es party bolt,bone,orin --es tf 1 --es cast 1.2 --es wx clear --es zone 0; sleep 6; adb shell screenrecord --time-limit 12 --size 720x1600 --bit-rate 8000000 /sdcard/s1.mp4; adb pull /sdcard/s1.mp4 st/skill_1.mp4; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es party mor,pori,aria --es tf 1 --es cast 1.2 --es wx clear --es zone 0; sleep 6; adb shell screenrecord --time-limit 12 --size 720x1600 --bit-rate 8000000 /sdcard/s2.mp4; adb pull /sdcard/s2.mp4 st/skill_2.mp4; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es party lilia,phoenix,magma --es tf 1 --es cast 1.2 --es wx clear --es zone 0; sleep 6; adb shell screenrecord --time-limit 12 --size 720x1600 --bit-rate 8000000 /sdcard/s3.mp4; adb pull /sdcard/s3.mp4 st/skill_3.mp4; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es party frost,yeti,gob --es tf 1 --es cast 1.2 --es wx clear --es zone 0; sleep 6; adb shell screenrecord --time-limit 12 --size 720x1600 --bit-rate 8000000 /sdcard/s4.mp4; adb pull /sdcard/s4.mp4 st/skill_4.mp4; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es party jar,echo,ramu --es tf 1 --es cast 1.2 --es wx clear --es zone 0; sleep 6; adb shell screenrecord --time-limit 12 --size 720x1600 --bit-rate 8000000 /sdcard/s5.mp4; adb pull /sdcard/s5.mp4 st/skill_5.mp4; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es party gron,pim,hoya --es tf 1 --es cast 1.2 --es wx clear --es zone 0; sleep 6; adb shell screenrecord --time-limit 12 --size 720x1600 --bit-rate 8000000 /sdcard/s6.mp4; adb pull /sdcard/s6.mp4 st/skill_6.mp4; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es party veno,nyang,peng --es tf 1 --es cast 1.2 --es wx clear --es zone 0; sleep 6; adb shell screenrecord --time-limit 12 --size 720x1600 --bit-rate 8000000 /sdcard/s7.mp4; adb pull /sdcard/s7.mp4 st/skill_7.mp4; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es party volt,rumi,kai --es tf 1 --es cast 1.2 --es wx clear --es zone 0; sleep 6; adb shell screenrecord --time-limit 12 --size 720x1600 --bit-rate 8000000 /sdcard/s8.mp4; adb pull /sdcard/s8.mp4 st/skill_8.mp4; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es mates 1 --es wx clear --es wp 1 --es zone 7 --es party bolt,rumi,m_wolf,m_goblin_shaman,m_slime; sleep 6; adb shell screenrecord --time-limit 14 --size 720x1600 --bit-rate 8000000 /sdcard/m.mp4; adb pull /sdcard/m.mp4 st/mates.mp4; adb shell am force-stop com.dicemarch.game
+          script: bash .github/ret/pace.sh 30 45
       - name: 올리기
         if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          find st -size 0 -delete
-          gh release create "dice-clip-${{ github.run_number }}" st/* --target "${{ github.sha }}" --title "다이스 원정대 짧은 영상 ${{ github.run_number }}" --notes "확인용 영상" --latest=false
+        uses: actions/upload-artifact@v4
+        with:
+          name: pace
+          path: pace

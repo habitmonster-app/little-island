@@ -1,0 +1,50 @@
+package com.dicemarch.game
+
+import android.util.Log
+import java.io.File
+
+/**
+ * 시험용(디버그 빌드만): 새로 시작한 사람이 얼마나 빨리 나아가는지 재요.
+ * adb shell am start ... --es ff 30   → 게임 시간을 30배로 돌리고, 자동 플레이어가 10초마다 "전체 강화"와 패시브를 눌러요.
+ * 구역이 바뀔 때, 메뉴가 열릴 때, 영웅이 합류할 때, 보스에게 질 때, 그리고 1분마다 한 줄씩 적어요.
+ * 결과: logcat 태그 DMPACE + files/pace/pace.tsv
+ */
+object Pace {
+    const val TAG = "DMPACE"
+    var on = false
+    var gt = 0.0                 // 게임 시간(초)
+    private var botT = 0.0; private var snapT = 0.0
+    private var lastZone = -1; private var lastTabs = -1; private var lastOwned = -1
+    var losses = 0; private var zoneLoss = 0; private var zoneStart = 0.0
+    private var lastBuy = 0.0; private var buys = 0
+    var out: File? = null
+    private val lines = ArrayList<String>()
+
+    private fun hms(s: Double): String { val t = s.toLong(); return "%d:%02d:%02d".format(t / 3600, t / 60 % 60, t % 60) }
+    private fun log(kind: String, msg: String) {
+        val l = hms(gt) + "\t" + kind + "\tz" + (Game.zone + 1) + "-" + Game.step + "\tlv" + Game.lv.joinToString("/") + "\tg" + Game.fmt(Game.gold) +
+            "\tgps" + Game.fmt(Game.gps) + "\town" + Game.owned.count { !Data.isMate(it) } + "+" + Game.owned.count { Data.isMate(it) } +
+            "\tparty" + Game.party.joinToString(",") + "\ttabs" + Game.tabsSeen + "\ttree" + Tree.total() + "\tcry" + Game.crystals.toLong() +
+            "\tst" + Game.stones.toLong() + "\tloss" + losses + "\tbuys" + buys + "\t" + msg
+        Log.i(TAG, l); lines.add(l)
+        if (lines.size % 5 == 0 || kind != "snap") flush()
+    }
+    fun flush() { try { out?.let { it.mkdirs(); File(it, "pace.tsv").writeText(lines.joinToString("\n") + "\n") } } catch (e: Exception) { } }
+
+    fun lost() { if (!on) return; losses++; zoneLoss++; log("loss", "보스에게 짐 (이 구역 " + zoneLoss + "번째)") }
+
+    fun tick(dt: Float) {
+        if (!on) return
+        gt += dt
+        if (lastZone < 0) { lastZone = Game.zone; lastTabs = Game.tabsSeen; lastOwned = Game.owned.size; log("start", "새 게임") }
+        if (Game.zone != lastZone) { log("zone", (lastZone + 1).toString() + "구역 통과 · 걸린 시간 " + hms(gt - zoneStart) + " · 진 횟수 " + zoneLoss); lastZone = Game.zone; zoneLoss = 0; zoneStart = gt }
+        if (Game.tabsSeen != lastTabs) { lastTabs = Game.tabsSeen; log("tab", "메뉴 열림 " + Game.TAB_NAME[Game.TAB_ORDER[Game.tabsSeen.coerceIn(0, 5)]]) }
+        if (Game.owned.size != lastOwned) { val nw = Game.owned.size > lastOwned; lastOwned = Game.owned.size; if (nw) log("join", "동료·영웅이 늘었어요") }
+        botT += dt; snapT += dt
+        if (botT >= 10) { botT = 0.0
+            val n = Game.buyAll(); if (n > 0) { buys += n; lastBuy = gt }
+            var k = 0; while (k < 50 && Tree.NODES.any { Tree.buy(it) }) k++
+        }
+        if (snapT >= 60) { snapT = 0.0; log("snap", "살 것 없이 지난 시간 " + hms(gt - lastBuy)) }
+    }
+}
