@@ -40,4 +40,7 @@ save("sfx_el2", mix(tone(330, 220, .3, 70), [v * .5 for v in tone(495, 220, .3, 
 save("sfx_el3", mix(tone(880, 120, .2, 30), [v * .6 for v in tone(1320, 110, .1, 22)], tone(0, 60, 0, 12, 13, .6, .7)))  # 얼음: 맑은 "챙"
 save("sfx_el4", mix(tone(520, 130, .8, 30, fm=.4), tone(0, 120, 0, 28, 14, 1.0, .8)))      # 번개: "찌직"
 save("sfx_stagger", mix(tone(110, 420, .9, 140), [v * .4 for v in tone(165, 420, .5, 120)], tone(0, 120, 0, 30, 15, .7, .25)))  # 휘청: 낮고 둥근 "쿵"
+# 짐 내리기 (2027-01-03): 작고 맑은 "짤랑" 금화 소리 세 번 (살짝 어긋나게)
+def delay(s, ms): return [0.0] * int(SR * ms / 1000) + s
+save("sfx_coin", mix(tone(1568, 160, .05, 50), [v * .5 for v in tone(2350, 140, .05, 40)], delay(tone(1760, 150, .05, 45), 60), delay([v * .7 for v in tone(2093, 150, .05, 45)], 120)))
 print("sfx ok")

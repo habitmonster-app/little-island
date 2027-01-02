@@ -26,7 +26,7 @@ jobs:
         run: chmod +x gradlew && ./gradlew :app:assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk ../after.apk
       - name: 고치기 전 APK
         run: |
-          git checkout cd31664 -- dice-march/app
+          git checkout a9c76002cb2e7a10ce9c5019e67dd931c22e0cf3 -- dice-march/app
           cd dice-march && ./gradlew :app:assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk ../before.apk
       - name: KVM 켜기
         run: |
