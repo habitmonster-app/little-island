@@ -139,7 +139,7 @@ class MainActivity : Activity() {
         if (!BuildConfig.DEBUG) intent?.replaceExtras(null as Bundle?)  // 출시 빌드: 시험용 장치(demo, tab, roll…) 끔
         // 시험용으로 연 화면(demo, tab, dlg…)에선 안내가 끼어들지 않게 전부 열어 둬요
         if (intent?.extras?.isEmpty == false && intent?.getStringExtra("guide") == null && intent?.getStringExtra("ff") == null) Game.tabAll = true
-        intent?.getStringExtra("ff")?.toIntOrNull()?.let { n -> World.ff = n; Pace.on = true; Pace.onGate = { ui.postDelayed({ tomorrowCard(false) }, 400) }; Pace.out = getExternalFilesDir("pace"); Game.guide = 99; Game.introSeen = true; Game.noInterUntil = System.currentTimeMillis() + 30 * Game.ADS_OFF_MS }   // 시험용: 새 게임 빠르게 돌려 보기 (광고가 가리지 않게)
+        intent?.getStringExtra("ff")?.toIntOrNull()?.let { n -> World.ff = n; Pace.on = true; if (intent?.getStringExtra("nocard") == null) Pace.onGate = { ui.postDelayed({ tomorrowCard(false) }, 400) }; Pace.out = getExternalFilesDir("pace"); Game.guide = 99; Game.introSeen = true; Game.noInterUntil = System.currentTimeMillis() + 30 * Game.ADS_OFF_MS }   // 시험용: 새 게임 빠르게 돌려 보기 (광고가 가리지 않게)
         // guide=<단계>: 0 환영, 1 훈련, 2 화면 누르기, 3 주사위, 4 배경화면, 5 영웅, 6 상점, 7 장비, 8 패시브
         intent?.getStringExtra("guide")?.toIntOrNull()?.let { n -> val z = intArrayOf(0, 0, 0, 1, 1, 2, 3, 4, 5).getOrElse(n) { 5 }
             Game.tabAll = false; Game.tabFree = false; Game.guide = n; Game.guideRw = 0; Game.zone = z; Game.step = 3; Game.tabsSeen = z; if (n <= 1) { for (i in 0..3) Game.lv[i] = 0; Game.gold = 120.0; World.goldShown = 120.0; Game.crystals = 0.0 } }
@@ -1061,7 +1061,7 @@ class MainActivity : Activity() {
     }
     /** 뒤로 가기: 하루 한 번 "내일 또 와요" 카드, 아니면 홈으로 */
     private fun onBack() {
-        if (splashOn) return
+        if (splashOn || Pace.on) return   // 시험(Pace): 뒤로 가기는 창 닫기에만
         if (!Game.newbie() && Game.tmrDay != Daily.today()) tomorrowCard(true) else moveTaskToBack(true)
     }
     @Deprecated("Android 13 아래에서만 불려요")
