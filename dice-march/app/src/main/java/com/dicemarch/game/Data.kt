@@ -185,6 +185,15 @@ object Data {
         A("glow_worm", 'o', "초록 빛방울", "빛방울을 떨어뜨려 서서히 아프게 해요.", .6, psn = .5, col = 0xFFA8FFB0.toInt())
         A("stalag_imp", 'd', "뾰족 찌르기", "뾰족한 끝으로 크게 한 번 찔러요.", 1.2)
         A("lamp_snail", 'f', "등불 불씨", "등불 불씨를 날려요. 옆의 적도 많이 맞아요.", .8, splash = .6, col = 0xFFFFD27A.toInt())
+        // 2027-01-03 새 길 2묶음 (tools/monpix6.py): 오로라 얼음바다 · 별 모래언덕
+        A("penguin_bandit", 'd', "배 미끄럼 기습", "얼음 위를 배로 미끄러져 와 단검으로 찔러요.", 1.1)
+        A("frost_seal", 'n', "서리 창 던지기", "얼음 창을 던져요. 맞은 적은 느려져요.", .9, frz = .4f, col = 0xFFA8F0FF.toInt())
+        A("blizzard_spirit", 'o', "눈보라 회오리", "작은 눈보라를 날려요. 맞은 적은 느려져요.", .75, frz = .5f, col = 0xFFCFE8FF.toInt())
+        A("narwhal", 'd', "뿔 찌르기", "물살을 타고 뿔로 찔러요. 두 번 맞아요.", .55, hits = 2)
+        A("frill_lizard", 'd', "목도리 펼치기", "목도리를 확 펼쳐 놀라게 하고 물어요.", 1.15)
+        A("star_camel", 't', "별 등불 던지기", "등의 별 등불 불씨를 던져요. 옆의 적도 맞아요.", .85, splash = .5, col = 0xFFFFD27A.toInt())
+        A("meerkat", 'n', "모래 차기", "모래를 차올려요. 맞은 적은 잠깐 느려져요.", .8, frz = .3f, col = 0xFFF0D8A8.toInt())
+        A("star_scarab", 't', "별 구슬 굴리기", "빛나는 별 구슬을 굴려 보내요. 옆의 적도 맞아요.", .9, splash = .4, col = 0xFFFFE08A.toInt())
         addMates(World.ZONES)
     }
     private val way = mapOf('d' to "몸으로 부딪치기", 'n' to "침 쏘기", 'o' to "구슬 쏘기", 't' to "높이 던지기", 'f' to "불덩이")

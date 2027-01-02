@@ -13,20 +13,22 @@ object RoadMon {
         "reed" to Set(listOf("blue_wisp" to "푸른 도깨비불", "lotus_bud" to "수련 봉오리", "firefly" to "반딧불이", "heron" to "왜가리"), "reed_hermit" to "갈대 도사", "turtle_king" to "늪거북 왕"),
         "beach" to Set(listOf("hermit_crab" to "소라게", "starfish" to "불가사리", "pearl_clam" to "진주 조개", "baby_seal" to "아기 물개"), "mer_guard" to "인어 파수꾼", "seahorse_knight" to "해마 기사"),
         "boat" to Set(listOf("flying_fish" to "날치", "lamp_angler" to "등불 아귀", "dolphin" to "돌고래", "sea_gull" to "갈매기"), "wave_serpent" to "물결 바다뱀", "great_octopus" to "큰 문어"),
-        "cave" to Set(listOf("crystal_newt" to "수정 도롱뇽", "glow_worm" to "반딧불 지렁이", "stalag_imp" to "종유석 괴물", "lamp_snail" to "등불 달팽이"), "lamp_troll" to "등불 트롤", "stone_bear" to "돌곰"))
+        "cave" to Set(listOf("crystal_newt" to "수정 도롱뇽", "glow_worm" to "반딧불 지렁이", "stalag_imp" to "종유석 괴물", "lamp_snail" to "등불 달팽이"), "lamp_troll" to "등불 트롤", "stone_bear" to "돌곰"),
+        "ice" to Set(listOf("penguin_bandit" to "펭귄 도적단", "frost_seal" to "서리 바다표범 전사", "blizzard_spirit" to "눈보라 정령", "narwhal" to "아기 일각고래"), "walrus_chief" to "바다코끼리 족장", "aurora_spirit" to "오로라 정령"),
+        "dune" to Set(listOf("frill_lizard" to "목도리 도마뱀", "star_camel" to "별빛 낙타", "meerkat" to "미어캣 파수꾼", "star_scarab" to "별 풍뎅이"), "dune_nomad" to "사막 유랑 검객", "star_sphinx" to "별빛 스핑크스"))
     /** 장소 이름 · 색 · 동료 보너스 (배경 작업이 바꿔도 돼요) */
-    val INFO = mapOf("autumn" to Triple("단풍 숲길", 0, 4), "mount" to Triple("구름 위 산길", 4, 0), "reed" to Triple("반딧불 갈대늪", 1, 1), "beach" to Triple("달빛 바닷가", 3, 3), "boat" to Triple("밤바다 뱃길", 3, 2), "cave" to Triple("등불 동굴", 2, 5))
+    val INFO = mapOf("autumn" to Triple("단풍 숲길", 0, 4), "mount" to Triple("구름 위 산길", 4, 0), "reed" to Triple("반딧불 갈대늪", 1, 1), "beach" to Triple("달빛 바닷가", 3, 3), "boat" to Triple("밤바다 뱃길", 3, 2), "cave" to Triple("등불 동굴", 2, 5), "ice" to Triple("오로라 얼음바다", 2, 3), "dune" to Triple("별 모래언덕", 0, 1))
     fun zone(set: String, bg: String, nm: String = INFO[set]!!.first, c: Int = INFO[set]!!.second, bt: Int = INFO[set]!!.third): World.Zone { val s = SETS[set]!!; return World.Zone(bg, nm, s.n, s.e, s.b, c, bt) }
     /** 배경이 아직 없을 때 시험 화면용: 비슷한 예전 배경을 빌려 써요 */
-    private val TEST_BG = mapOf("autumn" to "moss", "mount" to "cloud", "reed" to "swamp", "beach" to "coast", "boat" to "coast", "cave" to "crystal")
+    private val TEST_BG = mapOf("autumn" to "moss", "mount" to "cloud", "reed" to "swamp", "beach" to "coast", "boat" to "coast", "cave" to "crystal", "ice" to "snow", "dune" to "sand")
     fun test(set: String) = zone(set, TEST_BG[set] ?: "grass")
     /** 등장하는 법: f 하늘에서 날아와요, r 물(땅) 속에서 솟아올라요, d 천장에서 실을 타고 내려와요. 없으면 걸어와요 */
     val ENT = mapOf(
-        "rock_eagle" to 'f', "sea_gull" to 'f', "firefly" to 'f', "blue_wisp" to 'f', "moon_owl" to 'f', "stone_griffin" to 'f',
-        "lotus_bud" to 'r', "turtle_king" to 'r', "wave_serpent" to 'r', "great_octopus" to 'r', "dolphin" to 'r', "lamp_angler" to 'r', "flying_fish" to 'r', "seahorse_knight" to 'r', "stalag_imp" to 'r',
+        "rock_eagle" to 'f', "sea_gull" to 'f', "firefly" to 'f', "blue_wisp" to 'f', "moon_owl" to 'f', "stone_griffin" to 'f', "blizzard_spirit" to 'f', "aurora_spirit" to 'f',
+        "lotus_bud" to 'r', "turtle_king" to 'r', "wave_serpent" to 'r', "great_octopus" to 'r', "dolphin" to 'r', "lamp_angler" to 'r', "flying_fish" to 'r', "seahorse_knight" to 'r', "stalag_imp" to 'r', "narwhal" to 'r',
         "glow_worm" to 'd')
     /** 물에 사는 몬스터가 동료가 되면 땅 위에서는 물방울 속에 떠서 따라와요 */
-    val SWIM = setOf("lamp_angler", "dolphin", "flying_fish")
+    val SWIM = setOf("lamp_angler", "dolphin", "flying_fish", "narwhal")
     /** 시험용: 새 길 몬스터를 동료 목록에 넣어요 (배경이 생기기 전 동료 모습 확인) */
     fun addTestMates() { if (Data.heroById.containsKey("m_acorn_sprite")) return; Data.addMates(SETS.keys.map { test(it) }) }
 }
