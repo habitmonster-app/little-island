@@ -211,6 +211,8 @@ object World {
     var cbLoop = -1
     /** 역전 기회 상태: cbG 결의 0..1, cbUsed 이번 도전에 썼는지, cbT 최후의 일격 남은 초 */
     var cbG = 0.0; private var cbUsed = false; var cbT = 0f
+    /** 최후의 일격 동안 영웅들 발밑에서 천천히 떠오르는 등불빛 불씨 (화면 단위: x, y, 위로 속도, 남은 시간, 흔들림) */
+    private val cbEmb = ArrayList<FloatArray>()
     private var gateSaid = false
     private fun spawn() {
         val z = zone(); val st = Game.step; val ml = Game.zone * 10 + st
@@ -883,6 +885,9 @@ object World {
             while (fi.hasNext()) { val f = fi.next(); f[1] -= dt; if (f[1] <= 0) { f[1] = 1f; f[0] -= 1f; hit(tg, Game.heroHit(H("lilia")) * .8, 1, false); boom(1, tg.wx - cam, ln - 20, .6f) }; if (f[0] <= 0) fi.remove() }
         }
         if (has("gron")) { gronT -= dt; if (gronT <= 0 && !dead) { gronT = 30f; heroHp = min(maxHp, heroHp + maxHp * .12); say(slotOf("gron"), "회복 열매 +12%", 0xFF7EE08A.toInt()) } }
+        if (cbT > 0 && !wallpaper && Random.nextFloat() < dt * 14) { val i = Random.nextInt(max(1, Game.party.size))
+            cbEmb.add(floatArrayOf((slotX(i) + Random.nextFloat() * 40 - 20) * Z, (slotY(i) - Random.nextFloat() * 20) * Z, 22f + Random.nextFloat() * 26, 1.6f + Random.nextFloat(), Random.nextFloat() * 6)) }
+        cbEmb.forEach { it[1] -= it[2] * dt; it[3] -= dt }; cbEmb.removeAll { it[3] <= 0 }
         cbT = max(0f, cbT - dt); if (cbBoss() == null) { cbG = 0.0; cbUsed = false; cbT = 0f }
         soulT -= dt; overT -= dt; yetiT -= dt; acidT -= dt; phoenixCd -= dt; hitFlash -= dt
         checkT -= dt; if (checkT <= 0) { checkT = 1f; checkTf() }
@@ -1198,6 +1203,11 @@ object World {
         if (cbT > 0 && !wallpaper) {   // 최후의 일격: 화면 아래쪽만 붉은 주황빛이 은은하게 (피버의 금빛과 다르게)
             val a = ((.28f + .12f * sin(tod * 8)) * min(1f, cbT / .5f) * 255).toInt()
             fill.shader = LinearGradient(0f, fh - 110, 0f, fh, 0x00FF7A3C, (a shl 24) or 0xFF7A3C, Shader.TileMode.CLAMP); c.drawRect(0f, fh - 110, vw, fh, fill); fill.shader = null
+        }
+        for (e in cbEmb) {   // 불씨: 2픽셀 도트 네모, 좌우로 살짝 흔들리며 사라져요
+            val a = min(1f, e[3] / .6f); val x = floor(e[0] + sin(tod * 2.4f + e[4]) * 6); val y = floor(e[1]); val d = 2 * Z
+            fill.color = ((a * 110).toInt() shl 24) or 0xFF8A3C; c.drawRect(x - d, y - d, x + 2 * d, y + 2 * d, fill)
+            fill.color = ((a * 235).toInt() shl 24) or 0xFFD58A; c.drawRect(x, y, x + d, y + d, fill)
         }
         drawHud(c)
         if (!wallpaper) mons.firstOrNull { it.kind == 'b' && !it.dead }?.let { b ->
