@@ -25,12 +25,14 @@ object Pace {
         val l = hms(gt) + "\t" + kind + "\tz" + (Game.zone + 1) + "-" + Game.step + "\tlv" + Game.lv.joinToString("/") + "\tg" + Game.fmt(Game.gold) +
             "\tgps" + Game.fmt(Game.gps) + "\town" + Game.owned.count { !Data.isMate(it) } + "+" + Game.owned.count { Data.isMate(it) } +
             "\tparty" + Game.party.joinToString(",") + "\ttabs" + Game.tabsSeen + "\ttree" + Tree.total() + "\tcry" + Game.crystals.toLong() +
-            "\tst" + Game.stones.toLong() + "\tloss" + losses + "\tbuys" + buys + "\thl" + Game.hl + "\tdmg" + Game.fmt(Game.dmg()) + "\thp" + Game.fmt(Game.maxHp()) + "\tmhp" + Game.fmt(Game.mHp(Game.zone * 10 + Game.step)) + "\tmatk" + Game.fmt(Game.mAtk(Game.zone * 10 + Game.step)) + "\treal" + (android.os.SystemClock.uptimeMillis() / 1000) + "\traw" + rawT.toLong() + "\tfr" + frames + "\t" + msg
+            "\tst" + Game.stones.toLong() + "\tday" + (Journal.dayNow() + 1) + "\tloss" + losses + "\tbuys" + buys + "\thl" + Game.hl + "\tdmg" + Game.fmt(Game.dmg()) + "\thp" + Game.fmt(Game.maxHp()) + "\tmhp" + Game.fmt(Game.mHp(Game.zone * 10 + Game.step)) + "\tmatk" + Game.fmt(Game.mAtk(Game.zone * 10 + Game.step)) + "\treal" + (android.os.SystemClock.uptimeMillis() / 1000) + "\traw" + rawT.toLong() + "\tfr" + frames + "\t" + msg
         Log.i(TAG, l); lines.add(l)
         if (lines.size % 5 == 0 || kind != "snap") flush()
     }
     fun flush() { try { out?.let { it.mkdirs(); File(it, "pace.tsv").writeText(lines.joinToString("\n") + "\n") } } catch (e: Exception) { } }
 
+    const val DAY = 1800.0   // 시험: 게임 시간 30분 = 하루 (하루에 30분쯤 한다고 보고)
+    private var lastDay = 0
     var rawT = 0.0; var frames = 0L
     fun frame(dt: Float, ff: Int) { if (on) { rawT += dt * ff; frames++ } }
     fun lost() { if (!on) return; losses++; zoneLoss++; log("loss", "보스에게 짐 (이 구역 " + zoneLoss + "번째)") }
@@ -42,6 +44,7 @@ object Pace {
         if (Game.zone != lastZone) { log("zone", (lastZone + 1).toString() + "구역 통과 · 걸린 시간 " + hms(gt - zoneStart) + " · 진 횟수 " + zoneLoss); lastZone = Game.zone; zoneLoss = 0; zoneStart = gt }
         if (Game.tabsSeen != lastTabs) { lastTabs = Game.tabsSeen; log("tab", "메뉴 열림 " + Game.TAB_NAME[Game.TAB_ORDER[Game.tabsSeen.coerceIn(0, 5)]]) }
         if (Game.owned.size != lastOwned) { val nw = Game.owned.size > lastOwned; lastOwned = Game.owned.size; if (nw) log("join", "동료·영웅이 늘었어요") }
+        val dn = Journal.dayNow(); if (dn != lastDay) { lastDay = dn; log("day", (dn + 1).toString() + "일째 시작"); Meet.check() }
         botT += dt; snapT += dt
         if (botT >= 10) { botT = 0.0
             val n = Game.buyAll(); if (n > 0) { buys += n; lastBuy = gt }

@@ -121,7 +121,7 @@ class MainActivity : Activity() {
             val s = min(width, height) / 390f
             World.vw = width / s; World.vh = height / s; World.fieldH = height / s; World.top = if (wp) 34f else 0f; World.wallpaper = wp
             World.Z = World.pickZ(.38f, s)  // 사용자 2026-12-26: "캐릭이 좀 더 작았으면, 좀 더 멀리서 본다는 느낌" → .6 에서 줄임 (앱만, 배경화면은 .6 그대로). 도트가 고르게 보이려면 1080 폭에서 .54 아니면 .36 뿐이라 .36 쪽
-            Sweep.frame { World.tick(SystemClock.uptimeMillis()); World.render(c, s) }
+            Sweep.frame { World.tick(SystemClock.uptimeMillis()); if (!Pace.on || Pace.frames % 8 == 0L) World.render(c, s) }   // 시험(Pace): 그림은 가끔만 그려 빨리 돌려요
             postInvalidateOnAnimation()
         }
         override fun onTouchEvent(e: MotionEvent): Boolean {
@@ -327,7 +327,7 @@ class MainActivity : Activity() {
     }
     private fun guideTick() {
         // 구역을 깨면 메뉴가 하나 열려요
-        val open = min(5, Game.zone)
+        val open = Game.tabReach()   // 구역을 깨고, 그 메뉴가 열리는 날이 되어야 열려요
         if (open > Game.tabsSeen) {
             Game.tabsSeen = open
             if (!Game.tabFree && !Game.tabAll) World.banner("새 메뉴가 열렸어요 · " + Game.TAB_NAME[Game.TAB_ORDER[open]], GOLD)
@@ -338,7 +338,7 @@ class MainActivity : Activity() {
         if (!Game.tabAll && !busy) {
             /** n번째 메뉴 단계: 열렸으면 손가락으로 가리키고, 들어가면 설명 창 + 다음 단계 */
             fun tabStep(st: Int, t: Int, next: Int, say: String, wait: String, helpKey: String) {
-                if (!Game.tabOpen(t)) { hint = "안내 " + st + "/8 · " + wait; return }
+                if (!Game.tabOpen(t)) { hint = "안내 " + st + "/8 · " + Game.tabWait(Game.tabNeed(t)); return }
                 if (tab == t) { guideDone(st, next); guideDlg = brief(helpKey); return }
                 target = tabView(t); txt = say
             }
@@ -363,7 +363,7 @@ class MainActivity : Activity() {
                 6 -> tabStep(6, 3, 7, "상점이 열렸어요!\n눌러 보세요", "3구역 보스를 잡으면 [상점] 메뉴가 열려요", "shop")
                 7 -> tabStep(7, 2, 8, "장비를 입힐 수\n있어요! 눌러 보세요", "4구역 보스를 잡으면 [장비] 메뉴가 열려요", "gear")
                 8 -> tabStep(8, 5, 99, "마지막 메뉴예요!\n눌러 보세요", "5구역 보스를 잡으면 [패시브] 메뉴가 열려요", "tree")
-                else -> if (!Game.tabFree && Game.tabsSeen < 5) { val n = Game.tabsSeen + 1; hint = n.toString() + "구역 보스를 잡으면 [" + Game.TAB_NAME[Game.TAB_ORDER[n]] + "] 메뉴가 열려요" }
+                else -> if (!Game.tabFree && Game.tabsSeen < 5) { hint = Game.tabWait(Game.tabsSeen + 1) }
                     else if (!Game.tabFree && !Game.easy && Game.zNext() >= 0) { val u = Game.ZUPS[Game.zNext()]; hint = u.need.toString() + "구역 보스를 잡으면 [" + u.nm + "] 수련이 열려요" }
             }
         }
@@ -1043,6 +1043,8 @@ class MainActivity : Activity() {
         val nd = (if (Attend.canClaim()) Game.attDay + 1 else Game.attDay) % 7   // 내일 받을 출석 칸
         pixDialog("내일 또 와요!", if (exit) "조금 더 할게요" else "확인") { b, d ->
             b.addView(dText("내일 들어오면 이걸 받아요", 14.5f).apply { gravity = Gravity.CENTER })
+            if (Meet.promiseWaiting()) Data.heroById[Meet.PROMISE]?.let { ph -> b.gap(chipLine(lockIcon(ph), "새 영웅이 찾아와요", "누굴까요? 내일 들어오면 바로 합류", "???", gold = true), 8f) }
+            Game.TAB_DAY.indices.firstOrNull { i -> !Game.tabFree && i > Game.tabsSeen && Game.TAB_DAY[i] == Journal.dayNow() + 1 }?.let { i -> b.gap(chipLine(uIcon("tab_" + Game.TAB_ORDER[i]), "새 메뉴 [" + Game.TAB_NAME[Game.TAB_ORDER[i]] + "]", "구역을 깨면 열려요", "NEW"), 8f) }
             b.gap(chipLine(die("purple", nd % 6 + 1), "출석 " + (nd + 1) + "일째", if (nd == 6) "결정 + ★황금 주사위 굴림" else "매일 조금씩 커져요", Attend.REWARD[nd].toString(), gem = true), 8f)
             b.gap(chipLine(die("gold", 6), "무료 황금 주사위", "★황금 면 고정 굴림", "공짜", gold = true))
             b.gap(chipLine(ico("box_plus"), "무료 장비 뽑기", "B 등급 이상 1개", "B+"))
@@ -2457,6 +2459,7 @@ class MainActivity : Activity() {
         super.onResume()
         Notif.opened(this)
         if (!::list.isInitialized) return
+        Meet.check()   // 2일째: 어제 약속한 영웅이 바로 합류
         if (splashOn) backPending = true else welcomeBack()
         ui.post(tick)
         Bgm.start(this); Sfx.init(this); Sfx.on = true

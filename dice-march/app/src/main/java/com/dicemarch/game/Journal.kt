@@ -11,27 +11,27 @@ object Journal {
     class T(val nm: String, val reward: String, val icon: String)
     val TASKS = listOf(
         T("1구역 보스 잡기", "결정 50", "d/red_1"),
-        T("동료 1명 영입하기", "강화석 20", "d/blue_2"),
-        T("황금 주사위 굴리기", "축복 주문서 2", "d/gold"),
+        T("새 영웅과 함께 4구역 도착", "강화석 20", "d/blue_2"),
         T("장비 하나를 +3까지 강화", "고급 뽑기 1번", "i/box_plus"),
+        T("황금 주사위 굴리기", "축복 주문서 2", "d/gold"),
         T("현상금 보스 잡기", "결정 150", "i/pot_atk"),
         T("패시브 1개 배우기", "보호 주문서 2", "d/purple_6"),
-        T("5구역 도착", "고급 뽑기 10번 + 결정 500", "i/box10"))
+        T("7구역 보스 잡기", "고급 뽑기 10번 + 결정 500", "i/box10"))
     var start = 0L          // 일지를 시작한 날 (폰 날짜)
     var flags = 0           // 한 번 해 본 일: 2 황금 주사위, 4 현상금
     var claimed = 0         // 받은 상
     fun begin() { if (start == 0L) start = Daily.today() }
-    fun dayNow() = (Daily.today() - start).toInt().coerceAtLeast(0)   // 0 = 첫날
+    fun dayNow() = if (Pace.on) (Pace.gt / Pace.DAY).toInt() else (Daily.today() - start).toInt().coerceAtLeast(0)   // 0 = 첫날 (시험 Pace 는 게임 시간으로 날을 셈)
     fun open(i: Int) = dayNow() >= i
     fun mark(i: Int) { if (flags and (1 shl i) == 0) { flags = flags or (1 shl i); Game.shopVer++ } }
     fun done(i: Int): Boolean = when (i) {
         0 -> Game.zone >= 1
-        1 -> Game.owned.size >= 2
-        2 -> flags and 4 != 0
-        3 -> (Game.allEquipped() + Game.bag).any { it.enh >= 3 }
+        1 -> Game.owned.contains(Meet.PROMISE) && Game.zone >= 3
+        2 -> (Game.allEquipped() + Game.bag).any { it.enh >= 3 }
+        3 -> flags and 4 != 0
         4 -> flags and 16 != 0
         5 -> Tree.NODES.any { Tree.L(it.k) > 0 }
-        else -> Game.zone >= 4
+        else -> Game.zone >= 7
     }
     fun got(i: Int) = claimed and (1 shl i) != 0
     fun can(i: Int) = open(i) && done(i) && !got(i)
@@ -45,8 +45,8 @@ object Journal {
         when (i) {
             0 -> Game.crystals += 50
             1 -> Game.stones += 20
-            2 -> Game.bless += 2
-            3 -> box = 1
+            2 -> box = 1
+            3 -> Game.bless += 2
             4 -> Game.crystals += 150
             5 -> Game.protect += 2
             else -> { Game.crystals += 500; box = 10 }

@@ -32,7 +32,10 @@ object Meet {
     var joined = ""     // 방금 합류한 영웅 (앱이 열려 있으면 크게 보여 줘요)
     var ver = 0
 
-    fun active(): Road? = ROAD.firstOrNull { !Game.owned.contains(it.id) && it.z <= Game.zone }
+    /** 내일 오는 영웅: 첫날엔 검은 모습으로 "내일 만나요" 약속만, 2일째 들어오면 바로 합류해요 */
+    const val PROMISE = "pori"
+    fun promiseWaiting() = !Game.owned.contains(PROMISE) && Journal.dayNow() < 1 && !Game.tabFree
+    fun active(): Road? = ROAD.firstOrNull { !Game.owned.contains(it.id) && it.z <= Game.zone }?.takeIf { !(it.id == PROMISE && promiseWaiting()) }
     fun waiting(c: String) = CALL[c]?.firstOrNull { !Game.owned.contains(it) }
 
     /** 부탁 한 줄 (영웅 목록, 새 부탁 알림) */
@@ -53,6 +56,7 @@ object Meet {
     fun check(): Road? {
         val r = active()
         if (r == null) { cur = ""; return null }
+        if (r.id == PROMISE && !Game.tabFree && Journal.dayNow() >= 1) { join(PROMISE, "어제 약속대로 찾아왔어요!"); return active() }
         if (r.id != cur) {
             cur = r.id; prog = 0; ver++; Game.save()
             World.banner("새 부탁: " + ask(r), 0xFFBFE6FF.toInt()); World.toast(null, "부탁을 들어주면 새 영웅이 합류해요 (영웅 메뉴에서 확인)", 0xFFBFE6FF.toInt())
@@ -74,6 +78,7 @@ object Meet {
         if (kind >= 2) bump('p')
         if (kind >= 3) bump('t')
         if (kind < 2 || key == null) return
+        if (Journal.dayNow() < 1 && !Game.tabFree) return   // 주사위로 부르기는 2일째부터 (첫날은 단순하게)
         val add = if (kind >= 3) 3 else 1
         val cs = if (key == "star") CALL.keys.toList() else listOf(key)
         for (c in cs) {

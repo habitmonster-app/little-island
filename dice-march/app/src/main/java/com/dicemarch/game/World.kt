@@ -703,7 +703,7 @@ object World {
 
     fun tick(nowMs: Long) {
         start()
-        val dt = if (lastMs == 0L) .016f else min(.05f, (nowMs - lastMs) / 1000f)
+        val dt = if (Pace.on) .05f else if (lastMs == 0L) .016f else min(.05f, (nowMs - lastMs) / 1000f)
         lastMs = nowMs
         Pace.frame(dt, ff)
         repeat(ff) { if (hitP > 0) { hitP -= dt; update(dt * .08f) } else update(dt) }

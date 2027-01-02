@@ -102,6 +102,12 @@ object Game {
     var tabFree = false    // 안내가 생기기 전부터 하던 사람은 전부 열림
     var tabAll = false     // 시험용: 전부 열기 (저장 안 함)
     fun tabNeed(i: Int) = TAB_ORDER.indexOf(i)
+    /** 메뉴가 열리는 날 (0 = 첫날): 1일 강화·주사위, 2일 영웅·상점, 3일 장비·패시브. 처음은 단순하게, 날마다 새 것 하나씩 */
+    val TAB_DAY = intArrayOf(0, 0, 1, 1, 2, 2)
+    fun tabReach(): Int { var n = 0; while (n < 5 && zone >= n + 1 && Journal.dayNow() >= TAB_DAY[n + 1]) n++; return n }
+    fun tabWait(n: Int): String { val nm = "[" + TAB_NAME[TAB_ORDER[n]] + "] 메뉴가 열려요"
+        if (zone < n) return n.toString() + "구역 보스를 잡으면 " + nm
+        val dd = TAB_DAY[n] - Journal.dayNow(); return (if (dd <= 1) "내일 " else dd.toString() + "일 뒤 ") + nm }
     fun tabOpen(i: Int) = tabFree || tabAll || tabNeed(i) <= tabsSeen
     var step = 0
     var xp = 0.0
@@ -170,7 +176,7 @@ object Game {
             zone = o.optInt("zone"); step = o.optInt("step"); if (eco4) { zone = 0; step = 0; relic.fill(0) }
             xp = o.optDouble("xp", 0.0); hl = o.optInt("hl", 1); last = o.optLong("last", System.currentTimeMillis())
             gps = o.optDouble("gps", 0.0); if (eco3 && gps > 1) gps = gps.pow(.6); if (eco4) gps = 0.0
-            Dice.fromJson(o.optJSONObject("dice")); Daily.fromJson(o.optJSONObject("day")); Journal.fromJson(o.optJSONObject("jr")); tmrDay = o.optLong("tmr"); if (o.has("gd")) { guide = o.optInt("gd"); tabFree = o.optBoolean("tbf"); tabsSeen = o.optInt("tbs"); guideRw = o.optInt("grw"); if (!o.has("gv") && guide < 99) guide = when (guide) { 0 -> 0; 1 -> 3; else -> 5 } } else { guide = 99; tabFree = true; tabsSeen = 5 }; Tree.fromJson(o.optJSONObject("tree")); Meet.fromJson(o.optJSONObject("meet"))
+            Dice.fromJson(o.optJSONObject("dice")); Daily.fromJson(o.optJSONObject("day")); Journal.fromJson(o.optJSONObject("jr")); hardOn = o.optBoolean("hd", false); tmrDay = o.optLong("tmr"); if (o.has("gd")) { guide = o.optInt("gd"); tabFree = o.optBoolean("tbf"); tabsSeen = o.optInt("tbs"); guideRw = o.optInt("grw"); if (!o.has("gv") && guide < 99) guide = when (guide) { 0 -> 0; 1 -> 3; else -> 5 } } else { guide = 99; tabFree = true; tabsSeen = 5 }; Tree.fromJson(o.optJSONObject("tree")); Meet.fromJson(o.optJSONObject("meet"))
             for (it in allEquipped() + bag) if (it.def.g > maxG) maxG = it.def.g
         } catch (e: Exception) { last = System.currentTimeMillis() }
     }
@@ -191,7 +197,7 @@ object Game {
         o.put("eqh", JSONObject().also { eh -> for ((id, arr) in equipOf) eh.put(id, JSONArray(arr.map { it?.toJson() ?: JSONObject.NULL })) }); o.put("bag", JSONArray(bag.map { it.toJson() }))
         o.put("stn", stones); o.put("bls", bless); o.put("prt", protect); o.put("ub", useBless); o.put("up", useProtect)
         o.put("gb", goldBuff); o.put("gbm", goldBuffMul); o.put("niu", noInterUntil); o.put("ab", atkBuff); o.put("du", dealsUntil); o.put("fr", freeRefresh); o.put("deals", JSONArray(deals.map { it.toJson() }))
-        o.put("zone", zone); o.put("step", step); o.put("xp", xp); o.put("hl", hl); o.put("last", last); o.put("gps", gps); o.put("dice", Dice.toJson()); o.put("day", Daily.toJson()); o.put("jr", Journal.toJson()); o.put("tmr", tmrDay); o.put("gd", guide); o.put("gv", 2); o.put("grw", guideRw); o.put("tbf", tabFree); o.put("tbs", tabsSeen); o.put("tree", Tree.toJson()); o.put("meet", Meet.toJson())
+        o.put("zone", zone); o.put("step", step); o.put("xp", xp); o.put("hl", hl); o.put("last", last); o.put("gps", gps); o.put("dice", Dice.toJson()); o.put("day", Daily.toJson()); o.put("jr", Journal.toJson()); o.put("tmr", tmrDay); o.put("gd", guide); o.put("hd", hardOn); o.put("gv", 2); o.put("grw", guideRw); o.put("tbf", tabFree); o.put("tbs", tabsSeen); o.put("tree", Tree.toJson()); o.put("meet", Meet.toJson())
         prefs?.edit()?.putString("s", o.toString())?.apply()
         if (Sweep.on) Sweep.saved(System.nanoTime() - t0)
     }
@@ -329,8 +335,13 @@ object Game {
     /** 몬스터 체력·공격·골드 (ml = 구역*10 + 전투). 구역이 올라갈수록 훈련보다 빨리 세져서 벽이 생겨요.
      *  계산으로 맞춘 임시 값: 혼자서 1구역 4분, 5구역 20분쯤, 8구역부터는 몇 시간. 예전 값은 1.16 / 1.14 / 1.15 (12구역까지 7분) */
     var easy = false   // 시험용 화면(demo)은 예전 값 그대로
-    fun mHp(ml: Int) = if (easy) 22 * 1.16.pow(ml * K) else 22 * (1 + ml / 20.0).pow(1.5) * ramp(ml)   // 실제 폰 의견(2026-12-18): 초반인데 피해 숫자가 너무 큼 → 몬스터·영웅 성장 폭을 같이 낮춤
-    fun mAtk(ml: Int) = if (easy) 5 * 1.14.pow(ml * K) else 5 * (1 + ml / 20.0).pow(.8) * ramp(ml)
+    fun mHp(ml: Int) = if (easy) 22 * 1.16.pow(ml * K) else 22 * (1 + ml / 20.0).pow(1.5) * ramp(ml) * hard(ml)   // 실제 폰 의견(2026-12-18): 초반인데 피해 숫자가 너무 큼 → 몬스터·영웅 성장 폭을 같이 낮춤
+    fun mAtk(ml: Int) = if (easy) 5 * 1.14.pow(ml * K) else 5 * (1 + ml / 20.0).pow(.8) * ramp(ml) * hard(ml)
+    /** 2027-01-02 "처음엔 단순하게, 점점 어렵게": 1~3구역은 그대로 쉽고, 4구역부터 몬스터가 한 칸마다 조금씩 더 세져요.
+     *  예전엔 영웅이 몬스터보다 훨씬 빨리 커서 한 번도 지지 않았어요. 새로 시작한 게임만 (hardOn), 예전 저장은 그대로. 숫자는 임시 */
+    var hardOn = true
+    const val HARD = 1.04
+    fun hard(ml: Int): Double = if (!hardOn || ml < 30) 1.0 else HARD.pow(min(ml, 120) - 30.0) * 1.01.pow(max(0, ml - 120).toDouble())
     /** 실제 폰 의견(2026-12-18): "골드가 너무 많이 나오니 광고를 볼 필요가 있을까? 골드를 확 줄여, 광고 2·3·4배가 있으니까" → 기본 골드를 40%로 (첫 구역은 그대로, 2구역은 70%: 처음 안내가 느려지지 않게) */
     fun goldCut(ml: Int) = if (easy || ml < 10) 1.0 else if (ml < 20) .7 else .4
     fun mGold(ml: Int) = if (easy) 3.0 * 1.15.pow(ml * KG) else 1 + ml / 20.0   // 한 마리에 1골드부터, 구역마다 +0.5   // 실제 폰 의견(2026-12-17): 초반 골드가 너무 많음 → 절반 + 느리게
