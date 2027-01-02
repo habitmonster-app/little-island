@@ -149,6 +149,12 @@ object Game {
             eco4 = o.optInt("eco", 1) < 4; ecoNote = o.optBoolean("en", false) || eco4
             if (eco4) { gold = 0.0; try { prefs?.edit()?.putString("s_eco3", s)?.apply() } catch (e: Throwable) { } }   // 바꾸기 전 저장은 따로 남겨 둬요 (되돌릴 수 있게)   // 골드 숫자 줄이기: 가진 골드도 같은 비율로
             o.optJSONArray("lv")?.let { l -> for (i in 0 until min(4, l.length())) lv[i] = if (eco4) 0 else l.optInt(i) }
+            // 훈련 +1% → +3% 바꾸기 전 저장: 힘이 같게 레벨을 1/3 로, 덜 쓰게 된 골드는 돌려줘요 (저장 "tv")
+            if (!o.has("tv")) for (i in intArrayOf(0, 1, 3)) { val old = lv[i]; if (old <= 0) continue
+                val nl = Math.round(old / 3.0).toInt()
+                var spent = 0.0; for (k in 0 until old) spent += floor(doubleArrayOf(10.0, 10.0, 30.0, 20.0)[i] * (k + 1.0).pow(1.5))
+                var now = 0.0; for (k in 0 until nl) now += cost(i, k)
+                lv[i] = nl; if (spent > now) gold += spent - now }
             appSeen = o.optLong("aps", 0L)
             o.optJSONArray("zl")?.let { l -> for (i in 0 until min(6, l.length())) zl[i] = l.optInt(i) }
             bossZ = o.optInt("bz", -1); bossLeft = o.optDouble("bl", 0.0); o.optJSONArray("blv")?.let { l -> for (i in 0 until min(3, l.length())) bossLv[i] = l.optInt(i) }
@@ -192,7 +198,7 @@ object Game {
         dirty = false; lastSaveMs = android.os.SystemClock.uptimeMillis()
         last = System.currentTimeMillis()
         val o = JSONObject()
-        o.put("gold", gold); o.put("awk", awayK); o.put("awm", JSONArray(awayMates)); o.put("aws", awayStone); o.put("awg", JSONArray(awayGear)); o.put("bk", JSONObject(book as Map<*, *>)); o.put("bkg", JSONObject(bookGot as Map<*, *>)); o.put("eco", 4); o.put("en", ecoNote); o.put("gold0", goldOld); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("zl", JSONArray(zl.toList())); o.put("aps", appSeen); o.put("bz", bossZ); o.put("bl", bossLeft); o.put("blv", JSONArray(bossLv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("os", optShake); o.put("ov", optVib); o.put("ow", optWx); o.put("on", optNum); o.put("skr", skinRw); o.put("pfw", JSONArray(frameOwned.toList())); o.put("sko", JSONArray(skinOwned.toList())); o.put("skn2", JSONObject(skinOn as Map<*, *>)); o.put("ofl", optFlash); o.put("ord", optRed); o.put("osk", optSkill); o.put("obg", optBgm); o.put("osf", optSfx); o.put("hpt", JSONObject().apply { for ((k, v) in heroPts) put(k, JSONArray(v.toList())) }); o.put("ist", introSeen); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
+        o.put("gold", gold); o.put("awk", awayK); o.put("awm", JSONArray(awayMates)); o.put("aws", awayStone); o.put("awg", JSONArray(awayGear)); o.put("bk", JSONObject(book as Map<*, *>)); o.put("bkg", JSONObject(bookGot as Map<*, *>)); o.put("eco", 4); o.put("en", ecoNote); o.put("gold0", goldOld); o.put("cry", crystals); o.put("lv", JSONArray(lv.toList())); o.put("zl", JSONArray(zl.toList())); o.put("aps", appSeen); o.put("tv", 2); o.put("bz", bossZ); o.put("bl", bossLeft); o.put("blv", JSONArray(bossLv.toList())); o.put("rel", JSONArray(relic.toList())); o.put("os", optShake); o.put("ov", optVib); o.put("ow", optWx); o.put("on", optNum); o.put("skr", skinRw); o.put("pfw", JSONArray(frameOwned.toList())); o.put("sko", JSONArray(skinOwned.toList())); o.put("skn2", JSONObject(skinOn as Map<*, *>)); o.put("ofl", optFlash); o.put("ord", optRed); o.put("osk", optSkill); o.put("obg", optBgm); o.put("osf", optSfx); o.put("hpt", JSONObject().apply { for ((k, v) in heroPts) put(k, JSONArray(v.toList())) }); o.put("ist", introSeen); o.put("atd", attDay); o.put("atl", attLast); o.put("pfh", pfHero); o.put("pfo", JSONArray(pfOwned.toList())); o.put("pff", pfFrame); o.put("mxg", maxG); o.put("at7", att7)
         o.put("own", JSONArray(owned.toList())); o.put("party", JSONArray(party))
         o.put("promo", JSONObject(promo as Map<*, *>)); o.put("stars", JSONObject(stars as Map<*, *>)); o.put("cnt", JSONObject(cnt as Map<*, *>))
         o.put("tf", JSONArray(tf.toList())); o.put("tails", tails); o.put("hk", hoyaKills)
@@ -403,7 +409,7 @@ object Game {
     class Up(val nm: String, val base: Double, val g: Double, val max: Int)
     val UPS = listOf(Up("공격력 훈련", 10.0, 1.14, 0), Up("체력 훈련", 12.0, 1.14, 0), Up("공격 속도 훈련", 60.0, 1.32, 20), Up("골드 획득", 40.0, 1.2, 0))
     /** 작은 숫자 경제(2026-12-22, 실제 폰 88구역에서 골드가 표시 한계를 넘음): 값이 곱으로 불지 않게, 훈련은 한 번에 +1%, 값은 (레벨+1)^1.5 로 천천히 */
-    private val UPB = doubleArrayOf(10.0, 10.0, 30.0, 20.0)
+    private val UPB = doubleArrayOf(30.0, 30.0, 30.0, 60.0)   // 공격·체력·골드 값 3배 (한 번에 +3%), 속도는 그대로
     fun cost(i: Int, l: Int) = if (easy) UPS[i].base * UPS[i].g.pow(l * KG) else floor(UPB[i] * (l + 1.0).pow(1.5))
     fun maxed(i: Int) = UPS[i].max > 0 && lv[i] >= UPS[i].max
     fun plan(i: Int, mul: Int): Pair<Int, Double> {
@@ -421,11 +427,13 @@ object Game {
     // (고비 없을 때보다 Lv100 에서 약 17%, Lv1000 에서 약 11% 더 셈). 공격 속도(최대 20): Lv 10·20 에서 +10%
     fun msNext(i: Int, l: Int = lv[i]): Int = if (i == 2) (if (l < 10) 10 else if (l < 20) 20 else -1) else if (l < 10) 10 else if (l < 25) 25 else if (l < 50) 50 else (l / 50 + 1) * 50
     fun msBonus(i: Int, l: Int): Double = if (i == 2) (if (l >= 10) 10.0 else 0.0) + (if (l >= 20) 10.0 else 0.0)
-        else (if (l >= 10) 10.0 else 0.0) + (if (l >= 25) 10.0 else 0.0) + (if (l >= 50) 10.0 else 0.0) + 5.0 * max(0, l / 50 - 1)
+        else (if (l >= 10) 15.0 else 0.0) + (if (l >= 25) 15.0 else 0.0) + (if (l >= 50) 15.0 else 0.0) + 10.0 * max(0, l / 50 - 1)   // 한 번에 +3% 가 됐으니 고비도 +15% (뒤로는 50마다 +10%)
     /** 다음 고비에서 한 번에 더 받는 % */
     fun msGain(i: Int, l: Int = lv[i]): Double { val n = msNext(i, l); return if (n < 0) 0.0 else msBonus(i, n) - msBonus(i, n - 1) }
     /** 훈련으로 오른 % (고비 보상 포함) */
-    fun tPct(i: Int, l: Int = lv[i]) = l + msBonus(i, l)
+    /** 2027-01-02 "강화의 맛": 한 번에 +3% (예전 +1%), 값도 3배 → 골드당 세지는 양은 같고 누를 때마다 눈에 띄어요 */
+    const val T_STEP = 3
+    fun tPct(i: Int, l: Int = lv[i]) = (if (i == 2) l else l * T_STEP) + msBonus(i, l)
     fun spdF(l: Int) = 1 + l * .07 + msBonus(2, l) / 100
     /** 훈련 배율: 공격·체력·속도 */
     fun tMul(i: Int, l: Int) = if (i == 2) spdF(l) else 1 + tPct(i, l) / 100
@@ -504,11 +512,32 @@ object Game {
         return Rec(first, -2, "")
     }
 
+    // ---------- 강화 전후 미리 보기 (2027-01-02 "강화의 맛"): 지금 전투 기준으로 한 방·보스 잡는 시간이 어떻게 바뀌는지 ----------
+    /** 파티가 1초에 넣는 피해 (대략: 영웅마다 한 방 / 공격 간격, 치명타 평균) */
+    fun partyDps() = party.sumOf { id -> Data.heroById[id]?.let { h -> heroHit(h) / max(.05, heroIntv(h)) } ?: 0.0 } * 1.12
+    /** 지금 구역 보스 체력 (World.spawn 과 같은 계산) */
+    fun bossHp(): Double { val ml = zone * 10 + 9
+        return mHp(ml) * partyHpK() * 9.0 * (1 - Tree.f("b4")) * (if (zone == 0) FIRST_BOSS_HP else 1.0) * (if (zone == WALL_Z && hardOn) WALL_HP else 1.0) }
+    fun bossSec() = bossHp() / max(1e-9, partyDps())
+    /** 훈련 i 를 k 번 올렸을 때 값 (잠깐 올려 보고 되돌려요) */
+    fun <T> withLv(i: Int, k: Int, f: () -> T): T { lv[i] += k; try { return f() } finally { lv[i] -= k } }
+    fun leadHit() = party.firstOrNull()?.let { Data.heroById[it] }?.let { heroHit(it) } ?: dmg()
+    fun num1(v: Double) = if (v < 100) String.format("%.1f", v).removeSuffix(".0") else fmt(v)
+    private fun secTxt(v: Double) = if (v >= 600) (Math.round(v / 60)).toString() + "분" else Math.round(v).toString() + "초"
+    /** 둘째 줄 "한 방 14 → 15 · 보스 약 42초 → 39초" */
+    fun preview(i: Int, k: Int = 1): String = when (i) {
+        0 -> { val a = leadHit(); val b = withLv(0, k) { leadHit() }; val s0 = bossSec(); val s1 = withLv(0, k) { bossSec() }
+            "한 방 " + num1(a) + " → " + num1(b) + (if (s0 < 3600) " · 보스 약 " + secTxt(s0) + " → " + secTxt(s1) else "") }
+        1 -> "파티 체력 " + fmt(maxHp()) + " → " + fmt(withLv(1, k) { maxHp() })
+        2 -> { val s0 = bossSec(); val s1 = withLv(2, k) { bossSec() }; "공격 속도 x" + String.format("%.2f", .9 / baseIntv()) + (if (s0 < 3600) " · 보스 약 " + secTxt(s0) + " → " + secTxt(s1) else "") }
+        else -> { val ml = zone * 10 + 5; "한 마리 골드 " + num1(mGold(ml) * gmul()) + " → " + num1(withLv(3, k) { mGold(ml) * gmul() }) }
+    }
+
     fun eff(i: Int) = when (i) {
-        0 -> if (easy) "기본 공격 " + fmt(dmg()) else "공격 +" + fmtP(tPct(0)) + "% → +" + fmtP(tPct(0, lv[0] + 1)) + "% · 지금 " + fmt(dmg()) + msLine(0)
-        1 -> if (easy) "파티 체력 " + fmt(maxHp()) else "체력 +" + fmtP(tPct(1)) + "% → +" + fmtP(tPct(1, lv[1] + 1)) + "% · 지금 " + fmt(maxHp()) + msLine(1)
-        3 -> if (easy) "골드 x" + String.format("%.2f", gmul()) else "골드 +" + fmtP(tPct(3)) + "% → +" + fmtP(tPct(3, lv[3] + 1)) + "%" + msLine(3)
-        2 -> "공격 속도 x" + String.format("%.2f", .9 / baseIntv()) + (if (easy) "" else msLine(2))
+        0 -> if (easy) "기본 공격 " + fmt(dmg()) else "공격 +" + fmtP(tPct(0)) + "% → +" + fmtP(tPct(0, lv[0] + 1)) + "%\n" + preview(0) + msLine(0)
+        1 -> if (easy) "파티 체력 " + fmt(maxHp()) else "체력 +" + fmtP(tPct(1)) + "% → +" + fmtP(tPct(1, lv[1] + 1)) + "%\n" + preview(1) + msLine(1)
+        3 -> if (easy) "골드 x" + String.format("%.2f", gmul()) else "골드 +" + fmtP(tPct(3)) + "% → +" + fmtP(tPct(3, lv[3] + 1)) + "%\n" + preview(3) + msLine(3)
+        2 -> if (easy || maxed(2)) "공격 속도 x" + String.format("%.2f", .9 / baseIntv()) else preview(2) + msLine(2)
         else -> "골드 x" + String.format("%.2f", gmul())
     }
     private fun fmtP(v: Double) = Math.round(v).toString()

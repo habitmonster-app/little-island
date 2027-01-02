@@ -184,6 +184,17 @@ object World {
     private fun addFx(n: String, cell: Int, fr: Int, fps: Float, row: Int, x: Float, y: Float, sc: Float, add: Boolean) { fx.add(Fx(n, cell, fr, fps, row, x, y, sc, add)) }
     private fun boom(row: Int, x: Float, y: Float, sc: Float) = addFx("explosion", 128, 8, 21f, row, x, y, sc * .7f, true)
     private fun say(i: Int, s: String, col: Int) = num(slotX(i) + 10, slotY(i) - 140, s, col, false)
+    // ---------- 강화 느낌 (2027-01-02 "강화의 맛") ----------
+    private var upT = 0f; private var msT = 0f
+    /** 훈련을 샀을 때: 영웅 위 "UP!" + 몇 초 동안 피해 숫자 금색. ms = 고비를 넘었으면 큰 글씨(예: "한 방 14 → 16") */
+    fun upFx(what: String, ms: String?) {
+        if (dead) return
+        upT = 2.5f
+        num(hx() + 4, lane() - 150, what + " UP!", 0xFFFFE08A.toInt(), true)
+        if (ms != null) { msT = 2.2f; shake = max(shake, .25f); Sfx.lvup()
+            later(.35f) { num(hx() + 4, lane() - 185, ms, 0xFFFFD23F.toInt(), true) }
+            for (i in 0 until Game.party.size) later(i * .08f) { addFx("hit_spark", 48, 5, 18f, 4, slotX(i), slotY(i) - 50, 2.4f, true) } }
+    }
 
     /** 지금 파티·지역에서 곧 쓸 그림 이름들 (앱을 켤 때 미리 읽기용) */
     fun warmList(): List<String> {
@@ -276,7 +287,7 @@ object World {
         m.hp -= d; m.ht = .1f
         val sx = m.wx - cam; val y = lane() - 30
         addFx("hit_spark", 48, 5, 25f, col, sx - 10 + Random.nextFloat() * 20, y - Random.nextFloat() * 20, if (big && heavy) 1.7f else 1.3f, true)
-        num(sx, y - 30, Game.fmt(d), if (crit || (big && m.stg > 0)) 0xFFFFD23F.toInt() else Color.WHITE, crit)
+        num(sx, y - 30, Game.fmt(d), if (crit || (big && m.stg > 0)) 0xFFFFD23F.toInt() else if (upT > 0) 0xFFFFE08A.toInt() else Color.WHITE, crit)
         if (big && heavy) Sfx.impact(col) else Sfx.hit(crit)
         if (big) {
             m.wf = if (heavy || crit) .09f else .05f
@@ -741,6 +752,7 @@ object World {
         val maxHp = Game.maxHp()
         var walking = false
         if (dead) deadT += dt
+        upT = max(0f, upT - dt); msT = max(0f, msT - dt)
         goldPopT += dt; if (goldPopT > .7f && goldPop >= 1) { num(hx() + 6, lane() - 122, "+" + Game.fmt(goldPop), 0xFFFFCF4A.toInt(), false); goldPop -= kotlin.math.floor(goldPop); goldPopT = 0f }
         else {
             // 회복: 장비 회복, 붕대, 텃밭
@@ -1014,6 +1026,8 @@ object World {
         drawBg(c)
         val gs = Sprites["e/glow_spark"]
         addP.alpha = 255
+        // 고비 보상: 영웅들 발밑이 잠깐 금빛으로
+        if (msT > 0 && !dead) { addP.alpha = (min(1f, msT) * 200).toInt(); for (i in 0 until Game.party.size) cellAt(c, gs, 32, 0, 0, slotX(i), slotY(i) - 36, 150f, addP); addP.alpha = 255 }
         // 보스 기술 예고: 붉은 원
         mons.firstOrNull { it.warn > 0 }?.let { fill.color = (((.3f + .3f * sin(tod * 20)) * 255).toInt() shl 24) or 0xFF3030; dR.set(hx - 120, ln - 26, hx + 40, ln + 26); c.drawOval(dR, fill) }
         // 아기 펭귄 행렬

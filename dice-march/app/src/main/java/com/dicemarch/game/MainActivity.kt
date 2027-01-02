@@ -160,6 +160,7 @@ class MainActivity : Activity() {
         intent?.getStringExtra("bhp")?.toDoubleOrNull()?.let { World.dbgHp = it }
         intent?.getStringExtra("zone")?.toIntOrNull()?.let { Game.zone = it; Game.step = 1; World.keepArt() }
         intent?.getStringExtra("bl")?.toDoubleOrNull()?.let { Game.bossLost(it / 100) }
+        intent?.getStringExtra("gold")?.toDoubleOrNull()?.let { Game.gold = it; World.goldShown = it }   // 시험용
         intent?.getStringExtra("idle")?.toLongOrNull()?.let { h -> val n = System.currentTimeMillis(); Game.appSeen = n - h * 3_600_000L; Game.last = n - h * 3_600_000L; Game.gps = 3.0 }   // 시험용: h 시간 전에 앱을 닫은 것처럼   // 시험용: 보스에게 체력 bl% 남기고 진 기록
         intent?.getStringExtra("step")?.toIntOrNull()?.let { Game.step = it }   // 시험용: 4 정예, 9 보스
         if (intent?.getStringExtra("mates") == "1") { Data.mates.forEach { Game.owned.add(it.id); Game.book[it.id.substring(2)] = 130 } }   // 시험용: 몬스터 동료를 모두 얻은 상태
@@ -957,7 +958,7 @@ class MainActivity : Activity() {
             val l0 = Game.lv.copyOf()
             val n = Game.buyAll()
             val ms = (0..3).filter { Game.msHit(it, l0[it], Game.lv[it]) > 0 }
-            if (n > 0) { World.goldShown = Game.gold; World.heroHp = Game.maxHp(); World.banner(if (ms.isNotEmpty()) "전체 강화 +" + n + "번 · 고비 보상! " + ms.joinToString(" ") { TR_NM[it] } else "전체 강화! +" + n + "번", 0xFFE6CF9A.toInt()); burst.pop(all, true) } else toast("골드가 모자라요")
+            if (n > 0) { World.upFx("전체", if (ms.isNotEmpty()) "고비 보상! " + ms.joinToString(" ") { TR_NM[it] } else null); World.goldShown = Game.gold; World.heroHp = Game.maxHp(); World.banner(if (ms.isNotEmpty()) "전체 강화 +" + n + "번 · 고비 보상! " + ms.joinToString(" ") { TR_NM[it] } else "전체 강화! +" + n + "번", 0xFFE6CF9A.toInt()); burst.pop(all, true) } else toast("골드가 모자라요")
             refresh()
         }
         seg.addView(all, LinearLayout.LayoutParams(dpi(78f), dpi(32f)).apply { leftMargin = dpi(6f) })
@@ -1118,12 +1119,20 @@ class MainActivity : Activity() {
 
     private val TR_NM = arrayOf("공격력", "체력", "공격 속도", "골드")
     /** 훈련 k번 사기. 고비 레벨을 지나면 크게 알려 줘요 */
+    /** 고비를 넘었을 때 크게 보여 줄 전후 (a = 사기 전 레벨) */
+    private fun msText(i: Int, a: Int): String = when (i) {
+        0 -> { val now = Game.leadHit(); val was = Game.withLv(0, a - Game.lv[0]) { Game.leadHit() }; "한 방 " + Game.num1(was) + " → " + Game.num1(now) }
+        1 -> { val now = Game.maxHp(); val was = Game.withLv(1, a - Game.lv[1]) { Game.maxHp() }; "체력 " + Game.fmt(was) + " → " + Game.fmt(now) }
+        2 -> "공격 속도 고비!"
+        else -> "골드 고비!"
+    }
     private fun buyTrain(i: Int, k: Int, c: Double): Boolean {
         if (Game.maxed(i) || k <= 0 || Game.gold < c) return false
         val a = Game.lv[i]
         Game.gold -= c; World.goldShown = Game.gold; Game.lv[i] += k; Daily.add(1, k); if (i == 1) World.heroHp = Game.maxHp(); Game.save()
         val g = Game.msHit(i, a, Game.lv[i])
         if (g > 0) { World.banner("고비 보상! " + TR_NM[i] + " +" + Math.round(g) + "% 한 번에", 0xFFFFD76A.toInt()); Game.vib(40) }
+        World.upFx(TR_NM[i], if (g > 0) msText(i, a) else null)
         return true
     }
 

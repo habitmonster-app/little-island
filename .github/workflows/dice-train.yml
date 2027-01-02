@@ -24,7 +24,7 @@ jobs:
       - name: APK 만들기 (지금 + 전)
         run: |
           cd dice-march && chmod +x gradlew && ./gradlew :app:assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk ../dm.apk && cd ..
-          git worktree add ../old HEAD
+          git worktree add ../old cd31664
           cd ../old/dice-march && chmod +x gradlew && ./gradlew :app:assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk $GITHUB_WORKSPACE/old.apk
       - name: KVM 켜기
         run: |
@@ -40,11 +40,14 @@ jobs:
           disable-animations: true
           script: |
             mkdir -p tr
+            adb install -r old.apk
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es zone 1 --es wx clear --es tab 0 --es sy 250; sleep 8; adb exec-out screencap -p > tr/before_y250.png; adb shell am force-stop com.dicemarch.game
+            adb uninstall com.dicemarch.game
             adb install -r dm.apk
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es zone 1 --es wx clear --es tab 0 --es idle 3; sleep 8; adb exec-out screencap -p > tr/idle3h.png; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es zone 1 --es wx clear --es tab 0 --es idle 30; sleep 8; adb exec-out screencap -p > tr/idle30h.png; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es zone 1 --es wx clear --es wp 1 --es idle 9; sleep 8; adb exec-out screencap -p > tr/wp_full.png; adb shell am force-stop com.dicemarch.game
-            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es zone 1 --es wx clear --es wp 1 --es idle 2; sleep 8; adb exec-out screencap -p > tr/wp_ok.png; adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es demo 1 --es hard 1 --es zone 1 --es wx clear --es tab 0 --es sy 250 --es gold 50000; sleep 8; adb exec-out screencap -p > tr/after_y250.png
+            adb shell input tap 985 1460; sleep 0.4; adb exec-out screencap -p > tr/up1.png
+            adb shell input tap 985 1460; sleep 0.2; adb shell input tap 985 1460; sleep 0.6; adb exec-out screencap -p > tr/ms1.png; sleep 0.6; adb exec-out screencap -p > tr/ms2.png; sleep 2; adb exec-out screencap -p > tr/ms3.png
+            adb shell am force-stop com.dicemarch.game
             adb logcat -d -s AndroidRuntime:E > tr/crash.txt || true
       - name: 사진 올리기
         if: always()
