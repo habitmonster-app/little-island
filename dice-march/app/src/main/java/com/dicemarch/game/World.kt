@@ -291,7 +291,7 @@ object World {
         val sx = m.wx - cam
         if (m.warn > 0) { m.warn = 0f; m.skT = max(4.0, Data.bosses[m.k]?.every ?: 6.0).toFloat(); num(sx, lane() - 150, "기술 끊김!", 0xFF8FE3FF.toInt(), true) }
         m.cd = max(m.cd, .5f)
-        num(sx, lane() - (if (boss) 124 else 96), "휘청!", 0xFFFFD23F.toInt(), true)
+        if (!boss || wallpaper) num(sx, lane() - (if (boss) 124 else 96), "휘청!", 0xFFFFD23F.toInt(), true)   // 앱의 보스는 체력 줄 옆에 "휘청!" 이 떠요
         boom(4, sx, lane() - 40, if (boss) 1.4f else 1f)
         Sfx.stagger(); hitPause(.09f); shake = max(shake, if (boss) .4f else .28f); Game.vib(20)
         android.util.Log.d("DMSTG", "stagger " + m.kind + " " + m.k + " t=" + m.t + " hp=" + (m.hp / m.max))
@@ -1406,7 +1406,7 @@ object World {
         outlined(c, "Lv" + Game.hl + " " + (if (w > 0) "◆" + w + " " else "") + (if (Game.tf.contains(id)) h.tf else h.nm), x, top - 3 * u, 8.5f * u, col, Paint.Align.CENTER, 2.5f * u)
     }
 
-    private val whiteP = Paint().apply { isFilterBitmap = false; colorFilter = PorterDuffColorFilter(0xE6FFFFFF.toInt(), PorterDuff.Mode.SRC_ATOP) }
+    private val whiteP = Paint().apply { isFilterBitmap = false; colorFilter = PorterDuffColorFilter(0xB4FFFFFF.toInt(), PorterDuff.Mode.SRC_ATOP) }
     /** 휘청이는 머리 위를 도는 굵은 도트 별 3개 (검은 테두리) */
     private fun dazeStars(c: Canvas, x: Float, y: Float, rx: Float, u: Float) {
         for (i in 0 until 3) {
@@ -1451,7 +1451,7 @@ object World {
             fill.color = if (m.kind == 'e') 0xFFFFB340.toInt() else 0xFFFF5A4E.toInt(); c.drawRect(x - bw / 2, ty, x - bw / 2 + bw * (m.hp / m.max).toFloat(), ty + 2 * u, fill)
         }
         if (m.kind == 'e') outlined(c, m.nm, x, y - d * .78f - 4 / Z, 8.5f / Z, 0xFFFFB36B.toInt(), Paint.Align.CENTER, 2.5f / Z)
-        if (m.stg > 0) dazeStars(c, x, y - d * (if (m.kind == 'b') .72f else .86f) - (if (m.kind == 'e') 10 / Z else 0f), d * .22f, 2f / Z)
+        if (m.stg > 0) dazeStars(c, x, y - d * (if (m.kind == 'b') .72f else .86f) - (if (m.kind == 'e') 10 / Z else 0f), d * .24f, 3f / Z)
     }
 
     private fun mmss(ms: Long): String { val s = ms / 1000; return (s / 60).toString() + ":" + String.format("%02d", s % 60) }
