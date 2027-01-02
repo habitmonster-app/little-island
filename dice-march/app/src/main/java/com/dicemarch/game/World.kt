@@ -680,6 +680,32 @@ object World {
     /** 배경화면은 앱을 연 뒤 8시간이 지나면 골드를 더 안 벌어요 (싸움은 계속 보여요) */
     fun wpCapped() = wallpaper && Game.idleFull()
     private var fullShown = false
+    // ---------- 2027-01-03 창고 꽉 참 소동 ("케릭터가 손들고 무거우니 우리좀 해결해줘, 소리지르면서 좌우로 뛰어다니는", 영상 시안 "괜찮은데?") ----------
+    // 꽉 차면 싸움을 멈추고, 영웅들이 손을 번쩍 들고 좌우로 허둥지둥 뛰며 말풍선을 하나씩 띄워요. 옆에는 금자루 더미.
+    // 앱을 열면 더미를 톡! → 금화가 와르르 → 폴짝 → 다시 출발 → 그다음에 늘 보던 "자리를 비운 동안" 창.
+    var fussApp = false                       // 앱: 꽉 찬 채로 열었어요 (톡 누르기 전까지 소동)
+    var fussGold = 0.0                        // 앱을 톡 누르기 전에 닫으면 이 골드를 그냥 줘요 (잃지 않게)
+    var fussDone: (() -> Unit)? = null        // 톡 → 다시 출발 뒤에 부를 일 (자리를 비운 동안 창)
+    private var unloadT = -1f; private var fussT = 0f; private var wasFuss = false
+    private val FUSS_LINES = arrayOf("무거워요!", "도와줘요!", "짐 좀 내려 줘!")
+    fun unloadPending() = !fussApp && unloadT < 0
+    /** 톡 누르기 전에 앱을 닫으면: 골드는 그냥 받고 소동도 끝 (잃지 않게) */
+    fun fussSettle() { if (!fussApp) return; fussApp = false; fussDone = null; if (fussGold > 0) { gainGold(fussGold, false); Game.save() }; fussGold = 0.0 }
+    fun fussing() = unloadT < 0 && ((wallpaper && Game.idleFull()) || (!wallpaper && fussApp))
+    private fun fussStop() = fussing() || unloadT >= 0
+    private fun pileX() = hx() + 150f
+    private fun fussX(i: Int): Float { val per = floatArrayOf(9f, 7f, 8.2f, 7.6f, 8.8f)[i]; val ph = floatArrayOf(0f, .35f, .62f, .15f, .8f)[i]
+        val u = fussT / per + ph; val f = u - floor(u); val tr = if (f < .5f) 2 * f else 2 - 2 * f; return hx() - 230f + 310f * tr }
+    private fun fussDir(i: Int): Float { val per = floatArrayOf(9f, 7f, 8.2f, 7.6f, 8.8f)[i]; val ph = floatArrayOf(0f, .35f, .62f, .15f, .8f)[i]
+        val u = fussT / per + ph; return if (u - floor(u) < .5f) 1f else -1f }
+    /** 앱에서 짐 더미를 톡: 금화가 튀어 올라 골드 쪽으로 날아가요 (진짜 골드는 다음 창에서 받아요: 보이기만 하는 금화) */
+    fun unload() {
+        if (!fussApp || unloadT >= 0) return
+        unloadT = 0f; fussApp = false; fussGold = 0.0
+        val sx = pileX() * Z; val sy = (lane() - 20) * Z
+        for (i in 0 until 26) coins.add(Coin(sx + (Random.nextFloat() - .5f) * 30, sy, (Random.nextFloat() - .6f) * 380, -260f - Random.nextFloat() * 260, -i * .015f, 0.0, 3))
+        boom(4, pileX(), lane() - 14, 1f); shake = max(shake, .2f); Sfx.coin()
+    }
     private fun gainXp(v: Double) {
         Game.xp += v; gemCount++; bump("gems", 1.0)
         if (has("lilia") && Random.nextFloat() < .08f) { flowers.add(floatArrayOf(3f, .5f)); bump("flowers", 1.0); say(slotOf("lilia"), "독꽃!", 0xFF7EE08A.toInt()) }
@@ -696,6 +722,8 @@ object World {
     fun tap(x: Float, y: Float) {
         if (y > fieldH) return
         tapN++
+        if (!wallpaper && fussApp) { unload(); return }   // 어디를 눌러도 짐 내리기 (아주 쉽게)
+        if (fussStop()) return
         picks.filter { it.got < 0 && it.t > .3f }.minByOrNull { hypot(it.gx - x, it.gy - y) }?.let { p ->
             if (hypot(p.gx - x, p.gy - y) < 44) { p.got = 0f; bump("taps", 1.0); return }
         }
@@ -736,8 +764,13 @@ object World {
             if (b0 > 10f && bountyT <= 10f) banner("현상금 10초 남음!", 0xFFFF7A6E.toInt())
             if (bountyT <= 0f) { bountyT = 0f; mons.removeAll { it.bounty && !it.dead }; Daily.bountyLost(); banner("현상금 보스가 달아났어요", 0xFFFF7A6E.toInt()); spawnT = 1f } }
         timers.filter { it.first <= tod }.also { timers.removeAll(it.toSet()) }.forEach { it.second() }
+        val fz = fussStop()
+        if (fz) { if (unloadT < 0) fussT += dt
+            if (!wasFuss) { wasFuss = true; mons.clear(); shots.clear(); eshots.clear(); bountyT = 0f; spawnT = 1.5f } }
+        else wasFuss = false
+        if (unloadT >= 0) { unloadT += dt; if (unloadT >= 1.9f) { unloadT = -1f; fussT = 0f; banner("다시 출발!", 0xFFFFE6B0.toInt()); val f = fussDone; fussDone = null; if (f != null) android.os.Handler(android.os.Looper.getMainLooper()).post { f() } } }
         val ln = lane(); val hx = hx()
-        val tg = target()
+        val tg = if (fz) null else target()
         val maxHp = Game.maxHp()
         var walking = false
         if (dead) deadT += dt
@@ -750,7 +783,7 @@ object World {
             noHitT += dt; bump("nohit", noHitT.toDouble())
             if (heroHp < maxHp * .3) bump("low", dt.toDouble())
             val inR = tg != null && tg.wx - cam - hx < range(tg)
-            walking = !inR && !(acts[0].st == "atk" && acts[0].t < 8 / acts[0].fps)   // 휘두르는 동안은 멈춰 서요 (미끄러지지 않게)
+            walking = !fz && !inR && !(acts[0].st == "atk" && acts[0].t < 8 / acts[0].fps)   // 휘두르는 동안은 멈춰 서요 (미끄러지지 않게)
             if (tg != null) standT += dt else standT = 0f
             if (has("serin") && standT > 2 && !shield) { shield = true }
         }
@@ -844,7 +877,7 @@ object World {
         // 몬스터
         spawnT -= dt
         val alive = mons.any { !it.dead }
-        if (!alive && spawnT <= 0 && !dead) { spawn(); spawnT = .7f }
+        if (!alive && spawnT <= 0 && !dead && !fz) { spawn(); spawnT = .7f }
         if (alive) spawnT = max(spawnT, .7f)
         for (m in mons.toList()) {
             m.t += dt; m.ht -= dt; m.lunge = max(0f, m.lunge - dt); m.frz -= dt; m.wf -= dt
@@ -894,7 +927,7 @@ object World {
                 if (l.fly > .7f) { collect(l); li.remove() }
             }
         }
-        if (!dead) { pickT -= dt; if (pickT <= 0 && picks.count { it.got < 0 } < 2) { spawnPick(); pickT = 40f + Random.nextFloat() * 35f } }
+        if (!dead && !fz) { pickT -= dt; if (pickT <= 0 && picks.count { it.got < 0 } < 2) { spawnPick(); pickT = 40f + Random.nextFloat() * 35f } }
         val pi = picks.iterator()
         while (pi.hasNext()) {
             val p = pi.next(); p.t += dt
@@ -914,7 +947,7 @@ object World {
             if (d < sp + 6) { gotC.add(c); ci2.remove(); continue }
             c.x += dx / d * sp; c.y += dy / d * sp
         }
-        for (c in gotC) when (c.kind) { 0 -> { gainGold(c.v); goldPop += c.v }; 1 -> gainXp(c.v); else -> Game.crystals += c.v * Game.relicMul(4) }
+        for (c in gotC) when (c.kind) { 0 -> { gainGold(c.v); goldPop += c.v }; 1 -> gainXp(c.v); 3 -> {}; else -> Game.crystals += c.v * Game.relicMul(4) }
         for (m in motes) { m[0] -= (if (walking) .06f else .01f) * dt * m[2]; m[1] -= .015f * dt * m[2]; if (m[0] < 0) m[0] += 1f; if (m[1] < 0) m[1] += 1f }
         updRoll(dt)
         shake = max(0f, shake - dt); fade = max(0f, fade - dt * 1.2f); bannerT += dt
@@ -1017,7 +1050,8 @@ object World {
         // 보스 기술 예고: 붉은 원
         mons.firstOrNull { it.warn > 0 }?.let { fill.color = (((.3f + .3f * sin(tod * 20)) * 255).toInt() shl 24) or 0xFF3030; dR.set(hx - 120, ln - 26, hx + 40, ln + 26); c.drawOval(dR, fill) }
         // 아기 펭귄 행렬
-        if (has("peng") && !dead) for (i in 0 until min(5, Game.hl / 10)) {
+        val fzd = fussStop()   // 소동 중엔 자리 따라다니는 빛·아기 펭귄은 잠깐 숨겨요 (영웅이 자리를 떠나 뛰어다녀서)
+        if (has("peng") && !dead && !fzd) for (i in 0 until min(5, Game.hl / 10)) {
             val pw = Sprites["h/pengpet_walk"]; sheet(c, pw, ((tod * 16).toInt() + i) % frames(pw), 2, hx - 150 - i * 34, ln + 1, 2f)
         }
         for (l in loots) {
@@ -1053,14 +1087,16 @@ object World {
         }
         // 장비 강화 합계 오라 (+12 파랑, +24 보라, +40 금빛)
         val es = Game.eq(Game.party.firstOrNull() ?: "bolt").sumOf { it?.enh ?: 0 }
-        if (es >= 12 && !dead) { val row = if (es >= 40) 4 else if (es >= 24) 2 else 3; addP.alpha = ((.45f + .2f * sin(tod * 3)) * 255).toInt(); cellAt(c, gs, 32, 0, row, hx, ln - 8, 120f, addP); addP.alpha = 255 }
-        if (!dead) for (i in 0 until min(5, Game.party.size)) { val w = Dice.awOf(Game.party[i]); if (w > 0) { addP.alpha = ((.55f + .25f * sin(tod * 4 + i)) * 255).toInt(); cellAt(c, gs, 32, 0, Dice.AW_ROWS[(w - 1) % 5], slotX(i), slotY(i) - 6, 70f + min(w, 5) * 10f, addP); addP.alpha = 255 } }
+        if (es >= 12 && !dead && !fzd) { val row = if (es >= 40) 4 else if (es >= 24) 2 else 3; addP.alpha = ((.45f + .2f * sin(tod * 3)) * 255).toInt(); cellAt(c, gs, 32, 0, row, hx, ln - 8, 120f, addP); addP.alpha = 255 }
+        if (!dead && !fzd) for (i in 0 until min(5, Game.party.size)) { val w = Dice.awOf(Game.party[i]); if (w > 0) { addP.alpha = ((.55f + .25f * sin(tod * 4 + i)) * 255).toInt(); cellAt(c, gs, 32, 0, Dice.AW_ROWS[(w - 1) % 5], slotX(i), slotY(i) - 6, 70f + min(w, 5) * 10f, addP); addP.alpha = 255 } }
         data class E(val y: Float, val f: () -> Unit)
         val ents = ArrayList<E>()
-        for (i in 0 until min(5, Game.party.size)) { val id = Game.party[i]; val yy = slotY(i); if (shots.any { it.mk != null && it.mk!!.st == 'd' && it.slot == i }) continue; ents.add(E(yy) { drawHero(c, i, id, slotX(i), yy) }) }
+        if (fussStop() && !dead) { drawPile(c); for (i in 0 until min(5, Game.party.size)) { val id = Game.party[i]; val yy = slotY(i); ents.add(E(yy) { drawFuss(c, i, id, yy) }) } }
+        else for (i in 0 until min(5, Game.party.size)) { val id = Game.party[i]; val yy = slotY(i); if (shots.any { it.mk != null && it.mk!!.st == 'd' && it.slot == i }) continue; ents.add(E(yy) { drawHero(c, i, id, slotX(i), yy) }) }
         for (m in mons) ents.add(E(ln + (if (m.kind == 'b') 6 else 0) + m.oy) { drawMon(c, m) })
         ents.sortBy { it.y }; ents.forEach { it.f() }
-        if (shield) { addP.alpha = 120; cellAt(c, gs, 32, 0, 3, hx, ln - 40, 110f, addP); addP.alpha = 255 }
+        if (fussing()) drawFussTalk(c)
+        if (shield && !fzd) { addP.alpha = 120; cellAt(c, gs, 32, 0, 3, hx, ln - 40, 110f, addP); addP.alpha = 255 }
         for (s in shots) {
             val ma = s.mk
             if (ma != null) {   // 몬스터 동료 고유 공격 (도트 모양으로 직접 그려요)
@@ -1374,6 +1410,54 @@ object World {
         }
     }
 
+    private val sackP = Paint().apply { isFilterBitmap = false; isAntiAlias = false }
+    /** 금자루 더미 (톡 누르면 사라져요) + 흘러내리는 금화 */
+    private fun drawPile(c: Canvas) {
+        if (unloadT >= 0) return
+        val b = Sprites["e/fuss_sack"] ?: return; val px = pileX(); val ln = lane(); val sw = b.width * 2f; val sh = b.height * 2f
+        for ((dx, dy) in listOf(-18f to 0f, 12f to 0f, 40f to 0f, -3f to -20f, 27f to -19f, 12f to -38f)) { dR.set(px + dx - sw / 2, ln + 2 + dy - sh, px + dx + sw / 2, ln + 2 + dy); c.drawBitmap(b, null, dR, sackP) }
+        for (k in 0 until 3) { val u = ((tod * .8f + k * .33f) % 1f); coinDot(c, px - 34 - u * 26 - k * 6, ln - 30 + u * u * 28) }
+        if (!wallpaper && fussApp) {   // 앱: 누르라는 고리와 "톡!"
+            val r = 46f + 14f * ((tod * 1.6f) % 1f); stroke.strokeWidth = 3f / Z * 1.2f; val sc0 = stroke.color
+            stroke.color = ((((1 - (tod * 1.6f) % 1f) * 230).toInt()) shl 24) or 0xFFF0C8; stroke.style = Paint.Style.STROKE; c.drawCircle(px + 10, ln - 20, r, stroke); stroke.color = sc0
+            outlined(c, "톡!", px + 10, ln - 74 - abs(sin(tod * 5)) * 8, 13f / Z, 0xFFFFE6B0.toInt(), Paint.Align.CENTER, 3f / Z)
+        }
+    }
+    private fun coinDot(c: Canvas, x: Float, y: Float) {
+        val q = px2(x); val w = px2(y); fill.color = 0xFF28160A.toInt(); c.drawRect(q - 6, w - 4, q + 6, w + 4, fill); c.drawRect(q - 4, w - 6, q + 4, w + 6, fill)
+        fill.color = 0xFFFFD246.toInt(); c.drawRect(q - 4, w - 2, q + 4, w + 2, fill); c.drawRect(q - 2, w - 4, q + 2, w + 4, fill); fill.color = 0xFFFFF6BE.toInt(); c.drawRect(q - 2, w - 2, q, w, fill)
+    }
+    /** 소동: 손 번쩍 들고 좌우로 허둥지둥 (몬스터 동료는 걷는 그림으로 폴짝). 짐을 내린 뒤엔 폴짝 뛰며 기뻐해요 */
+    private fun drawFuss(c: Canvas, i: Int, id: String, y: Float) {
+        val sc = 2f; val un = unloadT >= 0
+        val k = if (un) min(1f, unloadT / 1.2f).let { it * it * (3 - 2 * it) } else 0f
+        val x = fussX(i) + (slotX(i) - fussX(i)) * k; val d = if (un) 1f else fussDir(i)
+        val hop = if (un) max(0f, sin((unloadT - i * .08f) * 9f)) * 16f * (if (unloadT < 1.3f) 1f else 0f) else abs(sin(fussT * 9 + i)) * 4f
+        shadow(c, x, y, 24f - hop * .4f)
+        c.save(); if (d < 0) c.scale(-1f, 1f, x, 0f)
+        val key = id + (if (Game.tf.contains(id) && !tfHide.contains(id)) "2" else ""); val sn = Game.skinOn[id] ?: 0
+        val pb = if (Data.isMate(id) || un) null else (if (sn > 0) Sprites["h/" + key + "_s" + sn + "_panic"] ?: Sprites["h/" + id + "_s" + sn + "_panic"] else null) ?: Sprites["h/" + key + "_panic"]
+        if (pb != null) { val cs = pb.height; val n = max(1, pb.width / cs); val f = ((fussT * 14).toInt() + i * 2) % n
+            sR.set(f * cs, 0, (f + 1) * cs, cs); dR.set(x - cs * sc / 2, y - hop - cs * sc, x + cs * sc / 2, y - hop); c.drawBitmap(pb, sR, dR, pix) }
+        else if (un) heroSheet(c, id, "idle", 0, x, y - hop, sc)
+        else { val w = hs(id, "walk"); heroSheet(c, id, "walk", ((fussT * 20).toInt() + i * 3) % frames(w), x, y - hop, sc) }
+        c.restore()
+        if (!un && ((fussT * 6).toInt() + i) % 3 == 0) { val sx = px2(x - 18 * d); val sy = px2(y - 84 - hop); fill.color = 0xFF28160A.toInt(); c.drawRect(sx - 4, sy - 2, sx + 4, sy + 8, fill); fill.color = 0xFF8CD2FF.toInt(); c.drawRect(sx - 2, sy, sx + 2, sy + 6, fill) }   // 땀
+    }
+    private val talkP = Paint().apply { isAntiAlias = true }
+    /** 말풍선은 한 번에 하나만, 짧게 (2026-12-22/2027-01-02 사용자: 전투 화면 글씨는 적게) */
+    private fun drawFussTalk(c: Canvas) {
+        val n = min(5, Game.party.size); if (n == 0) return
+        val k = (fussT / 1.6f).toInt(); val u = fussT % 1.6f; val u1 = 1f / Z
+        if (u > 1.25f) { for (i in 0 until n) if (((fussT * 5).toInt() + i) % 2 == 1) outlined(c, "!", fussX(i) + 22 * fussDir(i), slotY(i) - 96, 14f * u1, 0xFFFF6A50.toInt(), Paint.Align.CENTER, 3f * u1); return }
+        val i = k % n; val s = FUSS_LINES[k % FUSS_LINES.size]; val x = fussX(i); val y = slotY(i) - 118
+        txt.typeface = Sprites.font; txt.textAlign = Paint.Align.CENTER; txt.textSize = 10f * u1; val tw = txt.measureText(s); val pw = tw / 2 + 7 * u1; val ph = 9f * u1
+        talkP.color = 0xFF28160A.toInt(); c.drawRect(x - pw - 2 * u1, y - ph - 2 * u1, x + pw + 2 * u1, y + ph + 2 * u1, talkP)
+        c.drawRect(x - 4 * u1, y + ph, x + 4 * u1, y + ph + 6 * u1, talkP)
+        talkP.color = 0xFFFAF6E8.toInt(); c.drawRect(x - pw, y - ph, x + pw, y + ph, talkP); c.drawRect(x - 2 * u1, y + ph, x + 2 * u1, y + ph + 4 * u1, talkP)
+        txt.color = 0xFF3C1E14.toInt(); c.drawText(s, x, y + txt.textSize * .36f, txt)
+    }
+
     private val GX = floatArrayOf(22f, 22f, 40f, 52f, 52f, 40f); private val GY = floatArrayOf(98f, 102f, 88f, 88f, 88f, 84f)
     private fun drawHero(c: Canvas, i: Int, id: String, x: Float, y: Float) {
         val s = acts[i]; val sc = 2f; if (!dead) shadow(c, x, y, 24f)
@@ -1456,7 +1540,7 @@ object World {
         if (inTower()) { scrimP.shader = LinearGradient(0f, 0f, vw * .85f, 0f, intArrayOf(0xD9000000.toInt(), 0xB3000000.toInt(), 0x00000000), floatArrayOf(0f, .6f, 1f), Shader.TileMode.CLAMP); c.drawRect(0f, gy - 17, vw * .85f, gy + 7, scrimP) }
         outlined(c, (if (inTower()) "탑 " + floorOf() + "층 " + z.nm + wxName() + " · 보스 " + (floorOf(Game.zone, 9)) + "층" else (Game.zone + 1).toString() + "구역 " + z.nm + wxName() + " · 전투 " + (Game.step + 1) + "/10"), 12f, gy, 10.5f, 0xFFEDE3CC.toInt(), Paint.Align.LEFT, 3f)
         // 8시간 가득: 짧은 표시 한 줄 + 처음 한 번 알림 띠
-        if (Game.idleFull()) { outlined(c, "골드 가득 · 앱을 열면 다시 모아요", 12f, gy + 14f, 9.5f, 0xFFFFCF4A.toInt(), Paint.Align.LEFT, 3f)
+        if (Game.idleFull()) { outlined(c, "골드 가득 · 앱을 열어 짐을 내려 주세요", 12f, gy + 14f, 9.5f, 0xFFFFCF4A.toInt(), Paint.Align.LEFT, 3f)
             if (!fullShown) { fullShown = true; banner("골드가 꽉 찼어요! 앱을 열어 받아 가세요", 0xFFFFCF4A.toInt()) } } else fullShown = false
         // 참고 영상처럼 글자는 이 한 줄뿐 (2026-12-22: 진행 칸 10개와 피버 막대는 홈 화면에서 뺌, 앱에는 그대로)
         // 새 전투: "전투 n" 이 잠깐 떠올라요

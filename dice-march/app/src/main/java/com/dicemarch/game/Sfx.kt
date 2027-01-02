@@ -11,6 +11,7 @@ import kotlin.random.Random
 object Sfx {
     private const val VOL = .14f   // 사용자: 잠깐 하는 게임이라 소리가 거슬리게 크면 안 돼요
     private var pool: SoundPool? = null
+    private var coinId = 0
     private val ids = IntArray(3); private val el = IntArray(5); private var stg = 0
     @Volatile var on = false
     private var last = 0L
@@ -19,7 +20,7 @@ object Sfx {
         val p = SoundPool.Builder().setMaxStreams(4).setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build()
         ids[0] = p.load(ctx, R.raw.sfx_hit1, 1); ids[1] = p.load(ctx, R.raw.sfx_hit2, 1); ids[2] = p.load(ctx, R.raw.sfx_crit, 1)
         el[0] = p.load(ctx, R.raw.sfx_el0, 1); el[1] = p.load(ctx, R.raw.sfx_el1, 1); el[2] = p.load(ctx, R.raw.sfx_el2, 1); el[3] = p.load(ctx, R.raw.sfx_el3, 1); el[4] = p.load(ctx, R.raw.sfx_el4, 1)
-        stg = p.load(ctx, R.raw.sfx_stagger, 1)
+        stg = p.load(ctx, R.raw.sfx_stagger, 1); coinId = p.load(ctx, R.raw.sfx_coin, 1)
         pool = p
     }
     fun hit(crit: Boolean) {
@@ -40,5 +41,10 @@ object Sfx {
     fun stagger() {
         if (!on || !Game.optSfx) return
         val v = VOL * 1.2f; pool?.play(stg, v, v, 2, 0, 1f)
+    }
+    /** 짐 내리기: 작은 "짤랑" (배경화면에선 소리가 안 나요: on 은 앱이 켜져 있을 때만) */
+    fun coin() {
+        if (!on || !Game.optSfx) return
+        val v = VOL * .9f; pool?.play(coinId, v, v, 2, 0, 1f)
     }
 }
