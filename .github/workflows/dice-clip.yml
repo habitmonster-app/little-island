@@ -34,7 +34,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: bash .github/ret/pace.sh 30 45
+          script: bash .github/ret/pace.sh 1 25
       - name: 올리기
         if: always()
         uses: actions/upload-artifact@v4

@@ -25,7 +25,7 @@ object Pace {
         val l = hms(gt) + "\t" + kind + "\tz" + (Game.zone + 1) + "-" + Game.step + "\tlv" + Game.lv.joinToString("/") + "\tg" + Game.fmt(Game.gold) +
             "\tgps" + Game.fmt(Game.gps) + "\town" + Game.owned.count { !Data.isMate(it) } + "+" + Game.owned.count { Data.isMate(it) } +
             "\tparty" + Game.party.joinToString(",") + "\ttabs" + Game.tabsSeen + "\ttree" + Tree.total() + "\tcry" + Game.crystals.toLong() +
-            "\tst" + Game.stones.toLong() + "\tloss" + losses + "\tbuys" + buys + "\t" + msg
+            "\tst" + Game.stones.toLong() + "\tloss" + losses + "\tbuys" + buys + "\thl" + Game.hl + "\tdmg" + Game.fmt(Game.dmg()) + "\thp" + Game.fmt(Game.maxHp()) + "\tmhp" + Game.fmt(Game.mHp(Game.zone * 10 + Game.step)) + "\tmatk" + Game.fmt(Game.mAtk(Game.zone * 10 + Game.step)) + "\treal" + (android.os.SystemClock.uptimeMillis() / 1000) + "\t" + msg
         Log.i(TAG, l); lines.add(l)
         if (lines.size % 5 == 0 || kind != "snap") flush()
     }
