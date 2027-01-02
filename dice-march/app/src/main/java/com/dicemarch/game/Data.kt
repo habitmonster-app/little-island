@@ -203,6 +203,15 @@ object Data {
         A("otter_bandit", 't', "노로 물 튀기기", "노로 물을 철썩 쳐서 튀겨요. 옆의 적도 맞아요.", .8, splash = .6, col = 0xFFBFE8FF.toInt())
         A("koi", 'd', "잉어 뛰어오르기", "물 위로 뛰어올라 부딪쳐요.", 1.05)
         A("dragonfly", 'n', "날개 바람", "빠른 날갯짓 바람을 곧게 날려요.", 1.1, col = 0xFFE0F4FF.toInt())
+        // 2027-01-03 새 길 4묶음 (tools/monpix8.py): 지하 버섯 숲 · 지하 수정 호수
+        A("root_sprite", 'o', "새싹 빛", "머리의 새싹 빛을 쏴요. 한 마리에게 세요.", 1.05, col = 0xFFC8FF8A.toInt())
+        A("spore_puff", 'o', "빛 포자", "빛 포자를 뿜어 적을 3초 동안 아프게 해요.", .65, psn = .45, col = 0xFFC8FFF0.toInt())
+        A("cave_cricket", 'n', "귀뚜라미 노래", "음표를 날려 적을 잠깐 멈칫하게 해요.", .85, frz = .4f, col = 0xFFFFE8A0.toInt())
+        A("pill_bug", 'd', "동글 굴러가기", "몸을 말아 굴러가 세 번 부딪쳐요.", .37, hits = 3)
+        A("blind_fish", 'd', "물 위 뛰기", "물 위로 튀어 올라 부딪쳐요.", 1.05)
+        A("glow_shrimp", 'd', "꼬리 튕기기", "꼬리를 튕겨 빠르게 두 번 찔러요.", .55, hits = 2)
+        A("glow_squid", 'o', "빛 구름", "빛 구름을 뿜어 적을 잠깐 느리게 해요.", .8, frz = .4f, col = 0xFF8AF0FF.toInt())
+        A("pufferfish", 't', "가시 부풀기", "가시를 세우고 튕겨 날아가요. 옆의 적도 맞아요.", .85, splash = .5, col = 0xFFF8F0D8.toInt())
         addMates(World.ZONES)
     }
     private val way = mapOf('d' to "몸으로 부딪치기", 'n' to "침 쏘기", 'o' to "구슬 쏘기", 't' to "높이 던지기", 'f' to "불덩이")
