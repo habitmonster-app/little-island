@@ -325,9 +325,11 @@ class MainActivity : Activity() {
             b.gap(dText("설정(톱니)에서 언제든 할 수 있어요", 12f, 0xFFAAB0BC.toInt()).apply { gravity = Gravity.CENTER }, 6f)
         }.apply { setOnDismissListener { guideDone(4, 5) } }
     }
+    private var lockKey = -1
     private fun guideTick() {
         // 구역을 깨면 메뉴가 하나 열려요
         val open = Game.tabReach()   // 구역을 깨고, 그 메뉴가 열리는 날이 되어야 열려요
+        val lk = Game.zone * 10 + Journal.dayNow(); if (lk != lockKey) { lockKey = lk; paintTabs() }   // 잠긴 단추 글씨 ("2구역" → "내일") 새로
         if (open > Game.tabsSeen) {
             Game.tabsSeen = open
             if (!Game.tabFree && !Game.tabAll) World.banner("새 메뉴가 열렸어요 · " + Game.TAB_NAME[Game.TAB_ORDER[open]], GOLD)
