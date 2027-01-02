@@ -198,7 +198,7 @@ object World {
     fun upFx(what: String, ms: String?) {
         if (dead) return
         upT = 2.5f
-        num(hx() + 4, lane() - 150, what + " UP!", 0xFFFFE08A.toInt(), true)
+        if (bigT <= 0) num(hx() + 4, lane() - 150, what + " UP!", 0xFFFFE08A.toInt(), true)   // 대성공 도장이 뜰 땐 겹치지 않게 빼요
         if (ms != null) { msT = 2.2f; shake = max(shake, .25f); Sfx.lvup()
             later(.35f) { num(hx() + 4, lane() - 185, ms, 0xFFFFD23F.toInt(), true) }
             for (i in 0 until Game.party.size) later(i * .08f) { addFx("hit_spark", 48, 5, 18f, 4, slotX(i), slotY(i) - 50, 2.4f, true) } }
