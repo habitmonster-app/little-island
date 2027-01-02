@@ -9,7 +9,7 @@ from PIL import Image
 from bghd import hx, ramp, pal, Can, noise
 from bgzone import poly, ball
 Z = .86
-K = dict(grass=1, moss=1, sand=1, snow=1, lava=1, grave=1, crystal=1.15, coast=1.3, cloud=1.5, swamp=1.7, shadow=1.95, spire=2.4)
+K = dict(grass=1, moss=1, sand=1, snow=1, lava=1, grave=1, crystal=1.15, coast=1.3, cloud=1.5, swamp=1.5, shadow=1.6, spire=1.75)   # 2027-01-03: 10~12구역 탑이 화면 위로 잘려서 줄였어요 (예전 1.7·1.95·2.4)
 GOLD = ramp("b06a20 e8a838 ffd86a fff4c0"); WIN = ramp("a8501e e08a30 ffc65a fff0b0")
 class T:
     """탑 한 장. 좌표는 '단위'(탑 높이 400 기준), 그릴 때 U 배"""
