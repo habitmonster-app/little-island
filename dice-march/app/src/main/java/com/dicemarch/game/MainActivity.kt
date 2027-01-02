@@ -2496,7 +2496,9 @@ class MainActivity : Activity() {
         wasFull = Game.idleFull(); Game.appSeen = System.currentTimeMillis()   // 앱을 열었으니 8시간 새로 시작
         if (g > 0) {
             Game.last = System.currentTimeMillis()
-            awaySummary(g, away) { OfflineDice.show(this, g, away / 60) }
+            // 2027-01-03 꽉 찬 채로 열면: 먼저 영웅들 소동 → 짐 더미를 톡 → 다시 출발 → 그다음에 늘 보던 창
+            if (wasFull && World.unloadPending()) { World.fussApp = true; World.fussGold = g; World.fussDone = { awaySummary(g, away) { OfflineDice.show(this, g, away / 60) } } }
+            else awaySummary(g, away) { OfflineDice.show(this, g, away / 60) }
         }
     }
 
@@ -2510,7 +2512,7 @@ class MainActivity : Activity() {
         Bgm.start(this); Sfx.init(this); Sfx.on = true
     }
 
-    override fun onPause() { super.onPause(); ui.removeCallbacks(tick); Bgm.stop(); Sfx.on = false; Game.awayReset(); Game.appSeen = System.currentTimeMillis(); Game.save(); Notif.schedule(this) }
+    override fun onPause() { super.onPause(); ui.removeCallbacks(tick); World.fussSettle(); Bgm.stop(); Sfx.on = false; Game.awayReset(); Game.appSeen = System.currentTimeMillis(); Game.save(); Notif.schedule(this) }
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
         super.onRequestPermissionsResult(code, perms, res)
         if (code == 71 && res.isNotEmpty() && res[0] != android.content.pm.PackageManager.PERMISSION_GRANTED) toast("폰 설정에서 알림을 허용해야 받을 수 있어요")
