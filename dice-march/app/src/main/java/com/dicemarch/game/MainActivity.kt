@@ -1179,7 +1179,7 @@ class MainActivity : Activity() {
         val big = k == 1 && (Game.bigForce || (Game.BIG_ON && Random.nextDouble() < Game.BIG_P)); Game.bigForce = false
         val kk = if (big) k + 2 else k
         Game.gold -= c; World.goldShown = Game.gold; Game.lv[i] += kk; Daily.add(1, k); if (i == 1) World.heroHp = Game.maxHp(); Game.save()
-        if (big) { World.bigFx(); Game.vib(30) }
+        if (big) { World.bigFx(); Game.vib(20) }
         val g = Game.msHit(i, a, Game.lv[i])
         if (g > 0) { World.banner("고비 보상! " + TR_NM[i] + " +" + Math.round(g) + "%", 0xFFFFD76A.toInt()); Game.vib(40) }
         World.upFx(TR_NM[i], if (g > 0) msText(i, a) else null)
