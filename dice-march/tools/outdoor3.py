@@ -145,7 +145,15 @@ def ruin(bg):
     # 앞줄: 원래 회랑 기둥에서 천장에 달린 것(덩굴 줄, 깃발)만 빼고, 기둥 밑에 풀·담쟁이
     t = src(bg, 'ruin_trees'); h, w = t.shape[:2]
     red = (t[..., 0] > t[..., 1] * 1.6) & (t[..., 0] > .25); t[red] = 0; t[:46] = 0
-    op = t[..., 3] > .1; sd = np.zeros_like(op); sd[-6:] = True; sd |= NP.emis(t[..., :3]) > .3
+    op = t[..., 3] > .1; em = NP.emis(t[..., :3]) > .3
+    # 천장에서 늘어졌던 가는 사슬 줄(폭 1~2칸)도 빼요 (2027-01-03 게임 화면에서 기둥 위로 삐죽 보였어요)
+    P_ = np.pad(op, ((0, 0), (3, 3))); wide = np.zeros_like(op)
+    for k in range(3):
+        run = np.ones_like(op)
+        for j in range(3): run &= P_[:, k + j + 1:k + j + 1 + op.shape[1]]
+        wide |= run
+    thin = op & ~wide & ~em & (np.arange(h)[:, None] < h - 40); t[thin] = 0; op &= ~thin
+    sd = np.zeros_like(op); sd[-6:] = True; sd |= em
     keep = grounded(op, sd); t[~keep] = 0
     free = keep & ~grounded(op, np.pad(np.ones((6, w), bool), ((h - 6, 0), (0, 0))))   # 허공 횃불: 밑에 쇠 받침대
     ys, xs_ = np.nonzero(free); cols_ = np.unique(xs_); groups = []
