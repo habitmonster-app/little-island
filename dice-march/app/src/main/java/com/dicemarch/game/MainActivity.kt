@@ -2526,6 +2526,10 @@ class MainActivity : Activity() {
     private var wasFull = false
     private fun welcomeBack() {
         if (Attend.canClaim() && BuildConfig.DEBUG.not() || (Attend.canClaim() && intent?.getStringExtra("demo") == null && intent?.getStringExtra("tab") == null && intent?.getStringExtra("guide") == null && intent?.getStringExtra("wp") == null)) { if (Game.guide >= 3) Attend.show(this) }
+        if (Game.tvNote) { Game.tvNote = false; Game.save()
+            pixDialog("훈련이 한 번에 3배로 세졌어요", "알겠어요") { b, _ ->
+                b.addView(dCard(dText("훈련 한 번이 +1% 에서 +3% 가 됐어요.\n그래서 레벨 숫자는 줄었지만 힘은 그대로예요.", 15f)))
+                b.gap(dCard(dText("덜 쓰게 된 골드는 돌려드렸어요.", 13.5f, 0xFFE8D8B0.toInt())), 5f) } }
         if (Game.ecoNote) { Game.ecoNote = false; Game.save()
             pixDialog("숫자를 작게 새로 맞췄어요", "알겠어요") { b, _ ->
                 b.addView(dCard(dText("골드와 강화 숫자가 너무 커져서\n작은 숫자로 다시 짰어요.", 15f)))
