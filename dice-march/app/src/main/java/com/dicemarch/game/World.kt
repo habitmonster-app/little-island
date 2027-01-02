@@ -199,6 +199,8 @@ object World {
         for (c in listOf("red", "yellow", "blue", "purple", "green")) { for (i in 1..6) l.add("d/" + c + "_" + i); l.add("d/glow_$c") }
         return l
     }
+    /** 시험용: 정예·보스 체력 배수 (휘청임 사진 찍을 때 싸움을 길게) */
+    var dbgHp = 1.0
     private fun spawn() {
         val z = zone(); val st = Game.step; val ml = Game.zone * 10 + st
         val kind = if (st == 9) 'b' else if (st == 4) 'e' else 'n'
@@ -207,7 +209,7 @@ object World {
             val m = when (kind) { 'b' -> z.b; 'e' -> z.e; else -> z.n[Random.nextInt(z.n.size)] }
             val mul = when (kind) { 'b' -> doubleArrayOf(9.0, 1.7, if (Game.easy) 25.0 else 8.0); 'e' -> doubleArrayOf(4.0, 1.4, if (Game.easy) 6.0 else 4.0); else -> doubleArrayOf(1.0 / (1 + (n - 1) * .35), 1.0 / (1 + (n - 1) * .3), 1.0 / n * 1.3) }
             val first = kind == 'b' && Game.zone == 0 && !Game.easy   // 1구역 첫 보스: 처음 잡을 때까지만 약하게
-            val hp = Game.mHp(ml) * Game.partyHpK() * mul[0] * (if (kind == 'b') 1 - Tree.f("b4") else 1.0) * (if (first) Game.FIRST_BOSS_HP else 1.0)
+            val hp = Game.mHp(ml) * Game.partyHpK() * mul[0] * (if (kind == 'b') 1 - Tree.f("b4") else 1.0) * (if (first) Game.FIRST_BOSS_HP else 1.0) * (if (kind != 'n') dbgHp else 1.0)
             val sc = 2f   // 모든 그림이 같은 도트 크기 (정예·보스는 그림 자체가 커요)
             mons.add(Mon(m.first, m.second, kind, hp, hp, Game.mAtk(ml) * Game.partyAtkK() * mul[1] * (if (first) Game.FIRST_BOSS_ATK else 1.0), Game.mGold(ml) * mul[2], if (kind == 'b') 25.0 else if (kind == 'e') 8.0 else 2.0, cam + ww * 1.02f + i * 48, sc).apply { if (kind == 'b') skT = (Data.bosses[k]?.every ?: 6.0).toFloat() + 2 })
         }
