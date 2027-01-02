@@ -248,10 +248,10 @@ object World {
         val crit = Random.nextFloat() < .12f + Game.zf(1).toFloat() + Game.pts(h.id, 2) * .0003f + Dice.crit(h.id).toFloat() + Tree.f("g1").toFloat() + Dice.buffCrit().toFloat()
         if (crit) { critRow++; if (critRow >= 3) { critRow = 0; bump("triple", 1.0) } } else critRow = 0
         val d = Game.heroHit(h) * mul * (if (crit) (2.0 + Game.pts(h.id, 3) * .006) * (1 + Tree.f("r2")) else 1.0) * (.9 + Random.nextDouble() * .2) * (if (slotOf(h.id) > 0) 1 + Tree.f("p2") else 1.0)
-        if (Random.nextDouble() < Tree.f("y3")) later(.12f) { mons.filter { !it.dead && it.wx - cam < ww }.randomOrNull()?.let { t -> addFx("hit_spark", 48, 5, 25f, 4, t.wx - cam, lane() - 60, 2f, true); hit(t, d * .6, 4, false) } }
+        if (Random.nextDouble() < Tree.f("y3")) later(.12f) { mons.filter { !it.dead && it.wx - cam < ww }.randomOrNull()?.let { t -> addFx("hit_spark", 48, 5, 25f, 4, t.wx - cam, laneAt(t.wx - cam) - 60, 2f, true); hit(t, d * .6, 4, false) } }
         val targets = if (h.aoe) mons.filter { !it.dead && abs(it.wx - m.wx) < 70 * Game.area(h) } else listOf(m)
-        if (h.aoe && ranged) boom(h.ess, m.wx - cam, lane() - 18, .7f * Game.area(h).toFloat())
-        if (h.id == "bolt") Cast.spark(h.id, slotX(max(0, slotOf(h.id))), lane() - 36, m.wx - cam, lane())   // 볼트는 칼이 맞을 때마다 작은 번개
+        if (h.aoe && ranged) boom(h.ess, m.wx - cam, laneAt(m.wx - cam) - 18, .7f * Game.area(h).toFloat())
+        if (h.id == "bolt") Cast.spark(h.id, slotX(max(0, slotOf(h.id))), slotY(max(0, slotOf(h.id))) - 36, m.wx - cam, laneAt(m.wx - cam))   // 볼트는 칼이 맞을 때마다 작은 번개
         if (!m.dead) playSk(h.id, "hit", m.wx - cam, monMid(m), 0f, -1, if (crit) 1.3f else 1f)
         for (t in targets) {
             hit(t, d * (if (t === m) 1.0 else .6), h.ess, crit && t === m)
@@ -266,7 +266,7 @@ object World {
                 heroStrike(h, m, ma.mul, true)
                 if (ma.psn > 0 && !m.dead) { m.psnT = 3f; m.psnD = max(m.psnD, Game.heroHit(h) * ma.psn) }
                 if (ma.frz > 0 && !m.dead) m.frz = max(m.frz, ma.frz * (if (m.kind == 'b') .5f else 1f))
-                if (ma.splash > 0) { boom(h.ess, m.wx - cam, lane() - 18, .55f); mons.filter { it !== m && !it.dead && abs(it.wx - m.wx) < 70 }.forEach { hit(it, Game.heroHit(h) * ma.mul * ma.splash, h.ess, false) } }
+                if (ma.splash > 0) { boom(h.ess, m.wx - cam, laneAt(m.wx - cam) - 18, .55f); mons.filter { it !== m && !it.dead && abs(it.wx - m.wx) < 70 }.forEach { hit(it, Game.heroHit(h) * ma.mul * ma.splash, h.ess, false) } }
             }
         }
     }
@@ -296,10 +296,10 @@ object World {
         val boss = m.kind == 'b'
         m.stg = if (boss) 1.6f else 1.2f; m.poise = 0.0; m.stgCool = 1.5f; m.lunge = 0f; m.sw = 0f
         val sx = m.wx - cam
-        if (m.warn > 0) { m.warn = 0f; m.skT = max(4.0, Data.bosses[m.k]?.every ?: 6.0).toFloat(); num(sx, lane() - 150, "기술 끊김!", 0xFF8FE3FF.toInt(), true) }
+        if (m.warn > 0) { m.warn = 0f; m.skT = max(4.0, Data.bosses[m.k]?.every ?: 6.0).toFloat(); num(sx, laneAt(sx) - 150, "기술 끊김!", 0xFF8FE3FF.toInt(), true) }
         m.cd = max(m.cd, .5f)
-        if (!boss || wallpaper) num(sx, lane() - (if (boss) 124 else 96), "휘청!", 0xFFFFD23F.toInt(), true)   // 앱의 보스는 체력 줄 옆에 "휘청!" 이 떠요
-        boom(4, sx, lane() - 40, if (boss) 1.4f else 1f)
+        if (!boss || wallpaper) num(sx, laneAt(sx) - (if (boss) 124 else 96), "휘청!", 0xFFFFD23F.toInt(), true)   // 앱의 보스는 체력 줄 옆에 "휘청!" 이 떠요
+        boom(4, sx, laneAt(sx) - 40, if (boss) 1.4f else 1f)
         Sfx.stagger(); hitPause(.09f); shake = max(shake, if (boss) .4f else .28f); Game.vib(20)
         android.util.Log.d("DMSTG", "stagger " + m.kind + " " + m.k + " t=" + m.t + " hp=" + (m.hp / m.max))
     }
@@ -686,7 +686,7 @@ object World {
     private fun gainXp(v: Double) {
         Game.xp += v; gemCount++; bump("gems", 1.0)
         if (has("lilia") && Random.nextFloat() < .08f) { flowers.add(floatArrayOf(3f, .5f)); bump("flowers", 1.0); say(slotOf("lilia"), "독꽃!", 0xFF7EE08A.toInt()) }
-        if (has("volt") && gemCount % 100 == 0) { val h = H("volt"); say(slotOf("volt"), "자석 방전!", 0xFFFFE066.toInt()); mons.filter { !it.dead }.forEach { boom(4, it.wx - cam, lane() - 30, .9f); hit(it, Game.heroHit(h) * 4, 4, false) } }
+        if (has("volt") && gemCount % 100 == 0) { val h = H("volt"); say(slotOf("volt"), "자석 방전!", 0xFFFFE066.toInt()); mons.filter { !it.dead }.forEach { boom(4, it.wx - cam, laneAt(it.wx - cam) - 30, .9f); hit(it, Game.heroHit(h) * 4, 4, false) } }
         while (Game.xp >= Game.xpNeed()) {
             Game.xp -= Game.xpNeed(); Game.hl++
             num(hx(), lane() - 110, "레벨 업!", 0xFF6FD3FF.toInt(), true)
@@ -1097,7 +1097,7 @@ object World {
         for (e in sfx) {
             if (e.follow >= 0) { e.x = slotX(e.follow); e.y = slotY(e.follow) - 36 }
             val flat = e.key.endsWith("_sk")
-            if (flat) { c.save(); c.scale(1f, .62f, e.x, lane() - 8) }
+            if (flat) { c.save(); c.scale(1f, .62f, e.x, laneAt(e.x) - 8) }
             skP.alpha = e.al
             drawSk(c, Sprites[e.key], e.m, min(e.m.n - 1, (e.t * e.m.fps).toInt()), e.x, e.y, e.rot, e.sc)
             if (flat) c.restore()
@@ -1352,13 +1352,15 @@ object World {
     private fun lampY() = px2(lane() - 88 + sin(tod * 2.1f) * 6)
     /** 어둠 칠하기 칸은 나무 줄과 전투 줄만 (하늘 틈이 있는 곳). 그 아래 땅은 꽉 차 있어서 칸 없이 바로 곱해요 (배터리·끊김) */
     private var nightOn = true; private var nAmb = 0; private var nLamp = 1f
+    private var nightExt = 0f
     private fun nightBegin(c: Canvas) {
         val (a, k) = nightNow(); nAmb = a; nLamp = k
         nightOn = !(a == 0xFFFFFF && k <= 0f)   // 한낮에는 어둠 칠하기를 건너뛰어요 (배터리)
-        nightR.set(0f, gTop() - 560, ww, px2(gTop()) + 40); if (nightOn) c.saveLayer(nightR, null)
+        nightExt = if (sloped()) { var e = 0f; var sx = 0f; while (sx <= ww) { e = max(e, -gOff(sx)); sx += 40f }; e.coerceIn(0f, 240f) } else 0f   // 비탈: 아래로 내려간 땅까지 등불 빛이 끊기지 않게
+        nightR.set(0f, gTop() - 560, ww, px2(gTop()) + 40 + nightExt); if (nightOn) c.saveLayer(nightR, null)
     }
     private fun nightEnd(c: Canvas) {
-        val lx = lampX(); val ly = lampY(); val gt = px2(gTop()) + 12
+        val lx = lampX(); val ly = lampY(); val gt = px2(gTop()) + 12 + nightExt
         if (!nightOn) { dR.set(lx - 10, ly - 12, lx + 10, ly + 12); c.drawBitmap(lampBmp, null, dR, lampOffP); return }
         val R = 340f
         nightM.setScale(R / .8f, R / 1.1f); nightM.postTranslate(lx, ly)
@@ -1535,8 +1537,8 @@ object World {
     }
     /** 앞 물결: 배 아래쪽과 몬스터 발을 덮어 물 위에 떠 있는 느낌 */
     private fun drawWaterFront(c: Canvas) {
-        val wl = lane() + (if (terr() == "wade") -2f else 16f)
-        fill.color = 0xB0142650.toInt(); var x = 0f
+        val wl = lane() + (if (terr() == "wade") -8f else 9f + bob())   // 배 아랫부분과 건너는 다리가 물에 잠겨 보여요
+        fill.color = (if (terr() == "wade") 0xB0142650 else 0x9A142650).toInt(); var x = 0f
         while (x < ww) { val h = sin((x + cam * 1.3f) / 23f + tod * 1.4f) * 4 + sin(x / 9f - tod * 2) * 1.5f; c.drawRect(x, px2(wl + h), x + 4, wh + 10, fill); x += 4 }
         fill.color = 0x996A80C8.toInt(); x = 0f
         while (x < ww) { val h = sin((x + cam * 1.3f) / 23f + tod * 1.4f) * 4 + sin(x / 9f - tod * 2) * 1.5f; c.drawRect(x, px2(wl + h), x + 4, px2(wl + h) + 2, fill); x += 4 }
