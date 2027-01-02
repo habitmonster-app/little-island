@@ -185,7 +185,14 @@ object World {
     private fun boom(row: Int, x: Float, y: Float, sc: Float) = addFx("explosion", 128, 8, 21f, row, x, y, sc * .7f, true)
     private fun say(i: Int, s: String, col: Int) = num(slotX(i) + 10, slotY(i) - 140, s, col, false)
     // ---------- 강화 느낌 (2027-01-02 "강화의 맛") ----------
-    private var upT = 0f; private var msT = 0f
+    private var upT = 0f; private var msT = 0f; private var bigT = 0f
+    /** 대성공: 가운데 큰 도장 + 동전 터짐 + 작은 종소리 */
+    fun bigFx() {
+        if (dead) return
+        bigT = 1.7f; shake = max(shake, .3f); Sfx.lvup()
+        addFx("coin_burst", 192, 12, 14f, 0, hx() + 10, lane() - 60, 1.1f, false)
+        for (i in 0 until Game.party.size) later(i * .06f) { addFx("hit_spark", 48, 5, 18f, 4, slotX(i), slotY(i) - 50, 2.4f, true) }
+    }
     /** 훈련을 샀을 때: 영웅 위 "UP!" + 몇 초 동안 피해 숫자 금색. ms = 고비를 넘었으면 큰 글씨(예: "한 방 14 → 16") */
     fun upFx(what: String, ms: String?) {
         if (dead) return
@@ -206,7 +213,7 @@ object World {
         for (m in z.n + listOf(z.e, z.b)) for (a in listOf("walk", "attack", "hit", "death")) l.add("m/" + m.first + "_" + a)
         for (n in listOf("sky", "cloud", "tower", "mist", "far", "mid", "trees", "ground", "blades")) l.add("bg/" + z.z + "_" + n)
         l.addAll(listOf("c/m_needle", "c/m_rock", "c/m_orb", "c/m_fire", "c/ember", "c/flame"))
-        l.addAll(listOf("e/coin_spin", "e/explosion", "e/hit_spark", "e/glow_spark", "e/xp_gem", "e/coin_burst", "u/steps", "u/coin", "u/gem", "d/gold", "d/xp", "d/hold"))
+        l.addAll(listOf("e/coin_spin", "e/explosion", "e/hit_spark", "e/glow_spark", "e/xp_gem", "e/coin_burst", "u/aura", "u/slash", "u/big_ok", "u/steps", "u/coin", "u/gem", "d/gold", "d/xp", "d/hold"))
         for (c in listOf("red", "yellow", "blue", "purple", "green")) { for (i in 1..6) l.add("d/" + c + "_" + i); l.add("d/glow_$c") }
         return l
     }
@@ -752,7 +759,7 @@ object World {
         val maxHp = Game.maxHp()
         var walking = false
         if (dead) deadT += dt
-        upT = max(0f, upT - dt); msT = max(0f, msT - dt)
+        upT = max(0f, upT - dt); msT = max(0f, msT - dt); bigT = max(0f, bigT - dt)
         goldPopT += dt; if (goldPopT > .7f && goldPop >= 1) { num(hx() + 6, lane() - 122, "+" + Game.fmt(goldPop), 0xFFFFCF4A.toInt(), false); goldPop -= kotlin.math.floor(goldPop); goldPopT = 0f }
         else {
             // 회복: 장비 회복, 붕대, 텃밭
@@ -1131,6 +1138,11 @@ object World {
                 else -> cellAt(c, cs, 32, ((tod * 16 + co.x).toInt() % 8 + 8) % 8, 0, co.x, co.y, 20f, pix)
             }
         }
+        if (bigT > 0 && !wallpaper) Sprites["u/big_ok"]?.let { b ->   // 대성공 도장: 툭 커졌다 제자리, 마지막에 사라져요
+            val t = 1.7f - bigT; val k = 6f * (if (t < .12f) .6f + t / .12f * .55f else if (t < .22f) 1.15f - (t - .12f) / .1f * .15f else 1f)
+            val cx = vw / 2; val cy = (lane() - 150) * Z
+            pix.alpha = (min(1f, bigT / .3f) * 255).toInt()
+            dR.set(cx - b.width * k / 2, cy - b.height * k / 2, cx + b.width * k / 2, cy + b.height * k / 2); c.drawBitmap(b, null, dR, pix); pix.alpha = 255 }
         for (n in nums) {
             val p = n.t / .9f; val sz = (if (n.big) 18f else 13f) * (if (n.t < .08f) 1.3f else 1f) * (if (wallpaper) .6f else 1f)
             val a = if (p > .7f) (1 - p) / .3f else 1f
@@ -1396,7 +1408,16 @@ object World {
         val a = when (s.st) { "atk" -> "attack"; "walk" -> "walk"; else -> "idle" }
         val fps = when (a) { "attack" -> s.fps; "walk" -> 16f; else -> 6f }
         val img = hs(id, a)
+        val wt = if (i == 0) Game.wTier() else 0; val au = Sprites["u/aura"]; val fr = (tod * 10).toInt() % 6
+        if (wt >= 2 && au != null) {   // 푸른·금빛 불꽃이 리더 몸 뒤에서 일렁여요
+            glow(c, x, y - 40, 70f, if (wt == 3) 0xFFD23F else 0x78C8FF, .3f + .06f * sin(tod * 5))
+            addP.alpha = 210; cellAt(c, au, 24, fr, wt - 1, px2(x - 12), px2(y - 46), 48f, addP); cellAt(c, au, 24, (fr + 3) % 6, wt - 1, px2(x + 12), px2(y - 40), 48f, addP)
+            if (wt == 3) cellAt(c, au, 24, (fr + 1) % 6, 2, px2(x), px2(y - 62), 48f, addP)
+            addP.alpha = 255 }
         heroSheet(c, id, a, if (a == "attack") min(frames(img) - 1, (s.t * fps).toInt()) else (s.t * fps).toInt() % frames(img), x, y, sc)
+        if (wt >= 1 && au != null) cellAt(c, au, 24, fr, 0, px2(x + 4), px2(y - 70), 48f, pix)   // 하얀 반짝이 (Lv 10부터)
+        if (wt >= 2 && a == "attack") Sprites["u/slash"]?.let { sl -> val f = (s.t * fps).toInt() - 1
+            if (f in 0..3) cellAt(c, sl, 48, f, wt - 2, px2(x + 44), px2(y - 50), 96f, pix) }
         // 지팡이 끝 빛 (새 그림 영웅): 공격할 때는 지팡이를 따라가며 밝아져요
         GLOW[id]?.takeIf { (Game.skinOn[id] ?: 0) == 0 }?.let { gc ->
             val f = (s.t * fps).toInt(); if (a == "attack" && f in 1..6) glow(c, x + GX[f - 1], y - GY[f - 1], 60f, gc, .5f) else glow(c, x + 26, y - 84, 42f + 3 * sin(tod * 7 + i), gc, .34f) }

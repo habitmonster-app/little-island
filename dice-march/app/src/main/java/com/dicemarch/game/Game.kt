@@ -433,6 +433,10 @@ object Game {
     /** 훈련으로 오른 % (고비 보상 포함) */
     /** 2027-01-02 "강화의 맛": 한 번에 +3% (예전 +1%), 값도 3배 → 골드당 세지는 양은 같고 누를 때마다 눈에 띄어요 */
     const val T_STEP = 3
+    /** 리더 무기 빛 단계 (공격력 훈련 Lv 10 하얀 반짝 / 25 푸른 불꽃 / 50 금빛 불꽃) */
+    fun wTier() = lv[0].let { if (it >= 50) 3 else if (it >= 25) 2 else if (it >= 10) 1 else 0 }
+    /** 대성공 (가끔 한 번 값으로 +3레벨). 사용자가 그림을 보고 정하기 전까지는 꺼 둬요. 시험용 big=1 은 다음 한 번을 대성공으로 */
+    const val BIG_ON = false; const val BIG_P = .08; var bigForce = false
     fun tPct(i: Int, l: Int = lv[i]) = (if (i == 2) l else l * T_STEP) + msBonus(i, l)
     fun spdF(l: Int) = 1 + l * .07 + msBonus(2, l) / 100
     /** 훈련 배율: 공격·체력·속도 */

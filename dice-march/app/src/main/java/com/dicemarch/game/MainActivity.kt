@@ -159,6 +159,8 @@ class MainActivity : Activity() {
         intent?.getStringExtra("cast")?.toFloatOrNull()?.let { World.castEvery = it }
         intent?.getStringExtra("bhp")?.toDoubleOrNull()?.let { World.dbgHp = it }
         intent?.getStringExtra("zone")?.toIntOrNull()?.let { Game.zone = it; Game.step = 1; World.keepArt() }
+        intent?.getStringExtra("lv0")?.toIntOrNull()?.let { Game.lv[0] = it }   // 시험용: 공격력 훈련 레벨
+        if (intent?.getStringExtra("big") == "1") Game.bigForce = true   // 시험용: 다음 강화 한 번은 대성공
         intent?.getStringExtra("bl")?.toDoubleOrNull()?.let { Game.bossLost(it / 100) }
         intent?.getStringExtra("gold")?.toDoubleOrNull()?.let { Game.gold = it; World.goldShown = it }   // 시험용
         intent?.getStringExtra("idle")?.toLongOrNull()?.let { h -> val n = System.currentTimeMillis(); Game.appSeen = n - h * 3_600_000L; Game.last = n - h * 3_600_000L; Game.gps = 3.0 }   // 시험용: h 시간 전에 앱을 닫은 것처럼   // 시험용: 보스에게 체력 bl% 남기고 진 기록
@@ -1156,7 +1158,10 @@ class MainActivity : Activity() {
     private fun buyTrain(i: Int, k: Int, c: Double): Boolean {
         if (Game.maxed(i) || k <= 0 || Game.gold < c) return false
         val a = Game.lv[i]
-        Game.gold -= c; World.goldShown = Game.gold; Game.lv[i] += k; Daily.add(1, k); if (i == 1) World.heroHp = Game.maxHp(); Game.save()
+        val big = k == 1 && (Game.bigForce || (Game.BIG_ON && Random.nextDouble() < Game.BIG_P)); Game.bigForce = false
+        val kk = if (big) k + 2 else k
+        Game.gold -= c; World.goldShown = Game.gold; Game.lv[i] += kk; Daily.add(1, k); if (i == 1) World.heroHp = Game.maxHp(); Game.save()
+        if (big) { World.bigFx(); Game.vib(30) }
         val g = Game.msHit(i, a, Game.lv[i])
         if (g > 0) { World.banner("고비 보상! " + TR_NM[i] + " +" + Math.round(g) + "%", 0xFFFFD76A.toInt()); Game.vib(40) }
         World.upFx(TR_NM[i], if (g > 0) msText(i, a) else null)
