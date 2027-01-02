@@ -180,8 +180,9 @@ object World {
         // 기술 그림·보스·쓰러짐 그림을 뒤에서 미리 읽어 둬요: 처음 쓰는 순간 읽으면 그때 화면이 멈칫했어요 (2026-12-25 시험에서 60~90ms)
         try { Sprites.warm(warmList()) } catch (e: Throwable) { } }
 
-    fun banner(t: String, col: Int) { bannerTxt = t; bannerCol = col; bannerT = 0f }
-    fun toast(icon: String?, t: String, col: Int) { toasts.add(Toast(icon, t, col)); while (toasts.size > 3) toasts.removeAt(0) }
+    // 2027-01-03 배경화면은 조용하게: 가운데 큰 글자·아래 알림은 앱 안에서만 (창고 꽉 참 알림만 배경화면에도)
+    fun banner(t: String, col: Int, wp: Boolean = false) { if (wallpaper && !wp) return; bannerTxt = t; bannerCol = col; bannerT = 0f }
+    fun toast(icon: String?, t: String, col: Int) { if (wallpaper) return; toasts.add(Toast(icon, t, col)); while (toasts.size > 3) toasts.removeAt(0) }
     private fun later(sec: Float, f: () -> Unit) { timers.add(Pair(tod + sec, f)) }
     private fun num(x: Float, y: Float, s: String, col: Int, big: Boolean) { if (!Game.optNum && !big) return; nums.add(Num((x * Z).coerceIn(48f, vw - 48f), max(y * Z, top + (if (wallpaper) 60f else 132f)), s, col, big)) }
     private fun addFx(n: String, cell: Int, fr: Int, fps: Float, row: Int, x: Float, y: Float, sc: Float, add: Boolean) { fx.add(Fx(n, cell, fr, fps, row, x, y, sc, add)) }
@@ -1468,12 +1469,12 @@ object World {
         outlined(c, (if (inTower()) "탑 " + floorOf() + "층 " + z.nm + wxName() + " · 보스 " + (floorOf(Game.zone, 9)) + "층" else (Game.zone + 1).toString() + "구역 " + z.nm + wxName() + " · 전투 " + (Game.step + 1) + "/10"), 12f, gy, 10.5f, 0xFFEDE3CC.toInt(), Paint.Align.LEFT, 3f)
         // 8시간 가득: 짧은 표시 한 줄 + 처음 한 번 알림 띠
         if (Game.idleFull()) { outlined(c, "골드 가득 · 앱을 열면 다시 모아요", 12f, gy + 14f, 9.5f, 0xFFFFCF4A.toInt(), Paint.Align.LEFT, 3f)
-            if (!fullShown) { fullShown = true; banner("골드가 꽉 찼어요! 앱을 열어 받아 가세요", 0xFFFFCF4A.toInt()) } } else fullShown = false
+            if (!fullShown) { fullShown = true; banner("골드가 꽉 찼어요! 앱을 열어 받아 가세요", 0xFFFFCF4A.toInt(), true) } } else fullShown = false
         // 참고 영상처럼 글자는 이 한 줄뿐 (2026-12-22: 진행 칸 10개와 피버 막대는 홈 화면에서 뺌, 앱에는 그대로)
         // 새 전투: "전투 n" 이 잠깐 떠올라요
         if (wpStep != Game.step) { if (wpStep >= 0) wpStepAt = tod; wpStep = Game.step }
         val wpStepT = tod - wpStepAt
-        if (wpStepT < 1.6f) {
+        if (false && wpStepT < 1.6f) {   // 2027-01-03 "전투 n" 가운데 글자는 배경화면에서 뺐어요 (맨 위 한 줄에 전투 n/10 이 있어요)
             val a = if (wpStepT > 1.1f) (1.6f - wpStepT) / .5f else 1f
             val st = if (Game.step == 9) "보스 전투!" else if (Game.step == 4) "정예 전투!" else "전투 " + (Game.step + 1)
             outlined(c, st, vw / 2, gy - 34 - wpStepT * 10, 14f, ((a * 255).toInt() shl 24) or (if (Game.step == 9) 0xFF7A6E else 0xFFF3DC), Paint.Align.CENTER, 3f)
