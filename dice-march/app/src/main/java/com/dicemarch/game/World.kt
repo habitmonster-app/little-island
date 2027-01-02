@@ -34,6 +34,8 @@ object World {
     const val ROAD = 12
     /** 탑 안 장소 수 (회랑, 서고, 시계탑) */
     const val TOWER_N = 3
+    /** 휘청임: 보스는 체력 15%, 정예는 30% 피해가 쌓이면. 휘청이는 동안 받는 피해 1.25배 */
+    const val STG_B = .15; const val STG_E = .30; const val STG_MUL = 1.25
     /** 구역 번호 → ZONES 칸: 1~12구역은 그대로, 그 뒤는 탑 안 세 장소를 차례로 되풀이 */
     fun zi(z: Int = Game.zone) = if (z < ROAD) z else ROAD + (z - ROAD) % TOWER_N
     fun inTower(z: Int = Game.zone) = z >= ROAD
@@ -47,6 +49,8 @@ object World {
         val oy = Random.nextFloat() * 4 - 2; var psnT = 0f; var psnD = 0.0; var frz = 0f; var mark = 0f; var skT = 6f; var warn = 0f; var bounty = false
         /** 보통 몬스터 기술 (2026-12-27): sw 기술 직전 힘 모으기, esT 다음 기술까지 */
         var sw = 0f; var esT = 1.2f + Random.nextFloat() * 1.6f
+        /** 휘청임 (2027-01-02, 칼데리온 참고): poise 쌓인 피해, stg 휘청이는 남은 초, stgCool 다시 쌓이기까지, wf 맞은 순간 흰 번쩍 */
+        var poise = 0.0; var stg = 0f; var stgCool = 0f; var wf = 0f
     }
     class Fx(val n: String, val cell: Int, val fr: Int, val fps: Float, val row: Int, val x: Float, val y: Float, val sc: Float, val add: Boolean) { var t = 0f }
     class Coin(var x: Float, var y: Float, var vx: Float, var vy: Float, var t: Float, val v: Double, val kind: Int) // 0 골드 1 경험치 2 결정
@@ -195,6 +199,8 @@ object World {
         for (c in listOf("red", "yellow", "blue", "purple", "green")) { for (i in 1..6) l.add("d/" + c + "_" + i); l.add("d/glow_$c") }
         return l
     }
+    /** 시험용: 정예·보스 체력 배수 (휘청임 사진 찍을 때 싸움을 길게) */
+    var dbgHp = 1.0
     private fun spawn() {
         val z = zone(); val st = Game.step; val ml = Game.zone * 10 + st
         val kind = if (st == 9) 'b' else if (st == 4) 'e' else 'n'
@@ -203,7 +209,7 @@ object World {
             val m = when (kind) { 'b' -> z.b; 'e' -> z.e; else -> z.n[Random.nextInt(z.n.size)] }
             val mul = when (kind) { 'b' -> doubleArrayOf(9.0, 1.7, if (Game.easy) 25.0 else 8.0); 'e' -> doubleArrayOf(4.0, 1.4, if (Game.easy) 6.0 else 4.0); else -> doubleArrayOf(1.0 / (1 + (n - 1) * .35), 1.0 / (1 + (n - 1) * .3), 1.0 / n * 1.3) }
             val first = kind == 'b' && Game.zone == 0 && !Game.easy   // 1구역 첫 보스: 처음 잡을 때까지만 약하게
-            val hp = Game.mHp(ml) * Game.partyHpK() * mul[0] * (if (kind == 'b') 1 - Tree.f("b4") else 1.0) * (if (first) Game.FIRST_BOSS_HP else 1.0)
+            val hp = Game.mHp(ml) * Game.partyHpK() * mul[0] * (if (kind == 'b') 1 - Tree.f("b4") else 1.0) * (if (first) Game.FIRST_BOSS_HP else 1.0) * (if (kind != 'n') dbgHp else 1.0)
             val sc = 2f   // 모든 그림이 같은 도트 크기 (정예·보스는 그림 자체가 커요)
             mons.add(Mon(m.first, m.second, kind, hp, hp, Game.mAtk(ml) * Game.partyAtkK() * mul[1] * (if (first) Game.FIRST_BOSS_ATK else 1.0), Game.mGold(ml) * mul[2], if (kind == 'b') 25.0 else if (kind == 'e') 8.0 else 2.0, cam + ww * 1.02f + i * 48, sc).apply { if (kind == 'b') skT = (Data.bosses[k]?.every ?: 6.0).toFloat() + 2 })
         }
@@ -258,20 +264,45 @@ object World {
         }
     }
 
-    fun hit(m: Mon, d0: Double, col: Int, crit: Boolean) {
+    /** heavy = 기술이 "맞는 순간" (소리를 준비할 때가 아니라 터질 때 내요) */
+    fun hit(m: Mon, d0: Double, col: Int, crit: Boolean, heavy: Boolean = false) {
         if (m.dead) return
-        val d = d0 * partyMul(m) * (if (m.kind == 'b') 1 + Tree.f("r4") else 1.0)
+        val big = m.kind != 'n'
+        val d = d0 * partyMul(m) * (if (m.kind == 'b') 1 + Tree.f("r4") else 1.0) * (if (m.stg > 0) STG_MUL else 1.0)
         m.hp -= d; m.ht = .1f
         val sx = m.wx - cam; val y = lane() - 30
-        addFx("hit_spark", 48, 5, 25f, col, sx - 10 + Random.nextFloat() * 20, y - Random.nextFloat() * 20, 1.3f, true)
-        num(sx, y - 30, Game.fmt(d), if (crit) 0xFFFFD23F.toInt() else Color.WHITE, crit)
-        Sfx.hit(crit)
-        if (m.kind == 'b') shake = max(shake, .12f)
+        addFx("hit_spark", 48, 5, 25f, col, sx - 10 + Random.nextFloat() * 20, y - Random.nextFloat() * 20, if (big && heavy) 1.7f else 1.3f, true)
+        num(sx, y - 30, Game.fmt(d), if (crit || (big && m.stg > 0)) 0xFFFFD23F.toInt() else Color.WHITE, crit)
+        if (big && heavy) Sfx.impact(col) else Sfx.hit(crit)
+        if (big) {
+            m.wf = if (heavy || crit) .09f else .05f
+            if (heavy || crit) { hitPause(if (heavy) .05f else .03f); shake = max(shake, if (m.kind == 'b') .2f else .14f) }
+            else if (m.kind == 'b') shake = max(shake, .12f)
+            if (m.stg <= 0 && m.stgCool <= 0 && m.hp > 0) { m.poise += d; if (m.poise >= m.max * (if (m.kind == 'b') STG_B else STG_E)) stagger(m) }
+        }
         if (m.hp <= 0) kill(m)
     }
 
+    /** 보스는 체력의 15%, 정예는 30% 만큼 맞으면 휘청여요: 준비하던 기술이 끊기고, 그동안 공격을 못 하고, 피해를 1.25배 받아요.
+     *  칼데리온 수치(12%·28%, 2초·1.6초)에서 이 게임에 맞게 조금 줄였어요: 방치형이라 보스가 거의 계속 휘청이면 심심해서 */
+    private fun stagger(m: Mon) {
+        val boss = m.kind == 'b'
+        m.stg = if (boss) 1.6f else 1.2f; m.poise = 0.0; m.stgCool = 1.5f; m.lunge = 0f; m.sw = 0f
+        val sx = m.wx - cam
+        if (m.warn > 0) { m.warn = 0f; m.skT = max(4.0, Data.bosses[m.k]?.every ?: 6.0).toFloat(); num(sx, lane() - 150, "기술 끊김!", 0xFF8FE3FF.toInt(), true) }
+        m.cd = max(m.cd, .5f)
+        if (!boss || wallpaper) num(sx, lane() - (if (boss) 124 else 96), "휘청!", 0xFFFFD23F.toInt(), true)   // 앱의 보스는 체력 줄 옆에 "휘청!" 이 떠요
+        boom(4, sx, lane() - 40, if (boss) 1.4f else 1f)
+        Sfx.stagger(); hitPause(.09f); shake = max(shake, if (boss) .4f else .28f); Game.vib(20)
+        android.util.Log.d("DMSTG", "stagger " + m.kind + " " + m.k + " t=" + m.t + " hp=" + (m.hp / m.max))
+    }
+    /** 짧은 멈칫: 세게 맞는 순간 세상이 아주 잠깐 거의 멈춰요 (앱에서만, 흔들림 설정을 따라요) */
+    private var hitP = 0f
+    private fun hitPause(s: Float) { if (!wallpaper && Game.optShake) hitP = max(hitP, s) }
+
     private fun kill(m: Mon) {
         m.dead = true; m.dt = 0f
+        if (m.kind != 'n') android.util.Log.d("DMSTG", "kill " + m.kind + " " + m.k + " t=" + m.t)
         val sx = m.wx - cam; val y = lane()
         var g = if (wpCapped()) 0.0 else m.gold * Game.gmul()
         if (m.kind != 'n' && has("gob")) g *= 1.3
@@ -304,7 +335,7 @@ object World {
             if (has("veno")) mons.filter { !it.dead && it !== m }.sortedBy { abs(it.wx - m.wx) }.take(3).forEach { it.psnT = 4f; it.psnD = m.psnD }
         }
         if (has("hoya")) { Game.hoyaKills++; val t = min(9, (Game.hoyaKills / 300).toInt()); if (t > Game.tails) { Game.tails = t; say(slotOf("hoya"), "꼬리 " + t + "개!", 0xFFFFA64A.toInt()) } }
-        if (has("rumi")) { rumiKills++; if (rumiKills % 30 == 0) later(.1f) { val h = H("rumi"); boom(0, sx, y - 30, 1.6f); shake = .3f; say(slotOf("rumi"), "불씨 폭발!", 0xFFFF9A6E.toInt()); mons.filter { !it.dead }.forEach { hit(it, Game.heroHit(h) * 3, 0, false) } } }
+        if (has("rumi")) { rumiKills++; if (rumiKills % 30 == 0) later(.1f) { val h = H("rumi"); boom(0, sx, y - 30, 1.6f); shake = .3f; say(slotOf("rumi"), "불씨 폭발!", 0xFFFF9A6E.toInt()); mons.filter { !it.dead }.forEach { hit(it, Game.heroHit(h) * 3, 0, false, true) } } }
         if (has("mor") && Random.nextFloat() < .15f) { soulT = 10f; say(slotOf("mor"), "영혼 수확 +25%", 0xFFC9A2FF.toInt()) }
         if (has("pim") && Random.nextFloat() < .25f) acidT = 4f
         // 스킬 트리
@@ -674,7 +705,7 @@ object World {
         start()
         val dt = if (lastMs == 0L) .016f else min(.05f, (nowMs - lastMs) / 1000f)
         lastMs = nowMs
-        update(dt)
+        if (hitP > 0) { hitP -= dt; update(dt * .08f) } else update(dt)
     }
 
     /** 오늘의 현상금 보스: 지금 싸우던 몬스터를 치우고, 보통 보스보다 센 보스가 와요. 60초 안에 잡아야 해요 */
@@ -751,7 +782,7 @@ object World {
                 val one = if (Cast.DEF.containsKey(id)) { Cast.start(id, slotX(i), slotY(i) - 36, tgs.map { it.wx - cam - (if (it.wx - cam > hx + range(it)) 15f + (if (walking && i > 0) 27f else 0f) else 0f) }, ln); Cast.list.last() } else null
                 for ((j, m) in tgs.withIndex()) {
                     val dl = if (one != null) Cast.hitTime(one, j) else 0f
-                    later(dl) { if (!m.dead) { if (!playSk(id, "hit", m.wx - cam, monMid(m), 0f, -1, 1.3f)) boom(h.ess, m.wx - cam, ln - 36, 1.1f); hit(m, p, h.ess, false) } }
+                    later(dl) { if (!m.dead) { if (!playSk(id, "hit", m.wx - cam, monMid(m), 0f, -1, 1.3f)) boom(h.ess, m.wx - cam, ln - 36, 1.1f); hit(m, p, h.ess, false, true) } }
                 }
             }
         }
@@ -768,8 +799,8 @@ object World {
             if (has("bolt") && boltCharge >= 400) { boltCharge = 0f; val h = H("bolt"); say(slotOf("bolt"), "정전기 방전!", 0xFFFFE066.toInt()); castSwing(slotOf("bolt"))
                 val ts = mons.filter { !it.dead && it.wx - cam < vw }.sortedBy { it.wx }.take(6); val sl = slotOf("bolt")
                 Cast.start("bolt", slotX(sl), slotY(sl) - 36, ts.map { it.wx - cam }, ln); val one = Cast.list.last()
-                for ((j, m) in ts.withIndex()) later(Cast.hitTime(one, j)) { if (!m.dead) hit(m, Game.heroHit(h) * 3, 4, false) } }
-            if (has("orin")) { orinT -= dt; if (orinT <= 0) { orinT = 45f; val h = H("orin"); mons.filter { !it.dead }.maxByOrNull { it.hp }?.let { s -> say(slotOf("orin"), "별똥별!", 0xFFFFB36B.toInt()); boom(0, s.wx - cam, ln - 40, 1.8f); shake = .3f; hit(s, Game.heroHit(h) * 8, 0, true) } } }
+                for ((j, m) in ts.withIndex()) later(Cast.hitTime(one, j)) { if (!m.dead) hit(m, Game.heroHit(h) * 3, 4, false, true) } }
+            if (has("orin")) { orinT -= dt; if (orinT <= 0) { orinT = 45f; val h = H("orin"); mons.filter { !it.dead }.maxByOrNull { it.hp }?.let { s -> say(slotOf("orin"), "별똥별!", 0xFFFFB36B.toInt()); boom(0, s.wx - cam, ln - 40, 1.8f); shake = .3f; hit(s, Game.heroHit(h) * 8, 0, true, true) } } }
             if (has("echo")) { echoT -= dt; if (echoT <= 0) { echoT = 1.2f; hit(tg, Game.heroHit(H("echo")) * .5, 2, false) } }
             if (has("peng") && Game.hl >= 10) { pengT -= dt; if (pengT <= 0) { pengT = 2f; val n = min(5, Game.hl / 10); hit(tg, Game.heroHit(H("peng")) * .5 * n, 3, false); tg.frz = .6f } }
             burnT -= dt
@@ -809,14 +840,16 @@ object World {
         if (!alive && spawnT <= 0 && !dead) { spawn(); spawnT = .7f }
         if (alive) spawnT = max(spawnT, .7f)
         for (m in mons.toList()) {
-            m.t += dt; m.ht -= dt; m.lunge = max(0f, m.lunge - dt); m.frz -= dt
+            m.t += dt; m.ht -= dt; m.lunge = max(0f, m.lunge - dt); m.frz -= dt; m.wf -= dt
+            if (m.stg > 0) m.stg -= dt else if (m.stgCool > 0) m.stgCool -= dt
             if (m.dead) { m.dt += dt; continue }
             if (m.psnT > 0) { m.psnT -= dt; m.hp -= m.psnD * dt; if (m.hp <= 0) kill(m); if (m.dead) continue }
             val sx = m.wx - cam
             val front = mons.filter { !it.dead && it.wx < m.wx }.maxByOrNull { it.wx }
             val stopAt = if (front != null) front.wx - cam + 40 else hx + range(m) - 4
-            if (sx > stopAt) m.wx -= (if (m.kind == 'b') 30 else 42) * dt
-            else if (!dead && front == null && m.frz <= 0) {
+            if (m.stg > 0) { if (m.stg > 1f) m.wx += 26 * dt }   // 휘청: 살짝 뒤로 밀려나요
+            else if (sx > stopAt) m.wx -= (if (m.kind == 'b') 30 else 42) * dt
+            else if (!dead && front == null && m.frz <= 0 && m.stg <= 0) {
                 m.cd -= dt * (if (has("pori")) .8f else 1f)
                 if (m.cd <= 0) { m.cd = if (m.kind == 'b') 1.6f else 1.4f; m.lunge = .16f; hurt(m, m.atk * (.85 + Random.nextDouble() * .3)); if (m.kind == 'b') shake = .25f }
             }
@@ -824,7 +857,7 @@ object World {
                 if (m.sw > 0) { m.sw -= dt; if (m.sw <= 0) enemySkill(m, ma, sx, ln, hx) }
                 else { m.esT -= dt; if (m.esT <= 0 && (ma.st != 'd' || front == null)) { m.sw = .55f; m.esT = 5.5f + Random.nextFloat() * 3f; num(sx, ln - 74, ma.nm + "!", 0xFFFFD9A0.toInt(), false) } }
             }
-            if (m.kind != 'n' && !dead && sx < ww) {
+            if (m.kind != 'n' && !dead && sx < ww && m.stg <= 0) {
                 val bs = Data.bosses[m.k]
                 m.skT -= dt
                 if (bs != null && m.skT <= 0 && m.warn <= 0) { m.warn = 1.2f; num(sx, ln - 150, bs.nm + "!", 0xFFFF7A6E.toInt(), true) }
@@ -931,12 +964,12 @@ object World {
             for (q in 0 until 3) { val ph = (tod * .55f + q * .37f + (id.hashCode() and 7) * .1f) % 1f; val px = x + sin(q * 2.3f + ph * 5f) * bc * sc * .34f; val py = y - bc * sc * (.1f + .75f * ph); val z = bc * sc * .16f * sin(ph * PI.toFloat())
                 auraP.alpha = (sin(ph * PI.toFloat()) * 235).toInt(); dR.set(px - z, py - z, px + z, py + z); c.drawBitmap(sp, null, dR, auraP) } } }
     }
-    private fun sheet(c: Canvas, b: Bitmap?, f0: Int, row: Int, cx: Float, fy: Float, sc: Float) {
+    private fun sheet(c: Canvas, b: Bitmap?, f0: Int, row: Int, cx: Float, fy: Float, sc: Float, p: Paint = pix) {
         if (b == null) return
         val cell = b.height / 4; val n = b.width / cell; val f = min(n - 1, f0)
         sR.set(f * cell, row * cell, (f + 1) * cell, (row + 1) * cell)
         val d = cell * sc; dR.set(cx - d / 2, fy - d, cx + d / 2, fy)
-        c.drawBitmap(b, sR, dR, pix)
+        c.drawBitmap(b, sR, dR, p)
     }
     /** 전투 진행 10칸 (5번째 정예, 10번째 보스). 돌려주는 값 = 전체 너비 */
     private fun steps(c: Canvas, x0: Float, bottom: Float, k: Float): Float {
@@ -1095,6 +1128,12 @@ object World {
             fill.color = 0xAA000000.toInt(); c.drawRect(bx - 3, by - 3, bx + bw + 3, by + 13, fill)
             fill.color = 0xFF4A0F12.toInt(); c.drawRect(bx, by, bx + bw, by + 10, fill)
             fill.color = 0xFFFF5A4E.toInt(); c.drawRect(bx, by, bx + bw * max(0.0, b.hp / b.max).toFloat(), by + 10, fill)
+            // 휘청 게이지: 얼마나 더 때리면 휘청이는지 (가는 노란 줄). 휘청이는 동안은 가득 차서 깜빡여요
+            val pu = if (b.stg > 0) 1f else if (b.stgCool > 0) 0f else (b.poise / (b.max * STG_B)).toFloat().coerceIn(0f, 1f)
+            fill.color = 0xAA000000.toInt(); c.drawRect(bx - 3, by + 13, bx + bw + 3, by + 19, fill)
+            fill.color = if (b.stg > 0) (if (sin(tod * 18) > 0) 0xFFFFF2A0.toInt() else 0xFFFFC94A.toInt()) else 0xFFFFC94A.toInt()
+            c.drawRect(bx, by + 14, bx + bw * pu, by + 18, fill)
+            if (b.stg > 0) outlined(c, "휘청!", bx + bw, by - 6, 13f, 0xFFFFD23F.toInt(), Paint.Align.RIGHT, 3f)
             outlined(c, b.nm + (Data.bosses[b.k]?.let { " · " + it.nm } ?: ""), bx, by - 6, 14f, Color.WHITE, Paint.Align.LEFT, 3f)
         }
         if (bannerT < 2.2f) {
@@ -1353,15 +1392,34 @@ object World {
         outlined(c, "Lv" + Game.hl + " " + (if (w > 0) "◆" + w + " " else "") + (if (Game.tf.contains(id)) h.tf else h.nm), x, top - 3 * u, 8.5f * u, col, Paint.Align.CENTER, 2.5f * u)
     }
 
+    private val whiteP = Paint().apply { isFilterBitmap = false; colorFilter = PorterDuffColorFilter(0xB4FFFFFF.toInt(), PorterDuff.Mode.SRC_ATOP) }
+    /** 휘청이는 머리 위를 도는 굵은 도트 별 3개 (검은 테두리) */
+    private fun dazeStars(c: Canvas, x: Float, y: Float, rx: Float, u: Float) {
+        for (i in 0 until 3) {
+            val a = tod * 5f + i * 2.094f; val sx = x + cos(a) * rx; val sy = y + sin(a) * rx * .32f
+            val q = { v: Float -> floor(v / u) * u }
+            val cx = q(sx); val cy = q(sy); val front = sin(a) > 0
+            fill.color = 0xFF1A1020.toInt()
+            c.drawRect(cx - 2 * u, cy - u, cx + 3 * u, cy + 2 * u, fill); c.drawRect(cx - u, cy - 2 * u, cx + 2 * u, cy + 3 * u, fill)
+            fill.color = if (front) 0xFFFFE066.toInt() else 0xFFC9A23A.toInt()
+            c.drawRect(cx - u, cy, cx + 2 * u, cy + u, fill); c.drawRect(cx, cy - u, cx + u, cy + 2 * u, fill)
+            if (front) { fill.color = Color.WHITE; c.drawRect(cx, cy, cx + u, cy + u, fill) }
+        }
+    }
     private fun drawMon(c: Canvas, m: Mon) {
-        val x = m.wx - cam - (if (m.lunge > 0) 16 * sin(m.lunge / .16f * PI.toFloat()) else 0f)
+        val x = m.wx - cam - (if (m.lunge > 0) 16 * sin(m.lunge / .16f * PI.toFloat()) else 0f) + (if (m.stg > 0) sin(m.stg * 26) * 3 * min(1f, m.stg) else 0f)
         val y = lane() + (if (m.kind == 'b') 6 else 0) + m.oy
         val w = Sprites["m/" + m.k + "_walk"] ?: return
         val d = w.height / 4 * m.sc
         if (m.dead) { sheet(c, Sprites["m/" + m.k + "_death"], (m.dt * 10).toInt(), 1, x, y, m.sc); return }
         shadow(c, x, y, d * .3f)
         if (m.kind == 'b') { addP.alpha = ((.25f + .1f * sin(tod * 4)) * 255).toInt(); cellAt(c, Sprites["e/glow_spark"], 32, 0, 0, x, y - d * .55f, d * 1.1f, addP); addP.alpha = 255 }
-        if (m.ht > 0) sheet(c, Sprites["m/" + m.k + "_hit"], 0, 1, x, y, m.sc)
+        if (m.stg > 0) {   // 휘청: 맞은 자세로 좌우로 기우뚱
+            c.save(); c.rotate(sin(tod * 9) * 7, x, y); sheet(c, Sprites["m/" + m.k + "_hit"], 0, 1, x, y, m.sc)
+            if (m.wf > 0 && Game.optFlash) sheet(c, Sprites["m/" + m.k + "_hit"], 0, 1, x, y, m.sc, whiteP)
+            c.restore()
+        }
+        else if (m.ht > 0) { sheet(c, Sprites["m/" + m.k + "_hit"], 0, 1, x, y, m.sc); if (m.wf > 0 && Game.optFlash) sheet(c, Sprites["m/" + m.k + "_hit"], 0, 1, x, y, m.sc, whiteP) }
         else {
             // 새 그림 몬스터는 공격 동작이 따로 있어요: 치기 직전에 힘을 모으고(0~2칸) 달려들며 내리쳐요(3~7칸)
             val at = if (m.frz > 0) null else Sprites["m/" + m.k + "_attack"]
@@ -1379,6 +1437,7 @@ object World {
             fill.color = if (m.kind == 'e') 0xFFFFB340.toInt() else 0xFFFF5A4E.toInt(); c.drawRect(x - bw / 2, ty, x - bw / 2 + bw * (m.hp / m.max).toFloat(), ty + 2 * u, fill)
         }
         if (m.kind == 'e') outlined(c, m.nm, x, y - d * .78f - 4 / Z, 8.5f / Z, 0xFFFFB36B.toInt(), Paint.Align.CENTER, 2.5f / Z)
+        if (m.stg > 0) dazeStars(c, x, y - d * (if (m.kind == 'b') .72f else .86f) - (if (m.kind == 'e') 10 / Z else 0f), d * .24f, 3f / Z)
     }
 
     private fun mmss(ms: Long): String { val s = ms / 1000; return (s / 60).toString() + ":" + String.format("%02d", s % 60) }

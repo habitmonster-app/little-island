@@ -156,6 +156,7 @@ class MainActivity : Activity() {
         if (intent?.getStringExtra("adbuff") == "1") ui.postDelayed({ OfflineDice.buff(this) }, 1500)
         intent?.getStringExtra("offline")?.toLongOrNull()?.let { m -> ui.postDelayed({ OfflineDice.show(this, Game.gps * m * 60 * .5 + 1234, m, intent.getStringExtra("offroll") == "1") }, 1500) }
         intent?.getStringExtra("cast")?.toFloatOrNull()?.let { World.castEvery = it }
+        intent?.getStringExtra("bhp")?.toDoubleOrNull()?.let { World.dbgHp = it }
         intent?.getStringExtra("zone")?.toIntOrNull()?.let { Game.zone = it; Game.step = 1; World.keepArt() }
         intent?.getStringExtra("bl")?.toDoubleOrNull()?.let { Game.bossLost(it / 100) }
         intent?.getStringExtra("idle")?.toLongOrNull()?.let { h -> val n = System.currentTimeMillis(); Game.appSeen = n - h * 3_600_000L; Game.last = n - h * 3_600_000L; Game.gps = 3.0 }   // 시험용: h 시간 전에 앱을 닫은 것처럼   // 시험용: 보스에게 체력 bl% 남기고 진 기록
