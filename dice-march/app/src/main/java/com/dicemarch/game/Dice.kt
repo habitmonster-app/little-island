@@ -73,6 +73,10 @@ object Dice {
     var fever = 0.0; var feverUntil = 0L
     fun bm(k: String) = if (buffMul > 1 && (buffK == k || buffK == "star")) buffMul else 1.0
     fun feverOn() = feverUntil > System.currentTimeMillis()
+    // 2027-01-03 사용자: 피버는 앱 안에서만. 배경화면으로 나가면 남은 피버 시간을 멈춰 두고, 앱에 오면 이어서 가요
+    var feverLeft = 0L
+    fun pauseFever() { val now = System.currentTimeMillis(); if (feverUntil > now) { feverLeft += feverUntil - now; feverUntil = 0L } }
+    fun resumeFever() { if (feverLeft > 0) { feverUntil = System.currentTimeMillis() + feverLeft; feverLeft = 0L } }
     fun buffDmg() = bm("atk")
     fun buffSpd() = (1 + (bm("spd") - 1) * .5) * (if (feverOn()) 2.0 else 1.0)
     fun buffHp() = bm("hp")
@@ -162,17 +166,18 @@ object Dice {
         o.put("f", JSONObject().apply { for ((k, v) in faces) put(k, JSONArray(v.toList())) })
         o.put("e", JSONObject().apply { for ((k, v) in evo) put(k, JSONObject(v as Map<*, *>)) })
         o.put("a", JSONObject(aw as Map<*, *>)); o.put("l", JSONObject(lock as Map<*, *>)); o.put("r", rolls)
-        o.put("bk", buffK).put("bm", buffMul).put("st", streak).put("fv", fever).put("fu", feverUntil)
+        o.put("bk", buffK).put("bm", buffMul).put("st", streak).put("fv", fever).put("fu", feverUntil).put("fl", feverLeft)
         return o
     }
     fun fromJson(o: JSONObject?) {
-        faces.clear(); evo.clear(); aw.clear(); lock.clear(); rolls = 0; buffK = ""; buffMul = 1.0; streak = 0; fever = 0.0; feverUntil = 0L
+        faces.clear(); evo.clear(); aw.clear(); lock.clear(); rolls = 0; buffK = ""; buffMul = 1.0; streak = 0; fever = 0.0; feverUntil = 0L; feverLeft = 0L
         if (o == null) return
         o.optJSONObject("f")?.let { f -> for (k in f.keys()) { val a = f.getJSONArray(k); if (a.length() == 6 && Data.heroById.containsKey(k)) faces[k] = Array(6) { a.getString(it) } } }
         o.optJSONObject("e")?.let { e -> for (k in e.keys()) { val m = HashMap<String, Int>(); val x = e.getJSONObject(k); for (f in x.keys()) m[f] = x.getInt(f); evo[k] = m } }
         o.optJSONObject("a")?.let { a -> for (k in a.keys()) aw[k] = a.getInt(k) }
         o.optJSONObject("l")?.let { a -> if (a.length() > 0) Game.crystals += LOCK_COST * a.length() }   // 면 고정은 없앴어요: 예전에 고정해 둔 건 결정으로 돌려주고 풀어요
         rolls = o.optInt("r")
-        buffK = o.optString("bk", ""); buffMul = o.optDouble("bm", 1.0); streak = o.optInt("st"); fever = o.optDouble("fv", 0.0); feverUntil = o.optLong("fu")
+        buffK = o.optString("bk", ""); buffMul = o.optDouble("bm", 1.0); streak = o.optInt("st"); fever = o.optDouble("fv", 0.0); feverUntil = o.optLong("fu"); feverLeft = o.optLong("fl")
+        if (!World.wallpaper) resumeFever()
     }
 }

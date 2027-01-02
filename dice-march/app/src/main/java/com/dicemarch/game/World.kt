@@ -132,7 +132,7 @@ object World {
             "blue" -> { heroHp = Game.maxHp(); rain(g * .5, 0, 5); num(gx / Z, gy / Z - 20, "체력 가득!", 0xFF6FD3FF.toInt(), true) }
             "purple" -> { val n = max(1.0, e / 2.0); rain(n, 2, 3); num(gx / Z, gy / Z - 20, "결정 +" + n.toInt(), 0xFFC9A2FF.toInt(), true) }
             "green" -> { addFever(8.0 + e * 4); num(gx / Z, gy / Z - 20, "피버 +" + (8 + e * 4), 0xFFFFB36B.toInt(), true) }
-            else -> { rain(g * 3, 0, 12); rain(3.0, 2, 3); addFever(30.0); banner("★ 황금 주사위! 골드·결정·피버", 0xFFFFD76A.toInt()) }
+            else -> { rain(g * 3, 0, 12); rain(3.0, 2, 3); addFever(30.0); if (!wallpaper) banner("★ 황금 주사위! 골드·결정·피버", 0xFFFFD76A.toInt()) }
         }
         addFx("hit_spark", 48, 5, 25f, 4, gx / Z, gy / Z, 1.6f, true)
         Game.vib(25)
@@ -140,7 +140,10 @@ object World {
     }
 
     // 화면 설정 (그리는 쪽이 매 프레임 알려 줌)
-    var vw = 390f; var vh = 700f; var fieldH = 500f; var top = 0f; var wallpaper = false
+    var vw = 390f; var vh = 700f; var fieldH = 500f; var top = 0f
+    var holdFever = false
+    var wallpaper = false
+        set(v) { if (v != field) { if (v) Dice.pauseFever() else Dice.resumeFever() }; field = v }
     /** 멀리서 보는 배율: 세상(전투)은 Z 만큼 작게 그려요. UI 는 그대로. */
     /** 도트 1칸이 화면 정수 픽셀이 되도록 고르되, 목표 크기에서 25% 넘게 벗어나면 목표 그대로 (작은 미리보기 화면에서 2배로 커지던 문제) */
     fun pickZ(target: Float, s: Float): Float { val k = Math.round(target * 2 * s); val z = k / (2 * s); return if (k >= 1 && abs(z - target) / target < .25f) z else target }
@@ -190,8 +193,9 @@ object World {
         // 기술 그림·보스·쓰러짐 그림을 뒤에서 미리 읽어 둬요: 처음 쓰는 순간 읽으면 그때 화면이 멈칫했어요 (2026-12-25 시험에서 60~90ms)
         try { Sprites.warm(warmList()) } catch (e: Throwable) { } }
 
-    fun banner(t: String, col: Int) { bannerTxt = t; bannerCol = col; bannerT = 0f }
-    fun toast(icon: String?, t: String, col: Int) { toasts.add(Toast(icon, t, col)); while (toasts.size > 3) toasts.removeAt(0) }
+    // 2027-01-03 배경화면은 조용하게: 가운데 큰 글자·아래 알림은 앱 안에서만 (창고 꽉 참 알림만 배경화면에도)
+    fun banner(t: String, col: Int, wp: Boolean = false) { if (wallpaper && !wp) return; bannerTxt = t; bannerCol = col; bannerT = 0f }
+    fun toast(icon: String?, t: String, col: Int) { if (wallpaper) return; toasts.add(Toast(icon, t, col)); while (toasts.size > 3) toasts.removeAt(0) }
     private fun later(sec: Float, f: () -> Unit) { timers.add(Pair(tod + sec, f)) }
     private fun num(x: Float, y: Float, s: String, col: Int, big: Boolean) { if (!Game.optNum && !big) return; nums.add(Num((x * Z).coerceIn(48f, vw - 48f), max(y * Z, top + (if (wallpaper) 60f else 132f)), s, col, big)) }
     private fun addFx(n: String, cell: Int, fr: Int, fps: Float, row: Int, x: Float, y: Float, sc: Float, add: Boolean) { fx.add(Fx(n, cell, fr, fps, row, x, y, sc, add)) }
@@ -431,12 +435,14 @@ object World {
     private val reels = ArrayList<Reel>(); private val sparks = ArrayList<FloatArray>() // x y vx vy life col
     private var teaseT = 0f; private var redT = 0f
     private val rains = ArrayList<FloatArray>(); private var countT = 0f
-    private var pendingFever = false
+    private var pendingFever = false; private var fevSum = 0.0
     fun addFever(v: Double) {
         if (Dice.feverOn()) return
-        Dice.fever = min(100.0, Dice.fever + v * (1 + Game.zf(3)))
+        val add = v * (1 + Game.zf(3))
+        Dice.fever = min(100.0, Dice.fever + add)
+        if (wallpaper) { fevSum += add; if (fevSum >= 100) { fevSum -= 100; android.util.Log.i("DMFEV", "wp +100") }; return }   // 배경화면: 게이지만 모아 두고 (가득 차도) 앱을 열 때 터져요
         if (Dice.fever >= 100) {
-            Dice.fever = 0.0; Dice.feverUntil = System.currentTimeMillis() + 30_000
+            Dice.fever = 0.0; Dice.feverUntil = System.currentTimeMillis() + 30_000; android.util.Log.i("DMFEV", "start wp=" + wallpaper)
             banner("피버 타임! 공격 속도·골드 x2", 0xFFFFC94A.toInt()); shake = .4f
             later(1.5f) { Meet.onFever() }
             if (rollRes == null) later(.8f) { rollNow(true) } else pendingFever = true
@@ -453,11 +459,13 @@ object World {
         val tease = n == 3 && (ks[0] == ks[1] || ks[0] == "star" || ks[1] == "star") && !r.held[2]
         var last = 0f
         for (i in 0 until n) {
-            val T = if (r.held[i]) 0f else if (i == 2 && tease) 4.65f else 1.1f + i * .95f
+            val T = if (r.held[i] || wallpaper) 0f else if (i == 2 && tease) 4.65f else 1.1f + i * .95f
             reels.add(Reel(r.eyes[i] - 1, Random.nextInt(6), T, r.held[i], i == 2 && tease)); last = max(last, T)
         }
         teaseT = if (tease) 2.05f else 99f
         rollEnd = last + (if (r.kind >= 3) 3.4f else 2.6f)
+        // 2027-01-03 사용자: 주사위 굴림 연출은 앱 안에서만. 배경화면은 보상만 조용히 받고 바로 끝나요
+        if (wallpaper) { teaseT = 99f; rollEnd = .05f }
         if (r.kind >= 3 && !wallpaper) later(last) { Game.vib(if (r.kind == 4) 220 else 90) }
     }
     private fun reelIdx(R: Reel): Int {
@@ -477,7 +485,7 @@ object World {
             shown = true
             Meet.onRoll(r.kind, rollKey)
             val n = r.ids.size; val y0 = diceY()
-            val cnt = when (r.kind) { 4, 3 -> 140; 2 -> 70; else -> 24 }
+            val cnt = if (wallpaper) 0 else when (r.kind) { 4, 3 -> 140; 2 -> 70; else -> 24 }
             val vmax = when (r.kind) { 4, 3 -> 500f; 2 -> 350f; else -> 200f }
             for (k in 0 until cnt) {
                 val i = k % n; if (r.kind == 2 && !r.match[i]) continue
@@ -485,8 +493,8 @@ object World {
                 val a = Random.nextFloat() * 6.283f; val v = 80 + Random.nextFloat() * (vmax - 80)
                 sparks.add(floatArrayOf(diceX(i, n), y0, cos(a) * v, sin(a) * v - 120, 1.1f * (.6f + Random.nextFloat() * .4f), col.toFloat()))
             }
-            shake = when (r.kind) { 4, 3 -> .7f; 2 -> .35f; else -> .12f }
-            val rn = when (r.kind) { 4 -> 160; 3 -> 90; 2 -> 35; else -> 0 }
+            shake = if (wallpaper) 0f else when (r.kind) { 4, 3 -> .7f; 2 -> .35f; else -> .12f }
+            val rn = if (wallpaper) 0 else when (r.kind) { 4 -> 160; 3 -> 90; 2 -> 35; else -> 0 }
             for (k in 0 until rn) rains.add(floatArrayOf(Random.nextFloat() * vw, -20 - Random.nextFloat() * 300, (Random.nextFloat() - .5f) * 40, 80 + Random.nextFloat() * 120, Random.nextFloat()))
             goldShown = Game.gold
             for ((i, id) in r.ids.withIndex()) {
@@ -522,6 +530,7 @@ object World {
         c.restore()
     }
     private fun drawRoll(c: Canvas) {
+        if (wallpaper) return
         val r = rollRes ?: return
         val n = r.ids.size; val y0 = diceY()
         val a = min(1f, rollT / .25f) * (if (rollT > rollEnd - .4f) max(0f, (rollEnd - rollT) / .4f) else 1f)
@@ -773,6 +782,8 @@ object World {
     }
 
     fun tick(nowMs: Long) {
+        // 배경화면에서 가득 모인 피버 게이지는 앱을 여는 순간 터져요
+        if (!wallpaper && !holdFever && Dice.fever >= 100 && !Dice.feverOn()) addFever(0.0)
         start()
         val dt = if (Pace.on) .05f else if (lastMs == 0L) .016f else min(.05f, (nowMs - lastMs) / 1000f)
         lastMs = nowMs
@@ -1217,7 +1228,8 @@ object World {
         }
         if (Cast.flash > 0 && !wallpaper && Game.optFlash) { fill.color = ((Cast.flash / .12f * 70).toInt().coerceIn(0, 255) shl 24) or 0xFFFFFF; c.drawRect(0f, 0f, vw, fh, fill) }
         if (hitFlash > 0 && Game.optRed) { fill.color = ((hitFlash / .15f * 60).toInt() shl 24) or 0xFF2020; c.drawRect(0f, 0f, vw, fh, fill) }
-        if (Dice.feverOn()) {
+        // 피버 금빛 띠는 앱 화면에서만. 배경화면에서는 상태줄·아래 단추줄 뒤에 누런 띠처럼 보여서 뺐어요 (2027-01-03 실제 폰 사진)
+        if (Dice.feverOn() && !wallpaper) {
             val a = ((.35f + .15f * sin(tod * 6)) * 255).toInt()
             fill.shader = LinearGradient(0f, 0f, 0f, 70f, (a shl 24) or 0xFFC94A, 0x00FFC94A, Shader.TileMode.CLAMP); c.drawRect(0f, 0f, vw, 70f, fill)
             fill.shader = LinearGradient(0f, fh - 70, 0f, fh, 0x00FFC94A, (a shl 24) or 0xFFC94A, Shader.TileMode.CLAMP); c.drawRect(0f, fh - 70, vw, fh, fill); fill.shader = null
@@ -1620,11 +1632,11 @@ object World {
         if (m.frz > 0) { addP.alpha = 110; cellAt(c, Sprites["e/glow_spark"], 32, 0, 3, x, (y + topY) / 2, d * .8f, addP); addP.alpha = 255 }
         if (m.psnT > 0) { addP.alpha = 90; cellAt(c, Sprites["e/glow_spark"], 32, 0, 1, x, (y + topY) / 2, d * .6f, addP); addP.alpha = 255 }
         if ((m.kind != 'b' || wallpaper) && m.hp < m.max) {
-            val u = 1f / Z; val bw = (if (m.kind == 'b') 36 else 18) * u; val ty = topY - 7 * u   // 머리 바로 위 (예전엔 칸 크기로 정해 작은 몬스터는 붕 떠 있었어요)
+            val u = 1f / Z; val bw = (if (m.kind == 'b') 36 else 18) * u; val ty = topY - 3 * u   // 머리 바로 위 (예전엔 칸 크기로 정해 작은 몬스터는 붕 떠 있었어요)
             fill.color = 0xCC000000.toInt(); c.drawRect(x - bw / 2 - u, ty - u, x + bw / 2 + u, ty + 3 * u, fill)
             fill.color = if (m.kind == 'e') 0xFFFFB340.toInt() else 0xFFFF5A4E.toInt(); c.drawRect(x - bw / 2, ty, x - bw / 2 + bw * (m.hp / m.max).toFloat(), ty + 2 * u, fill)
         }
-        if (m.kind == 'e') outlined(c, m.nm, x, topY - 7 / Z - 4 / Z, 8.5f / Z, 0xFFFFB36B.toInt(), Paint.Align.CENTER, 2.5f / Z)
+        if (m.kind == 'e') outlined(c, m.nm, x, topY - 5 / Z, 8.5f / Z, 0xFFFFB36B.toInt(), Paint.Align.CENTER, 2.5f / Z)
         if (m.stg > 0) dazeStars(c, x, topY + 4 / Z - (if (m.kind == 'e') 18 / Z else if (m.kind == 'b' && !wallpaper) 0f else 8 / Z), d * .24f, 3f / Z)
     }
 
@@ -1638,12 +1650,12 @@ object World {
         outlined(c, zTitle() + wxName() + " · 전투 " + (Game.step + 1) + "/10", 12f, gy, 10.5f, 0xFFEDE3CC.toInt(), Paint.Align.LEFT, 3f)
         // 8시간 가득: 짧은 표시 한 줄 + 처음 한 번 알림 띠
         if (Game.idleFull()) { outlined(c, "골드 가득 · 앱을 열어 짐을 내려 주세요", 12f, gy + 14f, 9.5f, 0xFFFFCF4A.toInt(), Paint.Align.LEFT, 3f)
-            if (!fullShown) { fullShown = true; banner("골드가 꽉 찼어요! 앱을 열어 받아 가세요", 0xFFFFCF4A.toInt()) } } else fullShown = false
+            if (!fullShown) { fullShown = true; banner("골드가 꽉 찼어요! 앱을 열어 받아 가세요", 0xFFFFCF4A.toInt(), true) } } else fullShown = false
         // 참고 영상처럼 글자는 이 한 줄뿐 (2026-12-22: 진행 칸 10개와 피버 막대는 홈 화면에서 뺌, 앱에는 그대로)
         // 새 전투: "전투 n" 이 잠깐 떠올라요
         if (wpStep != Game.step) { if (wpStep >= 0) wpStepAt = tod; wpStep = Game.step }
         val wpStepT = tod - wpStepAt
-        if (wpStepT < 1.6f) {
+        if (false && wpStepT < 1.6f) {   // 2027-01-03 "전투 n" 가운데 글자는 배경화면에서 뺐어요 (맨 위 한 줄에 전투 n/10 이 있어요)
             val a = if (wpStepT > 1.1f) (1.6f - wpStepT) / .5f else 1f
             val st = if (Game.step == 9) "보스 전투!" else if (Game.step == 4) "정예 전투!" else "전투 " + (Game.step + 1)
             outlined(c, st, vw / 2, gy - 34 - wpStepT * 10, 14f, ((a * 255).toInt() shl 24) or (if (Game.step == 9) 0xFF7A6E else 0xFFF3DC), Paint.Align.CENTER, 3f)

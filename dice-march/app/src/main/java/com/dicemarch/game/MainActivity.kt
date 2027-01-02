@@ -520,7 +520,9 @@ class MainActivity : Activity() {
     private fun framed(d: android.graphics.drawable.Drawable?, fi: Int): View = FrameView(this, d?.constantState?.newDrawable(resources)?.mutate() ?: d, fi)
     /** 도트 판 창: 돌 테두리 + 나무 판 + 금색 제목 + 도트 버튼 (시스템 창 대신) */
     private var bannerV: View? = null
-    private var splashOn = false; private var backPending = false; private var rootF: FrameLayout? = null
+    private var splashOn = false
+        set(v) { field = v; World.holdFever = v }   // 시작 화면·이야기가 덮고 있을 땐 모인 피버를 아껴 둬요
+    private var backPending = false; private var rootF: FrameLayout? = null
     private val SPLASH_MS = 2400L
     /** 시작 화면: ① 2.4초 불러오는 화면(어두운 바탕, 대표 영웅, 금빛 막대) → ② 제목 화면(뒤에 전투가 비치고 "시작하기").
      *  떠 있는 동안 손길은 막고, 출석·다녀오셨어요 창과 안내는 "시작하기" 뒤에 나와요 */
