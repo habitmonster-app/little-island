@@ -315,7 +315,7 @@ object Game {
         return if (mate) meetM < 2 else meetH < 1
     }
     fun meetCount(mate: Boolean) { if (canMeet(mate)) { if (mate) meetM++ else meetH++ } }
-    const val WALL_Z = 6; const val WALL_HP = 20.0; const val WALL_ATK = 3.5   // 7구역 보스: 처음으로 막히는 곳. 훈련 +3%/값 3배 뒤 12→20 (막히는 시간 약 10분 → 30분 목표, 2027-01-02)
+    const val WALL_Z = 6; const val WALL_HP = 40.0; const val WALL_ATK = 5.0   // 7구역 보스: 처음으로 막히는 곳. 3일째 장비·나무로 힘이 6분에 2배 넘게 늘어서 12→20 으로는 약 8분뿐이었어요 → 40 (목표 약 30분, 2027-01-02)
     const val FIRST_BOSS_HP = .4; const val FIRST_BOSS_ATK = .6   // 1구역 첫 보스: 처음 잡을 때까지만 약하게 (첫 주사위를 꼭 보게)
     private var app: Context? = null
     fun vib(ms: Long) {
