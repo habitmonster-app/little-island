@@ -14,16 +14,16 @@ for v in before after; do
   sleep 4.5; adb exec-out screencap -p > wf/${v}_appfever.png
   adb shell am force-stop com.dicemarch.game; sleep 1
 done
-# 고친 뒤: 배경화면에서 피버 게이지 가득 → 앱 열면 바로 피버
-adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 $A --es fever 1 $P
+# 고친 뒤: 배경화면에서 피버 게이지 가득 → 홈으로(저장) → 앱을 새로 열면 바로 피버
+adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es zone 3 --es wx clear --es fever 1 $P
 sleep 6; adb exec-out screencap -p > wf/after_wpfull.png
-adb shell input keyevent KEYCODE_HOME; sleep 1
-adb shell am start -n com.dicemarch.game/.MainActivity
-sleep 3; adb exec-out screencap -p > wf/after_open1.png; sleep 2; adb exec-out screencap -p > wf/after_open2.png
+adb shell input keyevent KEYCODE_HOME; sleep 2
+adb shell am start -S -n com.dicemarch.game/.MainActivity
+for k in 1 2 3 4; do sleep 2; adb exec-out screencap -p > wf/after_open$k.png; done
 adb shell am force-stop com.dicemarch.game; sleep 1
-# 피버 빈도: 배경화면 모드로 6분 (고친 뒤에는 'wp full' 시각, 고치기 전은 before 로그가 없어 'start' 만 봐요)
+# 피버 빈도: 배경화면 모드로 8분, 게이지가 100 모일 때마다 한 줄
 adb logcat -c; adb shell date +%H:%M:%S > wf/fev_start.txt
-adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 $A $P
-sleep 360
+adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es zone 3 --es wx clear $P
+sleep 480
 adb logcat -d -v time -s DMFEV:I > wf/fev_after.txt
 adb logcat -d -s AndroidRuntime:E > wf/crash.txt || true

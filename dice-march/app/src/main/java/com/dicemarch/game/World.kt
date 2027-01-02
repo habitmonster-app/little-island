@@ -395,13 +395,14 @@ object World {
     private val reels = ArrayList<Reel>(); private val sparks = ArrayList<FloatArray>() // x y vx vy life col
     private var teaseT = 0f; private var redT = 0f
     private val rains = ArrayList<FloatArray>(); private var countT = 0f
-    private var pendingFever = false; private var fevLogged = false
+    private var pendingFever = false; private var fevSum = 0.0
     fun addFever(v: Double) {
         if (Dice.feverOn()) return
-        Dice.fever = min(100.0, Dice.fever + v * (1 + Game.zf(3)))
-        if (wallpaper) { if (Dice.fever >= 100 && !fevLogged) { fevLogged = true; android.util.Log.i("DMFEV", "wp full") }; return }   // 배경화면: 게이지만 모아 두고 (가득 차도) 앱을 열 때 터져요
+        val add = v * (1 + Game.zf(3))
+        Dice.fever = min(100.0, Dice.fever + add)
+        if (wallpaper) { fevSum += add; if (fevSum >= 100) { fevSum -= 100; android.util.Log.i("DMFEV", "wp +100") }; return }   // 배경화면: 게이지만 모아 두고 (가득 차도) 앱을 열 때 터져요
         if (Dice.fever >= 100) {
-            Dice.fever = 0.0; Dice.feverUntil = System.currentTimeMillis() + 30_000; fevLogged = false; android.util.Log.i("DMFEV", "start wp=" + wallpaper)
+            Dice.fever = 0.0; Dice.feverUntil = System.currentTimeMillis() + 30_000; android.util.Log.i("DMFEV", "start wp=" + wallpaper)
             banner("피버 타임! 공격 속도·골드 x2", 0xFFFFC94A.toInt()); shake = .4f
             later(1.5f) { Meet.onFever() }
             if (rollRes == null) later(.8f) { rollNow(true) } else pendingFever = true
