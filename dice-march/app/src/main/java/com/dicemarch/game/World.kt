@@ -1050,7 +1050,8 @@ object World {
         // 보스 기술 예고: 붉은 원
         mons.firstOrNull { it.warn > 0 }?.let { fill.color = (((.3f + .3f * sin(tod * 20)) * 255).toInt() shl 24) or 0xFF3030; dR.set(hx - 120, ln - 26, hx + 40, ln + 26); c.drawOval(dR, fill) }
         // 아기 펭귄 행렬
-        if (has("peng") && !dead) for (i in 0 until min(5, Game.hl / 10)) {
+        val fzd = fussStop()   // 소동 중엔 자리 따라다니는 빛·아기 펭귄은 잠깐 숨겨요 (영웅이 자리를 떠나 뛰어다녀서)
+        if (has("peng") && !dead && !fzd) for (i in 0 until min(5, Game.hl / 10)) {
             val pw = Sprites["h/pengpet_walk"]; sheet(c, pw, ((tod * 16).toInt() + i) % frames(pw), 2, hx - 150 - i * 34, ln + 1, 2f)
         }
         for (l in loots) {
@@ -1086,8 +1087,8 @@ object World {
         }
         // 장비 강화 합계 오라 (+12 파랑, +24 보라, +40 금빛)
         val es = Game.eq(Game.party.firstOrNull() ?: "bolt").sumOf { it?.enh ?: 0 }
-        if (es >= 12 && !dead) { val row = if (es >= 40) 4 else if (es >= 24) 2 else 3; addP.alpha = ((.45f + .2f * sin(tod * 3)) * 255).toInt(); cellAt(c, gs, 32, 0, row, hx, ln - 8, 120f, addP); addP.alpha = 255 }
-        if (!dead) for (i in 0 until min(5, Game.party.size)) { val w = Dice.awOf(Game.party[i]); if (w > 0) { addP.alpha = ((.55f + .25f * sin(tod * 4 + i)) * 255).toInt(); cellAt(c, gs, 32, 0, Dice.AW_ROWS[(w - 1) % 5], slotX(i), slotY(i) - 6, 70f + min(w, 5) * 10f, addP); addP.alpha = 255 } }
+        if (es >= 12 && !dead && !fzd) { val row = if (es >= 40) 4 else if (es >= 24) 2 else 3; addP.alpha = ((.45f + .2f * sin(tod * 3)) * 255).toInt(); cellAt(c, gs, 32, 0, row, hx, ln - 8, 120f, addP); addP.alpha = 255 }
+        if (!dead && !fzd) for (i in 0 until min(5, Game.party.size)) { val w = Dice.awOf(Game.party[i]); if (w > 0) { addP.alpha = ((.55f + .25f * sin(tod * 4 + i)) * 255).toInt(); cellAt(c, gs, 32, 0, Dice.AW_ROWS[(w - 1) % 5], slotX(i), slotY(i) - 6, 70f + min(w, 5) * 10f, addP); addP.alpha = 255 } }
         data class E(val y: Float, val f: () -> Unit)
         val ents = ArrayList<E>()
         if (fussStop() && !dead) { drawPile(c); for (i in 0 until min(5, Game.party.size)) { val id = Game.party[i]; val yy = slotY(i); ents.add(E(yy) { drawFuss(c, i, id, yy) }) } }
@@ -1095,7 +1096,7 @@ object World {
         for (m in mons) ents.add(E(ln + (if (m.kind == 'b') 6 else 0) + m.oy) { drawMon(c, m) })
         ents.sortBy { it.y }; ents.forEach { it.f() }
         if (fussing()) drawFussTalk(c)
-        if (shield) { addP.alpha = 120; cellAt(c, gs, 32, 0, 3, hx, ln - 40, 110f, addP); addP.alpha = 255 }
+        if (shield && !fzd) { addP.alpha = 120; cellAt(c, gs, 32, 0, 3, hx, ln - 40, 110f, addP); addP.alpha = 255 }
         for (s in shots) {
             val ma = s.mk
             if (ma != null) {   // 몬스터 동료 고유 공격 (도트 모양으로 직접 그려요)
