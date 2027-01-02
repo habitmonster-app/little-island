@@ -699,8 +699,7 @@ object World {
         if (cbG >= 1 && heroHp > 0 && b.hp / b.max > .06) {
             cbUsed = true; cbT = CB_SEC; cbG = 1.0
             android.util.Log.d("DMCB", "burst z=" + Game.zone + " hero=" + (heroHp / mx) + " boss=" + (b.hp / b.max))
-            if (wallpaper) say(0, "역전!", 0xFFFF9A5A.toInt())   // 홈 화면은 조용하게: 작은 글씨만
-            else { banner("역전 기회! 최후의 일격", 0xFFFF9A5A.toInt()); say(0, "끝까지!", 0xFFFFD0A0.toInt()); boom(0, hx(), lane() - 30, 1.1f); shake = max(shake, .25f); Sfx.stagger(); Game.vib(18) }
+            if (!wallpaper) { banner("역전 기회! 최후의 일격", 0xFFFF9A5A.toInt()); say(0, "끝까지!", 0xFFFFD0A0.toInt()); boom(0, hx(), lane() - 30, 1.1f); shake = max(shake, .25f); Sfx.stagger(); Game.vib(18) }
         }
     }
 
