@@ -18,31 +18,40 @@ object World {
         Zone("snow", "서리벌판", listOf("snow_rabbit" to "눈토끼", "snowman" to "눈사람", "frost_wolf" to "서리늑대", "ice_golem" to "얼음골렘", "penguin" to "펭귄", "yeti" to "예티"), "frost_giant" to "서리거인", "frost_empress" to "서리여제", 3, 3),
         Zone("lava", "용암바위", listOf("fire_slime" to "불슬라임", "lava_crab" to "용암게", "magma_blob" to "용암덩어리", "salamander" to "불도롱뇽", "imp" to "임프", "hellhound" to "지옥견"), "magma_titan" to "용암거인", "inferno_dragon" to "홍염룡", 0, 4),
         Zone("grave", "묘지흙", listOf("skeleton" to "해골", "zombie" to "좀비", "ghost" to "유령", "ghoul" to "구울", "wraith" to "원혼", "tombstone" to "묘비귀신"), "lich_king" to "리치왕", "archlich" to "대리치", 2, 5),
-        // 2026-12-27 7~12구역: 묘지를 지나 탑으로 가는 길. 멀리 보이던 탑이 구역마다 가까워져요 (tools/bgzone2.py, monpix2.py). 12구역 다음은 탑 안으로 들어가 끝없이 올라가요
+        // 2026-12-27 7~12구역: 묘지를 지나 탑으로 가는 길. 멀리 보이던 탑이 구역마다 가까워져요 (tools/bgzone2.py, monpix2.py). 12구역 다음에도 길은 끝없이 이어져요 (LOOP)
         Zone("crystal", "수정협곡", listOf("crystal_slime" to "수정슬라임", "cave_bat" to "동굴박쥐", "kobold" to "코볼트광부", "gem_spider" to "보석거미", "crystal_ant" to "수정개미", "crystal_golem" to "수정골렘"), "kobold_chief" to "코볼트족장", "cyclops" to "외눈거인", 2, 4),
         Zone("coast", "폭풍해안", listOf("sea_slime" to "바다슬라임", "sea_crab" to "파도게", "jellyfish" to "해파리", "fishman" to "어인", "sea_snake" to "바다뱀", "pirate_skeleton" to "해골해적"), "fishman_king" to "어인왕", "dragon_king" to "용왕", 3, 3),
         Zone("cloud", "구름다리", listOf("cloud_slime" to "구름슬라임", "harpy" to "하피", "wind_spirit" to "바람정령", "storm_moth" to "번개나방", "sky_wolf" to "하늘늑대", "storm_imp" to "번개도깨비"), "harpy_queen" to "하피여왕", "titan" to "하늘거인", 4, 0),
         Zone("swamp", "역병늪", listOf("bog_slime" to "늪슬라임", "leech" to "거머리", "bog_frog" to "늪두꺼비", "plague_rat" to "역병쥐", "swamp_ghoul" to "늪구울", "will_wisp" to "도깨비불"), "venom_wyrm" to "독룡지렁이", "plague_lord" to "역병군주", 1, 1),
         Zone("shadow", "그림자성", listOf("shadow_goblin" to "그림자고블린", "shadow_wolf" to "그림자늑대", "dark_knight" to "암흑기사", "gargoyle" to "가고일", "shade" to "그림자망령", "vampire_bat" to "흡혈박쥐"), "demon_overlord" to "마왕군주", "dark_emperor" to "암흑황제", 0, 5),
         Zone("spire", "탑의 문턱", listOf("stone_guard" to "석상병사", "living_armor" to "살아있는갑옷", "tower_mage" to "탑의마법사", "gold_slime" to "황금슬라임", "star_wisp" to "별빛정령", "rune_bat" to "룬박쥐"), "bone_dragon" to "뼈용", "tower_keeper" to "탑의 문지기", 4, 2),
-        // 2026-12-28 끝없는 탑: 12구역 문지기를 넘으면 탑 안으로 들어가요. 구역 하나 = 10층 (전투 10번, 10층마다 보스).
-        // 1~10층 무너진 회랑, 11~20층 잠든 서고, 21~30층 태엽 시계탑, 그 뒤로는 세 곳이 더 센 몬스터로 끝없이 되풀이돼요 (tools/bgtower.py, monpix4.py)
+        // 2026-12-28 탑 안 세 곳이었던 장소 (tools/bgtower.py, monpix4.py). 2027-01-03부터 탑에 들어가지 않고 길에서 만나는 13~15구역이에요.
+        // 그 뒤로는 LOOP 순서로 모든 장소가 더 센 몬스터와 함께 끝없이 돌아와요
         Zone("ruin", "무너진 회랑", listOf("dust_slime" to "먼지슬라임", "ruin_rat" to "폐허쥐", "stone_bat" to "돌박쥐", "skel_guard" to "해골경비병", "rubble_golem" to "돌무더기골렘", "chain_ghost" to "사슬유령"), "ruin_knight" to "폐허기사", "colossus" to "무너진 거상", 3, 4),
         Zone("library", "잠든 서고", listOf("ink_slime" to "잉크슬라임", "page_moth" to "책장나방", "scroll_snake" to "두루마리뱀", "lib_ghost" to "사서유령", "candle_imp" to "촛불도깨비", "rune_spider" to "룬거미"), "grand_librarian" to "대사서", "forbidden_sage" to "금서의 현자", 1, 5),
         Zone("clock", "태엽 시계탑", listOf("oil_slime" to "기름슬라임", "brass_crab" to "놋쇠게", "clock_spider" to "태엽거미", "steam_hound" to "증기사냥개", "tin_soldier" to "양철병정", "spark_wisp" to "불꽃정령"), "clock_knight" to "태엽기사", "clock_king" to "시계탑의 왕", 2, 1))
-    /** 탑 밖 길 (1~12구역). 그 다음 구역부터는 탑 안이에요 */
+    /** 첫 길 (1~12구역): 영웅 만나기·수련이 구역 번호에 묶여 있어서 이 순서는 그대로 둬요 */
     const val ROAD = 12
-    /** 탑 안 장소 수 (회랑, 서고, 시계탑) */
-    const val TOWER_N = 3
+    /** 2027-01-03 끝없는 원정길: 탑 안으로 들어가지 않고, 멀리 빛나는 탑을 향해 길이 끝없이 이어져요.
+     *  12구역 다음부터는 이 순서대로 장소가 돌아와요 (ZONES 칸 번호). 새 장소(산길·바닷길 …)는 ZONES 끝에 더하고
+     *  이 목록 아무 곳에나 끼워 넣으면 돼요. 몬스터 세기·골드·힘은 구역 번호로만 정해져서 순서를 바꿔도 예전 저장이 약해지지 않아요. */
+    val LOOP = intArrayOf(12, 13, 14, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11)
     /** 휘청임: 보스는 체력 15%, 정예는 30% 피해가 쌓이면. 휘청이는 동안 받는 피해 1.25배 */
     const val STG_B = .15; const val STG_E = .30; const val STG_MUL = 1.25
-    /** 구역 번호 → ZONES 칸: 1~12구역은 그대로, 그 뒤는 탑 안 세 장소를 차례로 되풀이 */
-    fun zi(z: Int = Game.zone) = if (z < ROAD) z else ROAD + (z - ROAD) % TOWER_N
-    fun inTower(z: Int = Game.zone) = z >= ROAD
-    /** 탑 층 (1층부터). 구역 하나가 10층이고, 전투 하나가 한 층이에요 */
-    fun floorOf(z: Int = Game.zone, st: Int = Game.step) = (z - ROAD) * 10 + st + 1
-    /** 도감·목록에 쓰는 이름: "탑 11~20층 · 잠든 서고" */
-    fun zLabel(i: Int) = if (i < ROAD) ZONES[i].nm else "탑 " + ((i - ROAD) * 10 + 1) + "~" + ((i - ROAD) * 10 + 10) + "층 · " + ZONES[i].nm
+    /** 구역 번호 → ZONES 칸: 1~12구역은 그대로, 그 뒤는 LOOP 순서로 끝없이 되풀이 */
+    fun zi(z: Int = Game.zone) = if (z < ROAD) z else LOOP[(z - ROAD) % LOOP.size]
+    /** 몇 바퀴째 원정길인지: 번개초원(ZONES 0)으로 돌아올 때마다 한 바퀴 (1~15구역 = 1바퀴, 16구역부터 2바퀴 …) */
+    private fun lp(z: Int) = z - ROAD - LOOP.indexOf(0)
+    fun round(z: Int = Game.zone) = if (lp(z) < 0) 1 else 2 + lp(z) / LOOP.size
+    /** 바퀴가 새로 시작되는 구역인지 */
+    fun roundStart(z: Int = Game.zone) = lp(z) >= 0 && lp(z) % LOOP.size == 0
+    /** 실내 그림이라 글씨 뒤를 어둡게 까는 곳 (무너진 회랑·잠든 서고·태엽 시계탑을 밖 풍경으로 다시 그리기 전까지) */
+    fun dimBg(z: Int = Game.zone) = zi(z) >= ROAD && ZONES[zi(z)].z in DIM
+    private val DIM = setOf("ruin", "library", "clock")
+    /** 도감·목록에 쓰는 이름 */
+    fun zLabel(i: Int) = ZONES[i].nm
+    /** 화면 위 한 줄: "185구역 · 용암바위 · 13바퀴" */
+    fun zTitle(z: Int = Game.zone) = (z + 1).toString() + "구역 · " + ZONES[zi(z)].nm + (if (round(z) > 1) " · " + round(z) + "바퀴" else "")
 
     class Mon(val k: String, val nm: String, val kind: Char, var hp: Double, val max: Double, val atk: Double, val gold: Double, val xp: Double, var wx: Float, val sc: Float) {
         var ht = 0f; var dead = false; var dt = 0f; var cd = 1.2f + Random.nextFloat() * .4f; var lunge = 0f; var t = Random.nextFloat() * 3
@@ -85,7 +94,11 @@ object World {
         dR.set(x - m.cx * u, y - m.cy * u, x + (m.w - m.cx) * u, y + (m.h - m.cy) * u); c.drawBitmap(b, sR, dR, skP)
         if (rot != 0f) c.restore()
     }
-    private fun monMid(m: Mon): Float { val w = Sprites["m/" + m.k + "_walk"]; return lane() - (if (w != null) w.height / 4 * m.sc * .42f else 30f) }
+    /** 몬스터 몸 가운데 높이 (맞는 자리): 그림마다 잰 발~머리 가운데. 예전엔 칸 크기로 어림해서 보스는 무릎, 박쥐는 빈 곳을 맞았어요 */
+    private fun monMid(m: Mon): Float { val b = Sprites.body(m.k) ?: return lane() - 30f; return monY(m) - (b.foot + b.top) * .5f * m.sc + b.foot * m.sc }
+    /** 그림을 그리는 바닥 줄: 발이 땅(lane)에 닿게 그림마다 발 높이를 빼요. 날아다니는 몬스터(발이 높이 뜬 그림)는 그대로 떠 있어요 */
+    private fun monY(m: Mon): Float { val b = Sprites.body(m.k); val f = b?.foot ?: 1; return lane() + m.oy + (if (f in 2..4) (f - 1) * m.sc else 0f) }
+    private fun monTop(m: Mon): Float { val b = Sprites.body(m.k) ?: return lane() - 60f; return monY(m) - b.top * m.sc }
 
     class Shot(var x: Float, var y: Float, val m: Mon, val h: Data.Hero) { val tr = ArrayList<FloatArray>(); var mk: Data.MateAtk? = null; var slot = 0; var back = false; var d0 = 0f; var hop = 0f }
     class Actor { var st = "walk"; var t = 0f; var cd = .5f; var hitDone = false; var skT = 2f; var fps = 22f }
@@ -186,6 +199,25 @@ object World {
     private fun addFx(n: String, cell: Int, fr: Int, fps: Float, row: Int, x: Float, y: Float, sc: Float, add: Boolean) { fx.add(Fx(n, cell, fr, fps, row, x, y, sc, add)) }
     private fun boom(row: Int, x: Float, y: Float, sc: Float) = addFx("explosion", 128, 8, 21f, row, x, y, sc * .7f, true)
     private fun say(i: Int, s: String, col: Int) = num(slotX(i) + 10, slotY(i) - 140, s, col, false)
+    // ---------- 강화 느낌 (2027-01-02 "강화의 맛") ----------
+    private var upT = 0f; private var msT = 0f; private var bigT = 0f
+    private val upAuraP = Paint().apply { isFilterBitmap = false; alpha = 235 }
+    /** 대성공: 가운데 큰 도장 + 동전 터짐 + 작은 종소리 */
+    fun bigFx() {
+        if (dead) return
+        bigT = 1.7f; shake = max(shake, .12f); Sfx.lvup()   // 힐링 게임이라 흔들림은 살짝만
+        addFx("coin_burst", 192, 12, 14f, 0, hx() + 10, lane() - 60, 1.1f, false)
+        for (i in 0 until Game.party.size) later(i * .06f) { addFx("hit_spark", 48, 5, 18f, 4, slotX(i), slotY(i) - 50, 2.4f, true) }
+    }
+    /** 훈련을 샀을 때: 영웅 위 "UP!" + 몇 초 동안 피해 숫자 금색. ms = 고비를 넘었으면 큰 글씨(예: "한 방 14 → 16") */
+    fun upFx(what: String, ms: String?) {
+        if (dead) return
+        upT = 2.5f
+        if (bigT <= 0) num(hx() + 4, lane() - 150, what + " UP!", 0xFFFFE08A.toInt(), true)   // 대성공 도장이 뜰 땐 겹치지 않게 빼요
+        if (ms != null) { msT = 2.2f; shake = max(shake, .25f); Sfx.lvup()
+            later(.35f) { num(hx() + 4, lane() - 185, ms, 0xFFFFD23F.toInt(), true) }
+            for (i in 0 until Game.party.size) later(i * .08f) { addFx("hit_spark", 48, 5, 18f, 4, slotX(i), slotY(i) - 50, 2.4f, true) } }
+    }
 
     /** 지금 파티·지역에서 곧 쓸 그림 이름들 (앱을 켤 때 미리 읽기용) */
     fun warmList(): List<String> {
@@ -197,7 +229,7 @@ object World {
         for (m in z.n + listOf(z.e, z.b)) for (a in listOf("walk", "attack", "hit", "death")) l.add("m/" + m.first + "_" + a)
         for (n in listOf("sky", "cloud", "tower", "mist", "far", "mid", "trees", "ground", "blades")) l.add("bg/" + z.z + "_" + n)
         l.addAll(listOf("c/m_needle", "c/m_rock", "c/m_orb", "c/m_fire", "c/ember", "c/flame"))
-        l.addAll(listOf("e/coin_spin", "e/explosion", "e/hit_spark", "e/glow_spark", "e/xp_gem", "e/coin_burst", "u/steps", "u/coin", "u/gem", "d/gold", "d/xp", "d/hold"))
+        l.addAll(listOf("e/coin_spin", "e/explosion", "e/hit_spark", "e/glow_spark", "e/xp_gem", "e/coin_burst", "u/aura", "u/slash", "u/big_ok", "u/steps", "u/coin", "u/gem", "d/gold", "d/xp", "d/hold"))
         for (c in listOf("red", "yellow", "blue", "purple", "green")) { for (i in 1..6) l.add("d/" + c + "_" + i); l.add("d/glow_$c") }
         return l
     }
@@ -224,7 +256,7 @@ object World {
         else if (kind == 'e') banner("정예 · " + z.e.second, 0xFFFFD76A.toInt())
     }
 
-    private fun cellOf(m: Mon) = (Sprites["m/" + m.k + "_walk"]?.height ?: 192) / 4f
+    private fun cellOf(m: Mon) = (Sprites.body(m.k)?.cell0 ?: 48).toFloat()
     /** 무기 휘두르는 동작만 시작해요 (기술·방전용, 때리는 값은 따로). 번개가 내려오는 때에 맞춰 조금 천천히 */
     private fun castSwing(i: Int) {
         val a = acts.getOrNull(i) ?: return
@@ -275,10 +307,10 @@ object World {
         if (m.dead) return
         val big = m.kind != 'n'
         val d = d0 * partyMul(m) * (if (m.kind == 'b') 1 + Tree.f("r4") else 1.0) * (if (m.stg > 0) STG_MUL else 1.0)
-        m.hp -= d; m.ht = .1f
+        m.hp -= d; m.ht = .1f; Pace.hit(d)
         val sx = m.wx - cam; val y = lane() - 30
         addFx("hit_spark", 48, 5, 25f, col, sx - 10 + Random.nextFloat() * 20, y - Random.nextFloat() * 20, if (big && heavy) 1.7f else 1.3f, true)
-        num(sx, y - 30, Game.fmt(d), if (crit || (big && m.stg > 0)) 0xFFFFD23F.toInt() else Color.WHITE, crit)
+        num(sx, y - 30, Game.fmt(d), if (crit || (big && m.stg > 0)) 0xFFFFD23F.toInt() else if (upT > 0) 0xFFFFE08A.toInt() else Color.WHITE, crit)
         if (big && heavy) Sfx.impact(col) else Sfx.hit(crit)
         if (big) {
             m.wf = if (heavy || crit) .09f else .05f
@@ -349,7 +381,7 @@ object World {
         if (Random.nextDouble() < Tree.f("r3")) later(.05f) { boom(0, sx, y - 30, 1.2f); mons.filter { !it.dead && abs(it.wx - m.wx) < 90 }.forEach { t -> hit(t, Game.heroHit(H(Game.party[0])) * 1.5, 0, false) } }
         // 피버 게이지 · 정수
         addFever(when (m.kind) { 'b' -> 8.0; 'e' -> 4.0; else -> .8 })
-        if (m.kind != 'n') { val c = Tree.ZONE_C[zi()]; val a = if (m.kind == 'b') 3.0 else 1.0; Tree.gain(c, a); Tree.add("ess", a) }
+        if (m.kind != 'n') { val c = Tree.ZONE_C.getOrElse(zi()) { "purple" }; val a = if (m.kind == 'b') 3.0 else 1.0; Tree.gain(c, a); Tree.add("ess", a) }
         if (m.kind == 'e' && Random.nextDouble() < Tree.f("s2")) later(1f) { rollNow() }
         if (m.bounty) {
             bountyT = 0f; Daily.bountyWin()
@@ -362,22 +394,19 @@ object World {
             Game.zone++; Game.step = 0; boneUsed = false
             later(3.6f) { Meet.check() }
             banner("보스 처치!", 0xFFFFD76A.toInt())
-            // 12구역 문지기를 넘으면 끝이 아니라 탑 안으로: 1층부터 끝없이 올라가요 (방치형이라 결말이 없어요)
-            val enter = Game.zone == ROAD; val again = Game.zone > ROAD && (Game.zone - ROAD) % TOWER_N == 0
-            val fl = floorOf(Game.zone, 0) - 1   // 방금 넘은 층 (10, 20, 30 …)
-            if (Game.zone > ROAD) {   // 10층마다 보스: 큰 보상으로 축복·보호 주문서를 꼭 하나씩
+            // 2027-01-03 끝없는 원정길: 12구역 문지기를 넘어도 탑에는 닿지 않아요. 탑은 또 자라나고 길은 끝없이 이어져요 (방치형이라 결말이 없어요)
+            if (Game.zone > ROAD) {   // 13구역부터 보스마다 큰 보상: 축복·보호 주문서를 꼭 하나씩
                 Game.bless++; Game.protect++; Game.invVer++
-                later(.3f) { toast("i/bless", fl.toString() + "층 돌파 보상 · 축복 주문서 +1 · 보호 주문서 +1", 0xFFFFD76A.toInt()) }
+                later(.3f) { toast("i/bless", "구역 돌파 보상 · 축복 주문서 +1 · 보호 주문서 +1", 0xFFFFD76A.toInt()) }
             }
             later(.9f) { fade = 1f; keepArt(); banner(when {
-                enter -> "탑 안으로! 1층부터 끝없이 올라가요"
-                again -> "탑 " + (fl + 1) + "층 · 다시 " + zone().nm + " · 몬스터가 더 강해져요"
-                inTower() -> "탑 " + (fl + 1) + "층 · " + zone().nm
-                else -> zone().nm + " 도착" }, 0xFFBFE6FF.toInt()) }
-            // 보스를 처음 잡으면 새 강화가 열려요 (구역 수련). 탑의 힘은 탑에 들어설 때, 그 뒤 60층마다
+                Game.zone == ROAD -> "탑은 또 한 뼘 자라났어요 · 원정길은 계속돼요"
+                roundStart() -> round().toString() + "바퀴째 원정길 · " + zone().nm + " · 몬스터가 더 강해져요"
+                else -> (Game.zone + 1).toString() + "구역 " + zone().nm + " 도착" }, 0xFFBFE6FF.toInt()) }
+            // 보스를 처음 잡으면 새 강화가 열려요 (구역 수련). 원정의 힘은 13구역에 들어설 때, 그 뒤 6구역마다
             val zk = Game.ZUPS.indexOfFirst { it.need == Game.zone }
             if (zk >= 0 && !Game.easy) later(2.4f) { banner("새 수련이 열렸어요 · " + Game.ZUPS[zk].nm + " (강화 메뉴)", 0xFFFFD76A.toInt()) }
-            if (Game.lapUpAt(Game.zone) && !Game.easy) later(2.4f) { banner("탑의 힘 " + Game.laps() + "단계! 공격·체력·골드 +" + Game.laps() * 5 + "%", 0xFFFFD76A.toInt()) }
+            if (Game.lapUpAt(Game.zone) && !Game.easy) later(2.4f) { banner("원정의 힘 " + Game.laps() + "단계! 공격·체력·골드 +" + Game.laps() * 5 + "%", 0xFFFFD76A.toInt()) }
             later(3.2f) { rollNow() }
         } else {
             groupLeft--
@@ -619,9 +648,10 @@ object World {
             for (i in 0 until n) later(i * .16f) { if (!m.dead && !dead) { m.lunge = .16f; hurt(m, dmg / n); addFx("hit_spark", 48, 5, 25f, 4, hx + 20, ln - 34, 1.1f, true) } }
             return
         }
-        val w = Sprites["m/" + m.k + "_walk"]; val my = ln - (if (w != null) w.height / 4 * m.sc * .45f else 30f)
-        val T = when (ma.st) { 'n' -> .32f; 't' -> .7f; 'f' -> .55f; else -> .48f } * ((sx - hx) / 260f).coerceIn(.6f, 1.6f)
-        eshots.add(EShot(m, ma, sx - 10, my, hx + 14, ln - 40, T, dmg))
+        // 몸 앞쪽(입·손 쪽)에서 나가요: 예전엔 몸 한가운데에서 나와 몸을 뚫고 나오는 것처럼 보였어요
+        val my = monMid(m); val fx = sx - (Sprites.body(m.k)?.front ?: 10) * m.sc * .7f
+        val T = when (ma.st) { 'n' -> .32f; 't' -> .7f; 'f' -> .55f; else -> .48f } * ((fx - hx) / 260f).coerceIn(.6f, 1.6f)
+        eshots.add(EShot(m, ma, fx, my, hx + 14, ln - 40, T, dmg))
     }
     private fun drawEShots(c: Canvas) {
         for (e in eshots) {
@@ -776,6 +806,7 @@ object World {
         val maxHp = Game.maxHp()
         var walking = false
         if (dead) deadT += dt
+        upT = max(0f, upT - dt); msT = max(0f, msT - dt); bigT = max(0f, bigT - dt)
         goldPopT += dt; if (goldPopT > .7f && goldPop >= 1) { num(hx() + 6, lane() - 122, "+" + Game.fmt(goldPop), 0xFFFFCF4A.toInt(), false); goldPop -= kotlin.math.floor(goldPop); goldPopT = 0f }
         else {
             // 회복: 장비 회복, 붕대, 텃밭
@@ -862,7 +893,7 @@ object World {
         val si = shots.iterator()
         while (si.hasNext()) {
             val s = si.next(); val ma = s.mk
-            val tx = if (s.back) slotX(s.slot) + 20 else s.m.wx - cam; val ty = if (s.back) slotY(s.slot) - 44 else ln - 48
+            val tx = if (s.back) slotX(s.slot) + 20 else s.m.wx - cam; val ty = if (s.back) slotY(s.slot) - 44 else monMid(s.m)
             val dx = tx - s.x; val dy = ty - s.y; val d = hypot(dx, dy)
             val sp = (when (ma?.st) { 'd' -> 520f; 'n' -> 760f; 'o' -> 430f; 't' -> 400f; 'f' -> 460f; else -> 560f }) * dt
             if (s.d0 <= 0f) s.d0 = max(1f, d)
@@ -870,7 +901,7 @@ object World {
             s.tr.add(0, floatArrayOf(s.x, s.y - s.hop)); while (s.tr.size > 6) s.tr.removeAt(s.tr.size - 1)
             if (s.back) { if (d < sp || s.slot >= Game.party.size) { si.remove(); continue } }
             else if (d < sp || s.m.dead) {
-                if (!s.m.dead) { if (ma != null) mateStrike(s.h, s.m, ma) else { if (!s.h.aoe) boom(s.h.ess, tx, ty + 30, .6f); heroStrike(s.h, s.m, 1.0, true) } }
+                if (!s.m.dead) { if (ma != null) mateStrike(s.h, s.m, ma) else { if (!s.h.aoe) boom(s.h.ess, tx, ty, .6f); heroStrike(s.h, s.m, 1.0, true) } }
                 if (ma != null && ma.st == 'd') { s.back = true; s.d0 = 0f; continue }
                 si.remove(); continue
             }
@@ -1049,6 +1080,8 @@ object World {
         drawBg(c)
         val gs = Sprites["e/glow_spark"]
         addP.alpha = 255
+        // 고비 보상: 영웅들 발밑이 잠깐 금빛으로
+        if (msT > 0 && !dead) { addP.alpha = (min(1f, msT) * 200).toInt(); for (i in 0 until Game.party.size) cellAt(c, gs, 32, 0, 0, slotX(i), slotY(i) - 36, 150f, addP); addP.alpha = 255 }
         // 보스 기술 예고: 붉은 원
         mons.firstOrNull { it.warn > 0 }?.let { fill.color = (((.3f + .3f * sin(tod * 20)) * 255).toInt() shl 24) or 0xFF3030; dR.set(hx - 120, ln - 26, hx + 40, ln + 26); c.drawOval(dR, fill) }
         // 아기 펭귄 행렬
@@ -1095,7 +1128,7 @@ object World {
         val ents = ArrayList<E>()
         if (fussStop() && !dead) { drawPile(c); for (i in 0 until min(5, Game.party.size)) { val id = Game.party[i]; val yy = slotY(i); ents.add(E(yy) { drawFuss(c, i, id, yy) }) } }
         else for (i in 0 until min(5, Game.party.size)) { val id = Game.party[i]; val yy = slotY(i); if (shots.any { it.mk != null && it.mk!!.st == 'd' && it.slot == i }) continue; ents.add(E(yy) { drawHero(c, i, id, slotX(i), yy) }) }
-        for (m in mons) ents.add(E(ln + (if (m.kind == 'b') 6 else 0) + m.oy) { drawMon(c, m) })
+        for (m in mons) ents.add(E(monY(m)) { drawMon(c, m) })
         ents.sortBy { it.y }; ents.forEach { it.f() }
         if (fussing()) drawFussTalk(c)
         if (shield && !fzd) { addP.alpha = 120; cellAt(c, gs, 32, 0, 3, hx, ln - 40, 110f, addP); addP.alpha = 255 }
@@ -1107,7 +1140,7 @@ object World {
                     'd' -> { val w = Sprites["m/" + s.h.id.removePrefix("m_") + "_walk"]
                         s.tr.forEachIndexed { i, p -> if (i % 2 == 1) { fill.color = 0xFFFFFFFF.toInt(); fill.alpha = 70 - i * 10; c.drawRect(p[0] - 26, p[1] + 14, p[0] - 14, p[1] + 26, fill) } }; fill.alpha = 255
                         sheet(c, w, (tod * 14).toInt() % frames(w), if (s.back) 1 else 2, s.x - 20, s.y + 44 - s.hop, 2f) }
-                    else -> { val ang = Math.toDegrees(atan2((ln - 48 - s.y).toDouble(), (s.m.wx - cam - s.x).toDouble())).toFloat()
+                    else -> { val ang = Math.toDegrees(atan2((monMid(s.m) - s.y).toDouble(), (s.m.wx - cam - s.x).toDouble())).toFloat()
                         shotArt(c, ma, s.x, yy, ang, s.tr, ma.st == 'f') }
                 }
                 continue
@@ -1115,7 +1148,7 @@ object World {
             GLOW[s.h.id]?.let { glow(c, s.x, s.y, 90f, it, .6f) }
             val pm = skm(s.h.id, "proj")
             if (pm != null) {
-                val ang = Math.toDegrees(atan2((ln - 48 - s.y).toDouble(), (s.m.wx - cam - s.x).toDouble())).toFloat()
+                val ang = Math.toDegrees(atan2((monMid(s.m) - s.y).toDouble(), (s.m.wx - cam - s.x).toDouble())).toFloat()
                 drawSk(c, Sprites["sk/" + s.h.id + "_proj"], pm, ((tod * pm.fps).toInt()) % pm.n, s.x, s.y, ang - pm.ang, 1f); continue
             }
             s.tr.forEachIndexed { i, p -> addP.alpha = ((.5f - i * .08f).coerceAtLeast(0f) * 255).toInt(); cellAt(c, gs, 32, 0, s.h.ess, p[0], p[1], 22f - i * 3, addP) }
@@ -1125,7 +1158,8 @@ object World {
             if (e.follow >= 0) { e.x = slotX(e.follow); e.y = slotY(e.follow) - 36 }
             val flat = e.key.endsWith("_sk")
             if (flat) { c.save(); c.scale(1f, .62f, e.x, lane() - 8) }
-            skP.alpha = e.al
+            // 끝 네 칸은 천천히 흐려지며 사라져요: 마지막 칸이 진한 효과가 뚝 없어지던 것 (2027-01-03)
+            val left = e.m.n - e.t * e.m.fps; skP.alpha = (e.al * (left / 4f).coerceIn(0f, 1f)).toInt()
             drawSk(c, Sprites[e.key], e.m, min(e.m.n - 1, (e.t * e.m.fps).toInt()), e.x, e.y, e.rot, e.sc)
             if (flat) c.restore()
             skP.alpha = 255
@@ -1155,6 +1189,11 @@ object World {
                 else -> cellAt(c, cs, 32, ((tod * 16 + co.x).toInt() % 8 + 8) % 8, 0, co.x, co.y, 20f, pix)
             }
         }
+        if (bigT > 0 && !wallpaper) Sprites["u/big_ok"]?.let { b ->   // 대성공 도장: 툭 커졌다 제자리, 마지막에 사라져요
+            val t = 1.7f - bigT; val k = max(1f, floor(vw * scale * .56f / b.width)) / scale * (if (t < .12f) .6f + t / .12f * .55f else if (t < .22f) 1.15f - (t - .12f) / .1f * .15f else 1f)
+            val cx = vw / 2; val cy = (lane() - 190) * Z
+            pix.alpha = (min(1f, bigT / .3f) * 255).toInt()
+            dR.set(cx - b.width * k / 2, cy - b.height * k / 2, cx + b.width * k / 2, cy + b.height * k / 2); c.drawBitmap(b, null, dR, pix); pix.alpha = 255 }
         for (n in nums) {
             val p = n.t / .9f; val sz = (if (n.big) 18f else 13f) * (if (n.t < .08f) 1.3f else 1f) * (if (wallpaper) .6f else 1f)
             val a = if (p > .7f) (1 - p) / .3f else 1f
@@ -1468,9 +1507,17 @@ object World {
         val a = when (s.st) { "atk" -> "attack"; "walk" -> "walk"; else -> "idle" }
         val fps = when (a) { "attack" -> s.fps; "walk" -> 16f; else -> 6f }
         val img = hs(id, a)
+        val wt = if (i == 0) Game.wTier() else 0; val au = Sprites["u/aura"]; val fr = (tod * 10).toInt() % 6
+        if (wt >= 2 && au != null) {   // 푸른·금빛 불꽃이 리더 몸 뒤에서 일렁여요
+            glow(c, x, y - 40, 70f, if (wt == 3) 0xFFD23F else 0x78C8FF, .3f + .06f * sin(tod * 5))
+            cellAt(c, au, 24, fr, wt - 1, px2(x - 16), px2(y - 40), 48f, upAuraP); cellAt(c, au, 24, (fr + 3) % 6, wt - 1, px2(x + 14), px2(y - 36), 48f, upAuraP)
+            if (wt == 3) { cellAt(c, au, 24, (fr + 1) % 6, 2, px2(x - 2), px2(y - 64), 48f, upAuraP); cellAt(c, au, 24, (fr + 4) % 6, 2, px2(x + 26), px2(y - 58), 48f, upAuraP) } }
         heroSheet(c, id, a, if (a == "attack") min(frames(img) - 1, (s.t * fps).toInt()) else (s.t * fps).toInt() % frames(img), x, y, sc)
         // 물에 사는 몬스터 동료: 땅 위에서는 물방울 속에 떠서 따라와요 (2027-01-03)
         if (Data.isMate(id) && RoadMon.SWIM.contains(id.substring(2)) && img != null) { val r = img.height / 4 * sc * .3f; val cy = y - img.height / 4 * sc * .3f + sin(tod * 2 + i) * 2; fill.color = 0x2E9FD8FF; c.drawCircle(x, cy, r, fill); entP.strokeWidth = 1.5f / Z; entP.color = 0x99CFEFFF.toInt(); c.drawCircle(x, cy, r, entP); fill.color = 0xB0FFFFFF.toInt(); c.drawCircle(x - r * .45f, cy - r * .5f, r * .12f, fill) }
+        if (wt >= 1 && au != null) cellAt(c, au, 24, fr, 0, px2(x + 4), px2(y - 70), 48f, pix)   // 하얀 반짝이 (Lv 10부터)
+        if (wt >= 2 && a == "attack") Sprites["u/slash"]?.let { sl -> val f = (s.t * fps).toInt() - 1
+            if (f in 0..3) cellAt(c, sl, 48, f, wt - 2, px2(x + 44), px2(y - 50), 96f, pix) }
         // 지팡이 끝 빛 (새 그림 영웅): 공격할 때는 지팡이를 따라가며 밝아져요
         GLOW[id]?.takeIf { (Game.skinOn[id] ?: 0) == 0 }?.let { gc ->
             val f = (s.t * fps).toInt(); if (a == "attack" && f in 1..6) glow(c, x + GX[f - 1], y - GY[f - 1], 60f, gc, .5f) else glow(c, x + 26, y - 84, 42f + 3 * sin(tod * 7 + i), gc, .34f) }
@@ -1530,18 +1577,19 @@ object World {
     }
     private fun drawMon0(c: Canvas, m: Mon) {
         val x = m.wx - cam - (if (m.lunge > 0) 16 * sin(m.lunge / .16f * PI.toFloat()) else 0f) + (if (m.stg > 0) sin(m.stg * 26) * 3 * min(1f, m.stg) else 0f)
-        val y = lane() + (if (m.kind == 'b') 6 else 0) + m.oy
+        val y = monY(m)   // 발이 땅에 닿게 (예전엔 보스만 +6 으로 맞추고 정예는 2도트 떠 있었어요)
         val w = Sprites["m/" + m.k + "_walk"] ?: return
-        val d = w.height / 4 * m.sc
+        val bd = Sprites.body(m.k); val d = (bd?.cell0 ?: w.height / 4) * m.sc; val topY = monTop(m)
         if (m.dead) { sheet(c, Sprites["m/" + m.k + "_death"], (m.dt * 10).toInt(), 1, x, y, m.sc); return }
-        shadow(c, x, y, d * .3f)
-        if (m.kind == 'b') { addP.alpha = ((.25f + .1f * sin(tod * 4)) * 255).toInt(); cellAt(c, Sprites["e/glow_spark"], 32, 0, 0, x, y - d * .55f, d * 1.1f, addP); addP.alpha = 255 }
+        // 그림자는 땅(lane)에: 떠 있는 몬스터도 그림자는 바닥에, 폭은 몸 너비에 맞춰요
+        shadow(c, x + ((bd?.back ?: 0) - (bd?.front ?: 0)) * .5f * m.sc, lane() + m.oy, if (bd != null) ((bd.front + bd.back) * .42f * m.sc).coerceIn(10f, d * .34f) else d * .3f)
+        if (m.kind == 'b') { addP.alpha = ((.25f + .1f * sin(tod * 4)) * 255).toInt(); cellAt(c, Sprites["e/glow_spark"], 32, 0, 0, x, (y + topY) / 2, d * 1.1f, addP); addP.alpha = 255 }
         if (m.stg > 0) {   // 휘청: 맞은 자세로 좌우로 기우뚱
             c.save(); c.rotate(sin(tod * 9) * 7, x, y); sheet(c, Sprites["m/" + m.k + "_hit"], 0, 1, x, y, m.sc)
             if (m.wf > 0 && Game.optFlash) sheet(c, Sprites["m/" + m.k + "_hit"], 0, 1, x, y, m.sc, whiteP)
             c.restore()
         }
-        else if (m.ht > 0) { sheet(c, Sprites["m/" + m.k + "_hit"], 0, 1, x, y, m.sc); if (m.wf > 0 && Game.optFlash) sheet(c, Sprites["m/" + m.k + "_hit"], 0, 1, x, y, m.sc, whiteP) }
+        else if (m.ht > 0) { sheet(c, Sprites["m/" + m.k + "_hit"], if (m.ht > .05f) 0 else 1, 1, x, y, m.sc); /* 번쩍(흰) → 붉게 한 번: 하얀 그림만 남던 것 */ if (m.wf > 0 && Game.optFlash) sheet(c, Sprites["m/" + m.k + "_hit"], 0, 1, x, y, m.sc, whiteP) }
         else {
             // 새 그림 몬스터는 공격 동작이 따로 있어요: 치기 직전에 힘을 모으고(0~2칸) 달려들며 내리쳐요(3~7칸)
             val at = if (m.frz > 0) null else Sprites["m/" + m.k + "_attack"]
@@ -1550,16 +1598,16 @@ object World {
             else if (at != null && m.cd < .3f) sheet(c, at, ((.3f - m.cd) / .1f).toInt().coerceIn(0, 2), 1, x, y, m.sc)
             else sheet(c, w, if (m.frz > 0) 0 else (m.t * (if (frames(w) >= 8) 14 else 7)).toInt() % frames(w), 1, x, y, m.sc)
         }
-        if (m.sw > 0) Data.mateAtk[m.k]?.let { glow(c, x, y - d * .45f, d * .7f, it.col.takeIf { k -> k != 0xFFFFFFFF.toInt() } ?: 0xFFFFD9A0.toInt(), .35f + .3f * sin(tod * 24)) }
-        if (m.frz > 0) { addP.alpha = 110; cellAt(c, Sprites["e/glow_spark"], 32, 0, 3, x, y - d * .4f, d * .8f, addP); addP.alpha = 255 }
-        if (m.psnT > 0) { addP.alpha = 90; cellAt(c, Sprites["e/glow_spark"], 32, 0, 1, x, y - d * .4f, d * .6f, addP); addP.alpha = 255 }
+        if (m.sw > 0) Data.mateAtk[m.k]?.let { glow(c, x, (y + topY) / 2, d * .7f, it.col.takeIf { k -> k != 0xFFFFFFFF.toInt() } ?: 0xFFFFD9A0.toInt(), .35f + .3f * sin(tod * 24)) }
+        if (m.frz > 0) { addP.alpha = 110; cellAt(c, Sprites["e/glow_spark"], 32, 0, 3, x, (y + topY) / 2, d * .8f, addP); addP.alpha = 255 }
+        if (m.psnT > 0) { addP.alpha = 90; cellAt(c, Sprites["e/glow_spark"], 32, 0, 1, x, (y + topY) / 2, d * .6f, addP); addP.alpha = 255 }
         if ((m.kind != 'b' || wallpaper) && m.hp < m.max) {
-            val u = 1f / Z; val bw = (if (m.kind == 'b') 36 else 18) * u; val ty = y - d * .78f
+            val u = 1f / Z; val bw = (if (m.kind == 'b') 36 else 18) * u; val ty = topY - 7 * u   // 머리 바로 위 (예전엔 칸 크기로 정해 작은 몬스터는 붕 떠 있었어요)
             fill.color = 0xCC000000.toInt(); c.drawRect(x - bw / 2 - u, ty - u, x + bw / 2 + u, ty + 3 * u, fill)
             fill.color = if (m.kind == 'e') 0xFFFFB340.toInt() else 0xFFFF5A4E.toInt(); c.drawRect(x - bw / 2, ty, x - bw / 2 + bw * (m.hp / m.max).toFloat(), ty + 2 * u, fill)
         }
-        if (m.kind == 'e') outlined(c, m.nm, x, y - d * .78f - 4 / Z, 8.5f / Z, 0xFFFFB36B.toInt(), Paint.Align.CENTER, 2.5f / Z)
-        if (m.stg > 0) dazeStars(c, x, y - d * (if (m.kind == 'b') .72f else .86f) - (if (m.kind == 'e') 10 / Z else 0f), d * .24f, 3f / Z)
+        if (m.kind == 'e') outlined(c, m.nm, x, topY - 7 / Z - 4 / Z, 8.5f / Z, 0xFFFFB36B.toInt(), Paint.Align.CENTER, 2.5f / Z)
+        if (m.stg > 0) dazeStars(c, x, topY + 4 / Z - (if (m.kind == 'e') 18 / Z else if (m.kind == 'b' && !wallpaper) 0f else 8 / Z), d * .24f, 3f / Z)
     }
 
     private fun mmss(ms: Long): String { val s = ms / 1000; return (s / 60).toString() + ":" + String.format("%02d", s % 60) }
@@ -1567,9 +1615,9 @@ object World {
     private fun drawHudWp(c: Canvas) {
         // 홈 화면: 나무 줄 위에 작은 한 줄만 (지역 · 전투 n/10). 골드·피버는 앱에서
         val gy = (gTop() - 240) * Z; val z = zone()
-        // 탑 안은 뒤 그림이 촘촘해서 한 줄 글씨 뒤에 어두운 띠를 깔아요 (2026-12-28 시계탑 글씨가 톱니와 겹쳤어요)
-        if (inTower()) { scrimP.shader = LinearGradient(0f, 0f, vw * .85f, 0f, intArrayOf(0xD9000000.toInt(), 0xB3000000.toInt(), 0x00000000), floatArrayOf(0f, .6f, 1f), Shader.TileMode.CLAMP); c.drawRect(0f, gy - 17, vw * .85f, gy + 7, scrimP) }
-        outlined(c, (if (inTower()) "탑 " + floorOf() + "층 " + z.nm + wxName() + " · 보스 " + (floorOf(Game.zone, 9)) + "층" else (Game.zone + 1).toString() + "구역 " + z.nm + wxName() + " · 전투 " + (Game.step + 1) + "/10"), 12f, gy, 10.5f, 0xFFEDE3CC.toInt(), Paint.Align.LEFT, 3f)
+        // 실내 그림(회랑·서고·시계탑)은 뒤가 촘촘해서 한 줄 글씨 뒤에 어두운 띠를 깔아요 (2026-12-28 시계탑 글씨가 톱니와 겹쳤어요)
+        if (dimBg()) { scrimP.shader = LinearGradient(0f, 0f, vw * .85f, 0f, intArrayOf(0xD9000000.toInt(), 0xB3000000.toInt(), 0x00000000), floatArrayOf(0f, .6f, 1f), Shader.TileMode.CLAMP); c.drawRect(0f, gy - 17, vw * .85f, gy + 7, scrimP) }
+        outlined(c, zTitle() + wxName() + " · 전투 " + (Game.step + 1) + "/10", 12f, gy, 10.5f, 0xFFEDE3CC.toInt(), Paint.Align.LEFT, 3f)
         // 8시간 가득: 짧은 표시 한 줄 + 처음 한 번 알림 띠
         if (Game.idleFull()) { outlined(c, "골드 가득 · 앱을 열어 짐을 내려 주세요", 12f, gy + 14f, 9.5f, 0xFFFFCF4A.toInt(), Paint.Align.LEFT, 3f)
             if (!fullShown) { fullShown = true; banner("골드가 꽉 찼어요! 앱을 열어 받아 가세요", 0xFFFFCF4A.toInt()) } } else fullShown = false
@@ -1587,9 +1635,9 @@ object World {
         if (wallpaper) { drawHudWp(c); return }
         val t0 = top
         val z = zone()
-        // 2026-12-28 탑 안은 위쪽 벽 그림(큰 시계, 톱니, 책장)이 밝아서 글씨 뒤를 위에서 아래로 어둡게 깔아요
-        if (inTower()) { scrimP.shader = LinearGradient(0f, t0 + 40, 0f, t0 + 190, intArrayOf(0xE6000000.toInt(), 0x99000000.toInt(), 0x00000000), floatArrayOf(0f, .45f, 1f), Shader.TileMode.CLAMP); c.drawRect(0f, t0 - 40, vw, t0 + 190, scrimP) }
-        outlined(c, (if (inTower()) "탑 " + floorOf() + "층 · " + z.nm else (Game.zone + 1).toString() + "구역 · " + z.nm) + wxName(), 14f, t0 + 26, 15f, 0xFFE8DCC0.toInt(), Paint.Align.LEFT, 3f, Sprites.title)
+        // 2026-12-28 실내 그림(큰 시계, 톱니, 책장)은 위쪽이 밝아서 글씨 뒤를 위에서 아래로 어둡게 깔아요
+        if (dimBg()) { scrimP.shader = LinearGradient(0f, t0 + 40, 0f, t0 + 190, intArrayOf(0xE6000000.toInt(), 0x99000000.toInt(), 0x00000000), floatArrayOf(0f, .45f, 1f), Shader.TileMode.CLAMP); c.drawRect(0f, t0 - 40, vw, t0 + 190, scrimP) }
+        outlined(c, zTitle() + wxName(), 14f, t0 + 26, 15f, 0xFFE8DCC0.toInt(), Paint.Align.LEFT, 3f, Sprites.title)
         outlined(c, "영웅 레벨 " + Game.hl, vw - 14, t0 + 24, 13f, 0xFFC4CAD6.toInt(), Paint.Align.RIGHT, 3f)
         fill.color = 0x88000000.toInt(); c.drawRect(vw - 106, t0 + 30, vw - 14, t0 + 35, fill)
         fill.color = 0xFFC9A85E.toInt(); c.drawRect(vw - 106, t0 + 30, vw - 106 + 92 * min(1.0, Game.xp / Game.xpNeed()).toFloat(), t0 + 35, fill)
