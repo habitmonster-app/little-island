@@ -190,7 +190,7 @@ object World {
     /** 대성공: 가운데 큰 도장 + 동전 터짐 + 작은 종소리 */
     fun bigFx() {
         if (dead) return
-        bigT = 1.7f; shake = max(shake, .3f); Sfx.lvup()
+        bigT = 1.7f; shake = max(shake, .12f); Sfx.lvup()   // 힐링 게임이라 흔들림은 살짝만
         addFx("coin_burst", 192, 12, 14f, 0, hx() + 10, lane() - 60, 1.1f, false)
         for (i in 0 until Game.party.size) later(i * .06f) { addFx("hit_spark", 48, 5, 18f, 4, slotX(i), slotY(i) - 50, 2.4f, true) }
     }
