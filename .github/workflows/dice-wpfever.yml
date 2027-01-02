@@ -6,6 +6,9 @@ on:
     paths: ["dice-march/app/**", ".github/workflows/dice-wpfever.yml", ".github/wpfever.sh"]
   workflow_dispatch: {}
 
+permissions:
+  contents: write
+
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -44,3 +47,11 @@ jobs:
         with:
           name: shots
           path: wf/
+      - name: 사진을 릴리스에도 올리기
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd wf && zip -q ../wf.zip * && cd ..
+          gh release view dice-wpfever >/dev/null 2>&1 || gh release create dice-wpfever --prerelease --title "배경화면 조용하게 사진" --notes "시험 사진" --target ${{ github.sha }}
+          gh release upload dice-wpfever wf.zip --clobber
