@@ -705,8 +705,9 @@ object World {
         start()
         val dt = if (lastMs == 0L) .016f else min(.05f, (nowMs - lastMs) / 1000f)
         lastMs = nowMs
-        if (hitP > 0) { hitP -= dt; update(dt * .08f) } else update(dt)
+        repeat(ff) { if (hitP > 0) { hitP -= dt; update(dt * .08f) } else update(dt) }
     }
+    var ff = 1   // 시험용: 게임 시간 배속 (Pace)
 
     /** 오늘의 현상금 보스: 지금 싸우던 몬스터를 치우고, 보통 보스보다 센 보스가 와요. 60초 안에 잡아야 해요 */
     var bountyT = 0f
