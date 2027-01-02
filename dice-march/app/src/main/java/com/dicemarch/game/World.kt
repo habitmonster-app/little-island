@@ -159,7 +159,9 @@ object World {
     private val flowers = ArrayList<FloatArray>()  // [남은 횟수, 다음까지]
     private var checkT = 1f; private var groupLeft = 0
 
-    fun zone() = ZONES[zi()]
+    /** 시험용: 새 길 몬스터를 예전 배경 위에서 (MainActivity extra road=autumn 등, RoadMon.test) */
+    var dbgZone: Zone? = null
+    fun zone() = dbgZone ?: ZONES[zi()]
     private fun hx() = ww * .3f
     private fun lane() = wh * (if (wallpaper) .56f else .7f)   // 2026-12-22 사용자: 홈 화면에서 땅이 세로로 너무 길다 → 전투 줄을 조금 내리고 아래는 일찍 어둡게
     private fun has(id: String) = Game.party.contains(id)
@@ -1467,6 +1469,8 @@ object World {
         val fps = when (a) { "attack" -> s.fps; "walk" -> 16f; else -> 6f }
         val img = hs(id, a)
         heroSheet(c, id, a, if (a == "attack") min(frames(img) - 1, (s.t * fps).toInt()) else (s.t * fps).toInt() % frames(img), x, y, sc)
+        // 물에 사는 몬스터 동료: 땅 위에서는 물방울 속에 떠서 따라와요 (2027-01-03)
+        if (Data.isMate(id) && RoadMon.SWIM.contains(id.substring(2)) && img != null) { val r = img.height / 4 * sc * .3f; val cy = y - img.height / 4 * sc * .3f + sin(tod * 2 + i) * 2; fill.color = 0x2E9FD8FF; c.drawCircle(x, cy, r, fill); entP.strokeWidth = 1.5f / Z; entP.color = 0x99CFEFFF.toInt(); c.drawCircle(x, cy, r, entP); fill.color = 0xB0FFFFFF.toInt(); c.drawCircle(x - r * .45f, cy - r * .5f, r * .12f, fill) }
         // 지팡이 끝 빛 (새 그림 영웅): 공격할 때는 지팡이를 따라가며 밝아져요
         GLOW[id]?.takeIf { (Game.skinOn[id] ?: 0) == 0 }?.let { gc ->
             val f = (s.t * fps).toInt(); if (a == "attack" && f in 1..6) glow(c, x + GX[f - 1], y - GY[f - 1], 60f, gc, .5f) else glow(c, x + 26, y - 84, 42f + 3 * sin(tod * 7 + i), gc, .34f) }
@@ -1497,7 +1501,30 @@ object World {
             if (front) { fill.color = Color.WHITE; c.drawRect(cx, cy, cx + u, cy + u, fill) }
         }
     }
+    private val entP = Paint().apply { isAntiAlias = true; style = Paint.Style.STROKE }
+    /**
+     * 새 길 몬스터 등장 (2027-01-03, RoadMon.ENT): f 높이서 날아 내려와요, r 물(땅) 속에서 솟아올라요(그 전엔 물결만), d 천장에서 실을 타고 내려와요.
+     * 화면 오른쪽에서 다가오는 동안만 달라지고, 싸울 자리에 오면 보통 몬스터와 같아요
+     */
     private fun drawMon(c: Canvas, m: Mon) {
+        val en = RoadMon.ENT[m.k]
+        if (en == null || m.dead) { drawMon0(c, m); return }
+        val x = m.wx - cam; val y = lane() + (if (m.kind == 'b') 6 else 0) + m.oy
+        val d = (Sprites["m/" + m.k + "_walk"]?.height ?: 192) / 4 * m.sc; val u = 1f / Z
+        c.save()
+        when (en) {
+            'f' -> { val k = ((x - ww * .5f) / (ww * .52f)).coerceIn(0f, 1f); c.translate(0f, -k * k * 90f) }
+            'r' -> {
+                val e = ((ww * .9f - x) / (ww * .14f)).coerceIn(0f, 1f)
+                if (e < 1f) { entP.strokeWidth = 2f * u; entP.color = 0xFFCFE8FF.toInt(); for (q in 0..1) { val ph = (tod * 1.4f + q * .5f) % 1f; val r = d * (.18f + ph * .4f + e * .2f); entP.alpha = ((1 - ph) * (1 - e * .5f) * 170).toInt(); c.drawOval(x - r, y - r * .16f, x + r, y + r * .16f, entP) } }
+                if (e <= 0f) { c.restore(); return }
+                c.clipRect(x - d * 2, -4000f, x + d * 2, y + 1.5f * u); c.translate(0f, (1 - e) * (1 - e) * d * .95f)
+            }
+            'd' -> { val e = ((ww * .95f - x) / (ww * .22f)).coerceIn(0f, 1f); val off = -(1 - e) * (1 - e) * y; entP.strokeWidth = 1.2f * u; entP.color = 0xAAC8D0E8.toInt(); c.drawLine(x + 2 * u, 0f, x + 2 * u, y + off - d * .8f, entP); c.translate(0f, off) }
+        }
+        drawMon0(c, m); c.restore()
+    }
+    private fun drawMon0(c: Canvas, m: Mon) {
         val x = m.wx - cam - (if (m.lunge > 0) 16 * sin(m.lunge / .16f * PI.toFloat()) else 0f) + (if (m.stg > 0) sin(m.stg * 26) * 3 * min(1f, m.stg) else 0f)
         val y = lane() + (if (m.kind == 'b') 6 else 0) + m.oy
         val w = Sprites["m/" + m.k + "_walk"] ?: return

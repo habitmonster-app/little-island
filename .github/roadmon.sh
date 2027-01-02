@@ -1,0 +1,21 @@
+#!/bin/bash
+# 새 길 몬스터 화면 (에뮬레이터 안에서): 장소마다 보통 몬스터 · 정예 · 보스, 동료 3마리
+mkdir -p mn
+adb install -r dm.apk
+declare -A MT=( [autumn]="m_acorn_sprite,m_maple_fox,m_moon_owl" [mount]="m_goat_warrior,m_cloud_sheep,m_rock_eagle" [reed]="m_lotus_bud,m_firefly,m_heron" [beach]="m_hermit_crab,m_starfish,m_baby_seal" [boat]="m_lamp_angler,m_dolphin,m_flying_fish" [cave]="m_crystal_newt,m_glow_worm,m_lamp_snail" )
+for R in autumn mount reed beach boat cave; do
+  for ST in 1 4 9; do
+    A="-n com.dicemarch.game/.MainActivity --es demo 2 --es zone 3 --es road $R --es step $ST --es wx clear --es bhp 4 --es party bolt,serin,${MT[$R]}"
+    adb logcat -c
+    adb shell am start $A; sleep 3
+    adb shell screenrecord --time-limit 14 /sdcard/${R}_$ST.mp4 &
+    for k in $(seq -w 1 14); do adb exec-out screencap -p > mn/${R}_${ST}_$k.png; sleep .8; done
+    wait; adb pull /sdcard/${R}_$ST.mp4 mn/ || true
+    adb logcat -d -s AndroidRuntime:E > mn/crash_${R}_$ST.txt || true
+    adb shell am force-stop com.dicemarch.game
+  done
+done
+adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es zone 3 --es road boat --es step 9 --es wx clear --es party bolt,serin,${MT[boat]}; sleep 6
+for k in 1 2 3 4 5 6; do adb exec-out screencap -p > mn/wp_$k.png; sleep 1.5; done
+adb shell am force-stop com.dicemarch.game
+adb logcat -d -s AndroidRuntime:E > mn/crash.txt || true

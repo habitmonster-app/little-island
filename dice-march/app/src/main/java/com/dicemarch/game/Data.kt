@@ -160,9 +160,39 @@ object Data {
         A("steam_hound", 'd', "증기 돌진", "증기를 뿜으며 들이받아요.", 1.1)
         A("tin_soldier", 'n', "양철 창", "양철 창을 던져 한 마리를 세게 찔러요.", 1.15, col = 0xFFD8E0E8.toInt())
         A("spark_wisp", 'f', "불꽃 튀기기", "불꽃을 날려요. 옆의 적도 많이 맞아요.", .8, splash = .6, col = 0xFFFFB84A.toInt())
-        val way = mapOf('d' to "몸으로 부딪치기", 'n' to "침 쏘기", 'o' to "구슬 쏘기", 't' to "높이 던지기", 'f' to "불덩이")
-        val bon = listOf("이동 속도 +6%", "공격 속도 +5%", "골드 +15%", "체력 +20%", "피해 +8%", "경험치 +8%")
-        for ((zi, z) in World.ZONES.withIndex()) for (m in z.n) {
+        // 2027-01-03 새 길 1묶음 (RoadMon, tools/monpix5.py): 단풍 숲길 · 구름 위 산길 · 반딧불 갈대늪 · 달빛 바닷가 · 밤바다 뱃길 · 등불 동굴
+        A("acorn_sprite", 'd', "도토리 박치기", "몸을 동그랗게 굴려 부딪쳐요.", 1.0)
+        A("maple_fox", 'o', "여우불", "단풍빛 여우불로 적을 3초 동안 태워요.", .75, psn = .3, col = 0xFFFF9A4A.toInt())
+        A("leaf_hedgehog", 'd', "가시 구르기", "몸을 말아 굴러가 세 번 찔러요.", .37, hits = 3)
+        A("moon_owl", 'o', "달빛 깃털", "달빛 깃털로 적을 잠깐 굳게 해요.", .9, frz = .4f, col = 0xFFFFF0C0.toInt())
+        A("goat_warrior", 'n', "산양 창 던지기", "창을 곧게 던져 한 마리를 세게 찔러요.", 1.15, col = 0xFFC8D0E0.toInt())
+        A("rock_eagle", 'd', "급강하", "높이서 내리꽂혀 크게 한 번 할퀴어요.", 1.15)
+        A("cloud_sheep", 'd', "몽글 박치기", "구름 털로 부딪쳐 적을 잠깐 굳게 해요.", .85, frz = .4f)
+        A("pebble_spirit", 't', "조약돌 던지기", "조약돌을 높이 던져요. 옆의 적도 조금 맞아요.", .9, splash = .4, col = 0xFF9A9AAA.toInt())
+        A("blue_wisp", 'o', "푸른 불꽃", "푸른 불꽃으로 적을 3초 동안 태워요.", .75, psn = .3, col = 0xFF6AD0FF.toInt())
+        A("lotus_bud", 'o', "꽃잎 빛", "꽃잎을 열고 빛 구슬을 쏴요. 한 마리에게 세요.", 1.1, col = 0xFFFFF0A0.toInt())
+        A("firefly", 'n', "반짝 침", "반짝이는 침을 쏴서 적을 잠깐 묶어요.", .85, frz = .4f, col = 0xFFD8FF6A.toInt())
+        A("heron", 'd', "부리 찌르기", "긴 부리로 크게 한 번 찔러요.", 1.15)
+        A("hermit_crab", 'd', "소라 집게", "큰 집게로 두 번 집어요.", .55, hits = 2)
+        A("starfish", 'd', "별 굴리기", "바퀴처럼 굴러와 세 번 부딪쳐요.", .37, hits = 3)
+        A("pearl_clam", 'o', "진주 쏘기", "입을 열어 진주를 쏴요. 한 마리에게 세요.", 1.1, col = 0xFFF8F4FF.toInt())
+        A("baby_seal", 't', "물방울 공", "물방울 공을 통 던져요. 옆의 적도 많이 맞아요.", .8, splash = .6, col = 0xFFBFE8FF.toInt())
+        A("flying_fish", 'd', "날치 돌진", "물 위를 날아와 부딪쳐요.", 1.0)
+        A("lamp_angler", 'o', "등불 홀리기", "등불 빛으로 적을 잠깐 굳게 해요.", .9, frz = .4f, col = 0xFFFFE08A.toInt())
+        A("dolphin", 'd', "물살 박치기", "뛰어올라 두 번 부딪쳐요.", .55, hits = 2)
+        A("sea_gull", 'n', "깃털 날리기", "날카로운 깃털을 곧게 날려요.", 1.1, col = 0xFFF0F0F4.toInt())
+        A("crystal_newt", 'n', "수정 가시", "수정 가시를 쏴서 적을 잠깐 굳게 해요.", .85, frz = .4f, col = 0xFF8ADCFF.toInt())
+        A("glow_worm", 'o', "초록 빛방울", "빛방울을 떨어뜨려 서서히 아프게 해요.", .6, psn = .5, col = 0xFFA8FFB0.toInt())
+        A("stalag_imp", 'd', "뾰족 찌르기", "뾰족한 끝으로 크게 한 번 찔러요.", 1.2)
+        A("lamp_snail", 'f', "등불 불씨", "등불 불씨를 날려요. 옆의 적도 많이 맞아요.", .8, splash = .6, col = 0xFFFFD27A.toInt())
+        addMates(World.ZONES)
+    }
+    private val way = mapOf('d' to "몸으로 부딪치기", 'n' to "침 쏘기", 'o' to "구슬 쏘기", 't' to "높이 던지기", 'f' to "불덩이")
+    private val bon = listOf("이동 속도 +6%", "공격 속도 +5%", "골드 +15%", "체력 +20%", "피해 +8%", "경험치 +8%")
+    /** 구역의 보통 몬스터마다 동료 하나 (새 길이 ZONES 에 들어오면 저절로 생겨요) */
+    fun addMates(zones: List<World.Zone>) {
+        for (z in zones) for (m in z.n) {
+            if (heroById.containsKey("m_" + m.first)) continue
             val ma = mateAtk[m.first]
             val h = Hero("m_" + m.first, m.second, z.nm + " 몬스터", "", ma?.nm ?: "몸으로 부딪치기", way[ma?.st] ?: "근접", z.c, .6, 1.2, false,
                 if (z.bt == 3) 120.0 else 100.0, if (z.bt == 4) 8.0 else 0.0, if (z.bt == 1) 5.0 else 0.0, 0.0, if (z.bt == 2) 15.0 else 0.0, if (z.bt == 5) 8.0 else 0.0, if (z.bt == 0) 6.0 else 0.0,
