@@ -705,6 +705,7 @@ object World {
         start()
         val dt = if (lastMs == 0L) .016f else min(.05f, (nowMs - lastMs) / 1000f)
         lastMs = nowMs
+        Pace.frame(dt, ff)
         repeat(ff) { if (hitP > 0) { hitP -= dt; update(dt * .08f) } else update(dt) }
     }
     var ff = 1   // 시험용: 게임 시간 배속 (Pace)

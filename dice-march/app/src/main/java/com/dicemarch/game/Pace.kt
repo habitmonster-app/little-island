@@ -25,12 +25,14 @@ object Pace {
         val l = hms(gt) + "\t" + kind + "\tz" + (Game.zone + 1) + "-" + Game.step + "\tlv" + Game.lv.joinToString("/") + "\tg" + Game.fmt(Game.gold) +
             "\tgps" + Game.fmt(Game.gps) + "\town" + Game.owned.count { !Data.isMate(it) } + "+" + Game.owned.count { Data.isMate(it) } +
             "\tparty" + Game.party.joinToString(",") + "\ttabs" + Game.tabsSeen + "\ttree" + Tree.total() + "\tcry" + Game.crystals.toLong() +
-            "\tst" + Game.stones.toLong() + "\tloss" + losses + "\tbuys" + buys + "\thl" + Game.hl + "\tdmg" + Game.fmt(Game.dmg()) + "\thp" + Game.fmt(Game.maxHp()) + "\tmhp" + Game.fmt(Game.mHp(Game.zone * 10 + Game.step)) + "\tmatk" + Game.fmt(Game.mAtk(Game.zone * 10 + Game.step)) + "\treal" + (android.os.SystemClock.uptimeMillis() / 1000) + "\t" + msg
+            "\tst" + Game.stones.toLong() + "\tloss" + losses + "\tbuys" + buys + "\thl" + Game.hl + "\tdmg" + Game.fmt(Game.dmg()) + "\thp" + Game.fmt(Game.maxHp()) + "\tmhp" + Game.fmt(Game.mHp(Game.zone * 10 + Game.step)) + "\tmatk" + Game.fmt(Game.mAtk(Game.zone * 10 + Game.step)) + "\treal" + (android.os.SystemClock.uptimeMillis() / 1000) + "\traw" + rawT.toLong() + "\tfr" + frames + "\t" + msg
         Log.i(TAG, l); lines.add(l)
         if (lines.size % 5 == 0 || kind != "snap") flush()
     }
     fun flush() { try { out?.let { it.mkdirs(); File(it, "pace.tsv").writeText(lines.joinToString("\n") + "\n") } } catch (e: Exception) { } }
 
+    var rawT = 0.0; var frames = 0L
+    fun frame(dt: Float, ff: Int) { if (on) { rawT += dt * ff; frames++ } }
     fun lost() { if (!on) return; losses++; zoneLoss++; log("loss", "보스에게 짐 (이 구역 " + zoneLoss + "번째)") }
 
     fun tick(dt: Float) {
