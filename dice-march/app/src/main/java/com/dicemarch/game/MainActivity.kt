@@ -1131,7 +1131,7 @@ class MainActivity : Activity() {
         val a = Game.lv[i]
         Game.gold -= c; World.goldShown = Game.gold; Game.lv[i] += k; Daily.add(1, k); if (i == 1) World.heroHp = Game.maxHp(); Game.save()
         val g = Game.msHit(i, a, Game.lv[i])
-        if (g > 0) { World.banner("고비 보상! " + TR_NM[i] + " +" + Math.round(g) + "% 한 번에", 0xFFFFD76A.toInt()); Game.vib(40) }
+        if (g > 0) { World.banner("고비 보상! " + TR_NM[i] + " +" + Math.round(g) + "%", 0xFFFFD76A.toInt()); Game.vib(40) }
         World.upFx(TR_NM[i], if (g > 0) msText(i, a) else null)
         return true
     }
