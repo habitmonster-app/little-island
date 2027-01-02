@@ -80,4 +80,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           find up -size 0 -delete
+          echo "=== SAVE"; for f in up/save_before.xml up/save.xml; do echo "$f"; grep -oE '&quot;(zone|gold|lv|owned|crystals|step)&quot;:(\[[^]]*\]|[-0-9.E]+)' $f | head -12 || true; done
+          echo "=== CRASH"; cat up/crash.txt 2>/dev/null | head -40 || true
+          for f in up/*.png; do echo "=== IMG $f"; convert "$f" -resize 360x -quality 70 jpg:- | base64 -w0; echo; done
           gh release create "dice-upgrade-${{ github.run_number }}" up/* --target "${{ github.sha }}" --title "예전 저장 이어 하기 시험 ${{ github.run_number }}" --notes "140(12월 24일) → 119(2343구역) → 새 버전" --latest=false --prerelease
