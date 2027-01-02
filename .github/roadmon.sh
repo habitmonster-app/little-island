@@ -2,8 +2,8 @@
 # 새 길 몬스터 화면 (에뮬레이터 안에서): 장소마다 보통 몬스터 · 정예 · 보스, 동료 3마리
 mkdir -p mn
 adb install -r dm.apk
-declare -A MT=( [autumn]="m_acorn_sprite,m_maple_fox,m_moon_owl" [mount]="m_goat_warrior,m_cloud_sheep,m_rock_eagle" [reed]="m_lotus_bud,m_firefly,m_heron" [beach]="m_hermit_crab,m_starfish,m_baby_seal" [boat]="m_lamp_angler,m_dolphin,m_flying_fish" [cave]="m_crystal_newt,m_glow_worm,m_lamp_snail" [ice]="m_penguin_bandit,m_frost_seal,m_narwhal" [dune]="m_frill_lizard,m_star_camel,m_meerkat" )
-for R in autumn mount reed beach boat cave ice dune; do
+declare -A MT=( [autumn]="m_acorn_sprite,m_maple_fox,m_moon_owl" [mount]="m_goat_warrior,m_cloud_sheep,m_rock_eagle" [reed]="m_lotus_bud,m_firefly,m_heron" [beach]="m_hermit_crab,m_starfish,m_baby_seal" [boat]="m_lamp_angler,m_dolphin,m_flying_fish" [cave]="m_crystal_newt,m_glow_worm,m_lamp_snail" [ice]="m_penguin_bandit,m_frost_seal,m_narwhal" [dune]="m_frill_lizard,m_star_camel,m_meerkat" [fall]="m_drop_sprite,m_kingfisher,m_moss_tortoise" [ferry]="m_otter_bandit,m_koi,m_dragonfly" )
+for R in autumn mount reed beach boat cave ice dune fall ferry; do
   for ST in 1 4 9; do
     A="-n com.dicemarch.game/.MainActivity --es demo 2 --es zone 3 --es road $R --es step $ST --es wx clear --es bhp 4 --es party bolt,serin,${MT[$R]}"
     adb logcat -c

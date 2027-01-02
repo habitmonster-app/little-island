@@ -194,6 +194,15 @@ object Data {
         A("star_camel", 't', "별 등불 던지기", "등의 별 등불 불씨를 던져요. 옆의 적도 맞아요.", .85, splash = .5, col = 0xFFFFD27A.toInt())
         A("meerkat", 'n', "모래 차기", "모래를 차올려요. 맞은 적은 잠깐 느려져요.", .8, frz = .3f, col = 0xFFF0D8A8.toInt())
         A("star_scarab", 't', "별 구슬 굴리기", "빛나는 별 구슬을 굴려 보내요. 옆의 적도 맞아요.", .9, splash = .4, col = 0xFFFFE08A.toInt())
+        // 2027-01-03 새 길 3묶음 (tools/monpix7.py): 폭포 계곡 · 갈대 강 나룻배
+        A("drop_sprite", 'o', "물방울 톡", "물방울을 톡 쏴서 적을 잠깐 느리게 해요.", .8, frz = .3f, col = 0xFF8ADCFF.toInt())
+        A("moss_tortoise", 'd', "등딱지 밀기", "단단한 등딱지로 천천히 크게 밀어요.", 1.2)
+        A("kingfisher", 'd', "물총 급강하", "쏜살같이 내리꽂혀 부리로 찔러요.", 1.15)
+        A("glide_squirrel", 'd', "바람 타기", "바람을 타고 내려와 두 번 할퀴어요.", .55, hits = 2)
+        A("water_strider", 'n', "물결 튕기기", "긴 다리로 물결을 튕겨 보내요.", .9, col = 0xFFBFE8FF.toInt())
+        A("otter_bandit", 't', "노로 물 튀기기", "노로 물을 철썩 쳐서 튀겨요. 옆의 적도 맞아요.", .8, splash = .6, col = 0xFFBFE8FF.toInt())
+        A("koi", 'd', "잉어 뛰어오르기", "물 위로 뛰어올라 부딪쳐요.", 1.05)
+        A("dragonfly", 'n', "날개 바람", "빠른 날갯짓 바람을 곧게 날려요.", 1.1, col = 0xFFE0F4FF.toInt())
         addMates(World.ZONES)
     }
     private val way = mapOf('d' to "몸으로 부딪치기", 'n' to "침 쏘기", 'o' to "구슬 쏘기", 't' to "높이 던지기", 'f' to "불덩이")

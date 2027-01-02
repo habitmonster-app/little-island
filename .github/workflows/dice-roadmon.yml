@@ -38,7 +38,9 @@ jobs:
             bash .github/roadmon.sh
       - name: 사진 올리기
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: shots
-          path: mn/
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          find mn -size 0 -delete
+          tag="dice-roadmon-${{ github.run_number }}"
+          gh release create "$tag" mn/* --target "${{ github.sha }}" --title "다이스 원정대 새 길 몬스터 사진 ${{ github.run_number }}" --notes "커밋 ${{ github.sha }}" --latest=false --prerelease
