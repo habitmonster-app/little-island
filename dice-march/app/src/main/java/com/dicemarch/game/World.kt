@@ -1124,7 +1124,8 @@ object World {
         }
         if (Cast.flash > 0 && !wallpaper && Game.optFlash) { fill.color = ((Cast.flash / .12f * 70).toInt().coerceIn(0, 255) shl 24) or 0xFFFFFF; c.drawRect(0f, 0f, vw, fh, fill) }
         if (hitFlash > 0 && Game.optRed) { fill.color = ((hitFlash / .15f * 60).toInt() shl 24) or 0xFF2020; c.drawRect(0f, 0f, vw, fh, fill) }
-        if (Dice.feverOn()) {
+        // 피버 금빛 띠는 앱 화면에서만. 배경화면에서는 상태줄·아래 단추줄 뒤에 누런 띠처럼 보여서 뺐어요 (2027-01-03 실제 폰 사진)
+        if (Dice.feverOn() && !wallpaper) {
             val a = ((.35f + .15f * sin(tod * 6)) * 255).toInt()
             fill.shader = LinearGradient(0f, 0f, 0f, 70f, (a shl 24) or 0xFFC94A, 0x00FFC94A, Shader.TileMode.CLAMP); c.drawRect(0f, 0f, vw, 70f, fill)
             fill.shader = LinearGradient(0f, fh - 70, 0f, fh, 0x00FFC94A, (a shl 24) or 0xFFC94A, Shader.TileMode.CLAMP); c.drawRect(0f, fh - 70, vw, fh, fill); fill.shader = null
