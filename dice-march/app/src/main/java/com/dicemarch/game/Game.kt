@@ -232,6 +232,7 @@ object Game {
         val id = "m_" + k; val h = Data.heroById[id] ?: return null
         if (owned.contains(id)) return null
         if (!force && (bookN(k) < MATE_NEED || Math.random() >= MATE_P)) return null
+        if (!force && hardOn && !tabFree && !easy && Journal.dayNow() < 1) return null   // 몬스터 동료는 2일째(새 친구가 오는 날)부터: 첫날은 단순하게
         owned.add(id); if (canJoin(id)) party.add(id)
         newMate = id; if (awayMates.size < 12) awayMates.add(id); heroVer++; save()
         return h
@@ -340,7 +341,7 @@ object Game {
     /** 2027-01-02 "처음엔 단순하게, 점점 어렵게": 1~3구역은 그대로 쉽고, 4구역부터 몬스터가 한 칸마다 조금씩 더 세져요.
      *  예전엔 영웅이 몬스터보다 훨씬 빨리 커서 한 번도 지지 않았어요. 새로 시작한 게임만 (hardOn), 예전 저장은 그대로. 숫자는 임시 */
     var hardOn = true
-    const val HARD = 1.04
+    const val HARD = 1.05
     fun hard(ml: Int): Double = if (!hardOn || ml < 30) 1.0 else HARD.pow(min(ml, 120) - 30.0) * 1.03.pow(max(0, ml - 120).toDouble())
     /** 그날 잡을 수 있는 마지막 보스 (구역 번호 0부터): 1일째 3구역, 2일째 6구역까지. 3일째부터는 막지 않아요 (난이도로 천천히).
      *  배경화면도 계속 싸우니까, 날짜로 막지 않으면 밤새 다 지나가 버려요. 막힌 동안은 그 구역 몬스터를 계속 잡으며 골드·경험치를 모아요 */
