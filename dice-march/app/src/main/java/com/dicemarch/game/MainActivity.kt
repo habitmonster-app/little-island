@@ -121,7 +121,7 @@ class MainActivity : Activity() {
             val s = min(width, height) / 390f
             World.vw = width / s; World.vh = height / s; World.fieldH = height / s; World.top = if (wp) 34f else 0f; World.wallpaper = wp
             World.Z = World.pickZ(.38f, s)  // 사용자 2026-12-26: "캐릭이 좀 더 작았으면, 좀 더 멀리서 본다는 느낌" → .6 에서 줄임 (앱만, 배경화면은 .6 그대로). 도트가 고르게 보이려면 1080 폭에서 .54 아니면 .36 뿐이라 .36 쪽
-            Sweep.frame { World.tick(SystemClock.uptimeMillis()); if (!Pace.on || Pace.frames % 8 == 0L) World.render(c, s) }   // 시험(Pace): 그림은 가끔만 그려 빨리 돌려요
+            Sweep.frame { World.tick(SystemClock.uptimeMillis()); if (!Pace.on || Pace.frames % 30 == 0L) World.render(c, s) }   // 시험(Pace): 그림은 가끔만 그려 빨리 돌려요
             postInvalidateOnAnimation()
         }
         override fun onTouchEvent(e: MotionEvent): Boolean {
@@ -139,7 +139,7 @@ class MainActivity : Activity() {
         if (!BuildConfig.DEBUG) intent?.replaceExtras(null as Bundle?)  // 출시 빌드: 시험용 장치(demo, tab, roll…) 끔
         // 시험용으로 연 화면(demo, tab, dlg…)에선 안내가 끼어들지 않게 전부 열어 둬요
         if (intent?.extras?.isEmpty == false && intent?.getStringExtra("guide") == null && intent?.getStringExtra("ff") == null) Game.tabAll = true
-        intent?.getStringExtra("ff")?.toIntOrNull()?.let { n -> World.ff = n; Pace.on = true; if (intent?.getStringExtra("nocard") == null) Pace.onGate = { ui.postDelayed({ tomorrowCard(false) }, 400) }; Pace.out = getExternalFilesDir("pace"); Game.guide = 99; Game.introSeen = true; Game.noInterUntil = System.currentTimeMillis() + 30 * Game.ADS_OFF_MS }   // 시험용: 새 게임 빠르게 돌려 보기 (광고가 가리지 않게)
+        intent?.getStringExtra("ff")?.toIntOrNull()?.let { n -> World.ff = n; Pace.on = true; intent?.getStringExtra("pday")?.toDoubleOrNull()?.let { Pace.DAY = it }; if (intent?.getStringExtra("nocard") == null) Pace.onGate = { ui.postDelayed({ tomorrowCard(false) }, 400) }; Pace.out = getExternalFilesDir("pace"); Game.guide = 99; Game.introSeen = true; Game.noInterUntil = System.currentTimeMillis() + 30 * Game.ADS_OFF_MS }   // 시험용: 새 게임 빠르게 돌려 보기 (광고가 가리지 않게)
         // guide=<단계>: 0 환영, 1 훈련, 2 화면 누르기, 3 주사위, 4 배경화면, 5 영웅, 6 상점, 7 장비, 8 패시브
         intent?.getStringExtra("guide")?.toIntOrNull()?.let { n -> val z = intArrayOf(0, 0, 0, 1, 1, 2, 3, 4, 5).getOrElse(n) { 5 }
             Game.tabAll = false; Game.tabFree = false; Game.guide = n; Game.guideRw = 0; Game.zone = z; Game.step = 3; Game.tabsSeen = z; if (n <= 1) { for (i in 0..3) Game.lv[i] = 0; Game.gold = 120.0; World.goldShown = 120.0; Game.crystals = 0.0 } }

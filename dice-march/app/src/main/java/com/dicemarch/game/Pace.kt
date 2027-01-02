@@ -31,7 +31,7 @@ object Pace {
     }
     fun flush() { try { out?.let { it.mkdirs(); File(it, "pace.tsv").writeText(lines.joinToString("\n") + "\n") } } catch (e: Exception) { } }
 
-    const val DAY = 1800.0   // 시험: 게임 시간 30분 = 하루 (하루에 30분쯤 한다고 보고)
+    var DAY = 1800.0   // 시험: 게임 시간으로 하루 (기본 30분, --es pday 초). 날이 바뀌면 자리 비운 8시간 골드를 줘요
     private var lastDay = 0
     var onGate: (() -> Unit)? = null; private var gateShown = false
     var rawT = 0.0; var frames = 0L
@@ -45,7 +45,7 @@ object Pace {
         if (Game.zone != lastZone) { log("zone", (lastZone + 1).toString() + "구역 통과 · 걸린 시간 " + hms(gt - zoneStart) + " · 진 횟수 " + zoneLoss); lastZone = Game.zone; zoneLoss = 0; zoneStart = gt }
         if (Game.tabsSeen != lastTabs) { lastTabs = Game.tabsSeen; log("tab", "메뉴 열림 " + Game.TAB_NAME[Game.TAB_ORDER[Game.tabsSeen.coerceIn(0, 5)]]) }
         if (Game.owned.size != lastOwned) { val nw = Game.owned.size > lastOwned; lastOwned = Game.owned.size; if (nw) log("join", "동료·영웅이 늘었어요") }
-        val dn = Journal.dayNow(); if (dn != lastDay) { lastDay = dn; log("day", (dn + 1).toString() + "일째 시작"); Meet.check() }
+        val dn = Journal.dayNow(); if (dn != lastDay) { lastDay = dn; val og = Game.gps * 8 * 3600 * .5; Game.gold += og; log("day", (dn + 1).toString() + "일째 시작 · 자리 비운 8시간 골드 +" + Game.fmt(og)); Meet.check() }
         if (!gateShown && Game.dayGate()) { gateShown = true; log("gate", "오늘은 여기까지 (" + (Game.zone + 1) + "구역 보스는 내일)"); onGate?.invoke() }
         botT += dt; snapT += dt
         if (botT >= 10) { botT = 0.0
