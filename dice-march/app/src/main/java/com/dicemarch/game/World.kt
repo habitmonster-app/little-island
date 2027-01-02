@@ -119,7 +119,7 @@ object World {
             "blue" -> { heroHp = Game.maxHp(); rain(g * .5, 0, 5); num(gx / Z, gy / Z - 20, "체력 가득!", 0xFF6FD3FF.toInt(), true) }
             "purple" -> { val n = max(1.0, e / 2.0); rain(n, 2, 3); num(gx / Z, gy / Z - 20, "결정 +" + n.toInt(), 0xFFC9A2FF.toInt(), true) }
             "green" -> { addFever(8.0 + e * 4); num(gx / Z, gy / Z - 20, "피버 +" + (8 + e * 4), 0xFFFFB36B.toInt(), true) }
-            else -> { rain(g * 3, 0, 12); rain(3.0, 2, 3); addFever(30.0); banner("★ 황금 주사위! 골드·결정·피버", 0xFFFFD76A.toInt()) }
+            else -> { rain(g * 3, 0, 12); rain(3.0, 2, 3); addFever(30.0); if (!wallpaper) banner("★ 황금 주사위! 골드·결정·피버", 0xFFFFD76A.toInt()) }
         }
         addFx("hit_spark", 48, 5, 25f, 4, gx / Z, gy / Z, 1.6f, true)
         Game.vib(25)
@@ -127,7 +127,9 @@ object World {
     }
 
     // 화면 설정 (그리는 쪽이 매 프레임 알려 줌)
-    var vw = 390f; var vh = 700f; var fieldH = 500f; var top = 0f; var wallpaper = false
+    var vw = 390f; var vh = 700f; var fieldH = 500f; var top = 0f
+    var wallpaper = false
+        set(v) { if (v != field) { if (v) Dice.pauseFever() else Dice.resumeFever() }; field = v }
     /** 멀리서 보는 배율: 세상(전투)은 Z 만큼 작게 그려요. UI 는 그대로. */
     /** 도트 1칸이 화면 정수 픽셀이 되도록 고르되, 목표 크기에서 25% 넘게 벗어나면 목표 그대로 (작은 미리보기 화면에서 2배로 커지던 문제) */
     fun pickZ(target: Float, s: Float): Float { val k = Math.round(target * 2 * s); val z = k / (2 * s); return if (k >= 1 && abs(z - target) / target < .25f) z else target }
@@ -393,12 +395,13 @@ object World {
     private val reels = ArrayList<Reel>(); private val sparks = ArrayList<FloatArray>() // x y vx vy life col
     private var teaseT = 0f; private var redT = 0f
     private val rains = ArrayList<FloatArray>(); private var countT = 0f
-    private var pendingFever = false
+    private var pendingFever = false; private var fevLogged = false
     fun addFever(v: Double) {
         if (Dice.feverOn()) return
         Dice.fever = min(100.0, Dice.fever + v * (1 + Game.zf(3)))
+        if (wallpaper) { if (Dice.fever >= 100 && !fevLogged) { fevLogged = true; android.util.Log.i("DMFEV", "wp full") }; return }   // 배경화면: 게이지만 모아 두고 (가득 차도) 앱을 열 때 터져요
         if (Dice.fever >= 100) {
-            Dice.fever = 0.0; Dice.feverUntil = System.currentTimeMillis() + 30_000
+            Dice.fever = 0.0; Dice.feverUntil = System.currentTimeMillis() + 30_000; fevLogged = false; android.util.Log.i("DMFEV", "start wp=" + wallpaper)
             banner("피버 타임! 공격 속도·골드 x2", 0xFFFFC94A.toInt()); shake = .4f
             later(1.5f) { Meet.onFever() }
             if (rollRes == null) later(.8f) { rollNow(true) } else pendingFever = true
@@ -415,11 +418,13 @@ object World {
         val tease = n == 3 && (ks[0] == ks[1] || ks[0] == "star" || ks[1] == "star") && !r.held[2]
         var last = 0f
         for (i in 0 until n) {
-            val T = if (r.held[i]) 0f else if (i == 2 && tease) 4.65f else 1.1f + i * .95f
+            val T = if (r.held[i] || wallpaper) 0f else if (i == 2 && tease) 4.65f else 1.1f + i * .95f
             reels.add(Reel(r.eyes[i] - 1, Random.nextInt(6), T, r.held[i], i == 2 && tease)); last = max(last, T)
         }
         teaseT = if (tease) 2.05f else 99f
         rollEnd = last + (if (r.kind >= 3) 3.4f else 2.6f)
+        // 2027-01-03 사용자: 주사위 굴림 연출은 앱 안에서만. 배경화면은 보상만 조용히 받고 바로 끝나요
+        if (wallpaper) { teaseT = 99f; rollEnd = .05f }
         if (r.kind >= 3 && !wallpaper) later(last) { Game.vib(if (r.kind == 4) 220 else 90) }
     }
     private fun reelIdx(R: Reel): Int {
@@ -439,7 +444,7 @@ object World {
             shown = true
             Meet.onRoll(r.kind, rollKey)
             val n = r.ids.size; val y0 = diceY()
-            val cnt = when (r.kind) { 4, 3 -> 140; 2 -> 70; else -> 24 }
+            val cnt = if (wallpaper) 0 else when (r.kind) { 4, 3 -> 140; 2 -> 70; else -> 24 }
             val vmax = when (r.kind) { 4, 3 -> 500f; 2 -> 350f; else -> 200f }
             for (k in 0 until cnt) {
                 val i = k % n; if (r.kind == 2 && !r.match[i]) continue
@@ -447,8 +452,8 @@ object World {
                 val a = Random.nextFloat() * 6.283f; val v = 80 + Random.nextFloat() * (vmax - 80)
                 sparks.add(floatArrayOf(diceX(i, n), y0, cos(a) * v, sin(a) * v - 120, 1.1f * (.6f + Random.nextFloat() * .4f), col.toFloat()))
             }
-            shake = when (r.kind) { 4, 3 -> .7f; 2 -> .35f; else -> .12f }
-            val rn = when (r.kind) { 4 -> 160; 3 -> 90; 2 -> 35; else -> 0 }
+            shake = if (wallpaper) 0f else when (r.kind) { 4, 3 -> .7f; 2 -> .35f; else -> .12f }
+            val rn = if (wallpaper) 0 else when (r.kind) { 4 -> 160; 3 -> 90; 2 -> 35; else -> 0 }
             for (k in 0 until rn) rains.add(floatArrayOf(Random.nextFloat() * vw, -20 - Random.nextFloat() * 300, (Random.nextFloat() - .5f) * 40, 80 + Random.nextFloat() * 120, Random.nextFloat()))
             goldShown = Game.gold
             for ((i, id) in r.ids.withIndex()) {
@@ -484,6 +489,7 @@ object World {
         c.restore()
     }
     private fun drawRoll(c: Canvas) {
+        if (wallpaper) return
         val r = rollRes ?: return
         val n = r.ids.size; val y0 = diceY()
         val a = min(1f, rollT / .25f) * (if (rollT > rollEnd - .4f) max(0f, (rollEnd - rollT) / .4f) else 1f)
@@ -706,6 +712,8 @@ object World {
     }
 
     fun tick(nowMs: Long) {
+        // 배경화면에서 가득 모인 피버 게이지는 앱을 여는 순간 터져요
+        if (!wallpaper && Dice.fever >= 100 && !Dice.feverOn()) addFever(0.0)
         start()
         val dt = if (Pace.on) .05f else if (lastMs == 0L) .016f else min(.05f, (nowMs - lastMs) / 1000f)
         lastMs = nowMs
