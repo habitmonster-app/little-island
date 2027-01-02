@@ -128,6 +128,7 @@ object World {
 
     // 화면 설정 (그리는 쪽이 매 프레임 알려 줌)
     var vw = 390f; var vh = 700f; var fieldH = 500f; var top = 0f
+    var holdFever = false
     var wallpaper = false
         set(v) { if (v != field) { if (v) Dice.pauseFever() else Dice.resumeFever() }; field = v }
     /** 멀리서 보는 배율: 세상(전투)은 Z 만큼 작게 그려요. UI 는 그대로. */
@@ -714,7 +715,7 @@ object World {
 
     fun tick(nowMs: Long) {
         // 배경화면에서 가득 모인 피버 게이지는 앱을 여는 순간 터져요
-        if (!wallpaper && Dice.fever >= 100 && !Dice.feverOn()) addFever(0.0)
+        if (!wallpaper && !holdFever && Dice.fever >= 100 && !Dice.feverOn()) addFever(0.0)
         start()
         val dt = if (Pace.on) .05f else if (lastMs == 0L) .016f else min(.05f, (nowMs - lastMs) / 1000f)
         lastMs = nowMs

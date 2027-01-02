@@ -18,12 +18,7 @@ done
 adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es zone 3 --es wx clear --es fever 1 $P
 sleep 6; adb exec-out screencap -p > wf/after_wpfull.png
 adb shell input keyevent KEYCODE_HOME; sleep 2
-adb shell am start -S -n com.dicemarch.game/.MainActivity
+adb shell am start -S -n com.dicemarch.game/.MainActivity --es open 1
 for k in 1 2 3 4; do sleep 2; adb exec-out screencap -p > wf/after_open$k.png; done
 adb shell am force-stop com.dicemarch.game; sleep 1
-# 피버 빈도: 배경화면 모드로 8분, 게이지가 100 모일 때마다 한 줄
-adb logcat -c; adb shell date +%H:%M:%S > wf/fev_start.txt
-adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es zone 3 --es wx clear $P
-sleep 480
-adb logcat -d -v time -s DMFEV:I > wf/fev_after.txt
 adb logcat -d -s AndroidRuntime:E > wf/crash.txt || true
