@@ -1019,7 +1019,7 @@ class MainActivity : Activity() {
     /** 지금 구역 보스의 앞모습 (현상금 보스 줄에 써요) */
     private fun bossIcon(): android.graphics.drawable.Drawable? {
         val name = "m/" + World.zone().b.first + "_walk"; val bm = Sprites[name] ?: return ico("pot_atk")
-        return crop(name, bm.height / 4, 0, 0)
+        return cropFull(bm, bm.height / 4)   // 몸만 잘라 크게 (몬스터 칸에 여유가 생겨 칸째로 쓰면 작아져요)
     }
     private fun chipLine(icon: android.graphics.drawable.Drawable?, t: String, sub: String, chip: String, gem: Boolean = false, gold: Boolean = false,
                          act: String? = null, actCol: Int = 0xFF3F6E58.toInt(), on: Boolean = true, dim: Boolean = false, onAct: (() -> Unit)? = null): View {

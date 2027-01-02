@@ -696,6 +696,35 @@ object Sprites {
 
     fun text(name: String): String? = try { ctx!!.assets.open(name).bufferedReader().use { it.readText() } } catch (e: Exception) { null }
 
+    /** 몬스터 그림 칸 둘레 여유 (a/m/pad.json, tools/monall.py): 칸 = 원래 칸 + 여유 x2 (양옆 여유, 위 여유 x2, 아래 0).
+     *  꼬리·날개·뿔이 칸에 잘리지 않게 넓힌 칸이에요. 게임 속 크기·사거리는 원래 칸(cell0)으로 셈해요 (2027-01-03) */
+    private val pads: Map<String, Int> by lazy {
+        val o = HashMap<String, Int>()
+        try { val j = org.json.JSONObject(text("a/m/pad.json") ?: "{}"); for (k in j.keys()) o[k] = j.getInt(k) } catch (e: Exception) { }
+        o
+    }
+    fun mpad(k: String) = pads[k] ?: 0
+    /** 몬스터 몸 크기 (걷기 그림 왼쪽 보기 줄에서 잰 값, px): foot = 칸 바닥~가장 낮은 발, top = 칸 바닥~머리 꼭대기, front = 칸 가운데~앞(왼쪽) 끝 */
+    class Body(val cell: Int, val cell0: Int, val foot: Int, val top: Int, val front: Int, val back: Int)
+    private val bodies = HashMap<String, Body?>()
+    fun body(k: String): Body? {
+        synchronized(bodies) { if (bodies.containsKey(k)) return bodies[k] }
+        val b = get("m/" + k + "_walk")
+        val r = if (b == null) null else {
+            val cell = b.height / 4; val n = maxOf(1, b.width / cell); val px = IntArray(cell * cell)
+            var foot = cell; var top = 0; var l = cell; var rr = -1
+            for (f in 0 until n) {
+                b.getPixels(px, 0, cell, f * cell, cell, cell, cell)
+                for (y in 0 until cell) for (x in 0 until cell) if ((px[y * cell + x] ushr 24) > 40) {
+                    foot = minOf(foot, cell - 1 - y); if (f == 0) { top = maxOf(top, cell - y); if (x < l) l = x; if (x > rr) rr = x }
+                }
+            }
+            if (rr < 0) null else Body(cell, cell - 2 * mpad(k), foot, top, cell / 2 - l, rr - cell / 2)
+        }
+        synchronized(bodies) { bodies[k] = r }
+        return r
+    }
+
     /** 지금 지역 몬스터와 파티 영웅 그림만 남기고 놓아 준다 (메모리 절약). */
     fun keepOnly(mons: Set<String>, heroes: Set<String>, zone: String) {
         val drop = synchronized(cache) { cache.keys.toList() }.filter {

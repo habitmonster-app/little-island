@@ -85,7 +85,11 @@ object World {
         dR.set(x - m.cx * u, y - m.cy * u, x + (m.w - m.cx) * u, y + (m.h - m.cy) * u); c.drawBitmap(b, sR, dR, skP)
         if (rot != 0f) c.restore()
     }
-    private fun monMid(m: Mon): Float { val w = Sprites["m/" + m.k + "_walk"]; return lane() - (if (w != null) w.height / 4 * m.sc * .42f else 30f) }
+    /** 몬스터 몸 가운데 높이 (맞는 자리): 그림마다 잰 발~머리 가운데. 예전엔 칸 크기로 어림해서 보스는 무릎, 박쥐는 빈 곳을 맞았어요 */
+    private fun monMid(m: Mon): Float { val b = Sprites.body(m.k) ?: return lane() - 30f; return monY(m) - (b.foot + b.top) * .5f * m.sc + b.foot * m.sc }
+    /** 그림을 그리는 바닥 줄: 발이 땅(lane)에 닿게 그림마다 발 높이를 빼요. 날아다니는 몬스터(발이 높이 뜬 그림)는 그대로 떠 있어요 */
+    private fun monY(m: Mon): Float { val b = Sprites.body(m.k); val f = b?.foot ?: 1; return lane() + m.oy + (if (f in 2..4) (f - 1) * m.sc else 0f) }
+    private fun monTop(m: Mon): Float { val b = Sprites.body(m.k) ?: return lane() - 60f; return monY(m) - b.top * m.sc }
 
     class Shot(var x: Float, var y: Float, val m: Mon, val h: Data.Hero) { val tr = ArrayList<FloatArray>(); var mk: Data.MateAtk? = null; var slot = 0; var back = false; var d0 = 0f; var hop = 0f }
     class Actor { var st = "walk"; var t = 0f; var cd = .5f; var hitDone = false; var skT = 2f; var fps = 22f }
@@ -222,7 +226,7 @@ object World {
         else if (kind == 'e') banner("정예 · " + z.e.second, 0xFFFFD76A.toInt())
     }
 
-    private fun cellOf(m: Mon) = (Sprites["m/" + m.k + "_walk"]?.height ?: 192) / 4f
+    private fun cellOf(m: Mon) = (Sprites.body(m.k)?.cell0 ?: 48).toFloat()
     /** 무기 휘두르는 동작만 시작해요 (기술·방전용, 때리는 값은 따로). 번개가 내려오는 때에 맞춰 조금 천천히 */
     private fun castSwing(i: Int) {
         val a = acts.getOrNull(i) ?: return
@@ -617,9 +621,10 @@ object World {
             for (i in 0 until n) later(i * .16f) { if (!m.dead && !dead) { m.lunge = .16f; hurt(m, dmg / n); addFx("hit_spark", 48, 5, 25f, 4, hx + 20, ln - 34, 1.1f, true) } }
             return
         }
-        val w = Sprites["m/" + m.k + "_walk"]; val my = ln - (if (w != null) w.height / 4 * m.sc * .45f else 30f)
-        val T = when (ma.st) { 'n' -> .32f; 't' -> .7f; 'f' -> .55f; else -> .48f } * ((sx - hx) / 260f).coerceIn(.6f, 1.6f)
-        eshots.add(EShot(m, ma, sx - 10, my, hx + 14, ln - 40, T, dmg))
+        // 몸 앞쪽(입·손 쪽)에서 나가요: 예전엔 몸 한가운데에서 나와 몸을 뚫고 나오는 것처럼 보였어요
+        val my = monMid(m); val fx = sx - (Sprites.body(m.k)?.front ?: 10) * m.sc * .7f
+        val T = when (ma.st) { 'n' -> .32f; 't' -> .7f; 'f' -> .55f; else -> .48f } * ((fx - hx) / 260f).coerceIn(.6f, 1.6f)
+        eshots.add(EShot(m, ma, fx, my, hx + 14, ln - 40, T, dmg))
     }
     private fun drawEShots(c: Canvas) {
         for (e in eshots) {
@@ -860,7 +865,7 @@ object World {
         val si = shots.iterator()
         while (si.hasNext()) {
             val s = si.next(); val ma = s.mk
-            val tx = if (s.back) slotX(s.slot) + 20 else s.m.wx - cam; val ty = if (s.back) slotY(s.slot) - 44 else ln - 48
+            val tx = if (s.back) slotX(s.slot) + 20 else s.m.wx - cam; val ty = if (s.back) slotY(s.slot) - 44 else monMid(s.m)
             val dx = tx - s.x; val dy = ty - s.y; val d = hypot(dx, dy)
             val sp = (when (ma?.st) { 'd' -> 520f; 'n' -> 760f; 'o' -> 430f; 't' -> 400f; 'f' -> 460f; else -> 560f }) * dt
             if (s.d0 <= 0f) s.d0 = max(1f, d)
@@ -868,7 +873,7 @@ object World {
             s.tr.add(0, floatArrayOf(s.x, s.y - s.hop)); while (s.tr.size > 6) s.tr.removeAt(s.tr.size - 1)
             if (s.back) { if (d < sp || s.slot >= Game.party.size) { si.remove(); continue } }
             else if (d < sp || s.m.dead) {
-                if (!s.m.dead) { if (ma != null) mateStrike(s.h, s.m, ma) else { if (!s.h.aoe) boom(s.h.ess, tx, ty + 30, .6f); heroStrike(s.h, s.m, 1.0, true) } }
+                if (!s.m.dead) { if (ma != null) mateStrike(s.h, s.m, ma) else { if (!s.h.aoe) boom(s.h.ess, tx, ty, .6f); heroStrike(s.h, s.m, 1.0, true) } }
                 if (ma != null && ma.st == 'd') { s.back = true; s.d0 = 0f; continue }
                 si.remove(); continue
             }
@@ -1093,7 +1098,7 @@ object World {
         val ents = ArrayList<E>()
         if (fussStop() && !dead) { drawPile(c); for (i in 0 until min(5, Game.party.size)) { val id = Game.party[i]; val yy = slotY(i); ents.add(E(yy) { drawFuss(c, i, id, yy) }) } }
         else for (i in 0 until min(5, Game.party.size)) { val id = Game.party[i]; val yy = slotY(i); if (shots.any { it.mk != null && it.mk!!.st == 'd' && it.slot == i }) continue; ents.add(E(yy) { drawHero(c, i, id, slotX(i), yy) }) }
-        for (m in mons) ents.add(E(ln + (if (m.kind == 'b') 6 else 0) + m.oy) { drawMon(c, m) })
+        for (m in mons) ents.add(E(monY(m)) { drawMon(c, m) })
         ents.sortBy { it.y }; ents.forEach { it.f() }
         if (fussing()) drawFussTalk(c)
         if (shield && !fzd) { addP.alpha = 120; cellAt(c, gs, 32, 0, 3, hx, ln - 40, 110f, addP); addP.alpha = 255 }
@@ -1105,7 +1110,7 @@ object World {
                     'd' -> { val w = Sprites["m/" + s.h.id.removePrefix("m_") + "_walk"]
                         s.tr.forEachIndexed { i, p -> if (i % 2 == 1) { fill.color = 0xFFFFFFFF.toInt(); fill.alpha = 70 - i * 10; c.drawRect(p[0] - 26, p[1] + 14, p[0] - 14, p[1] + 26, fill) } }; fill.alpha = 255
                         sheet(c, w, (tod * 14).toInt() % frames(w), if (s.back) 1 else 2, s.x - 20, s.y + 44 - s.hop, 2f) }
-                    else -> { val ang = Math.toDegrees(atan2((ln - 48 - s.y).toDouble(), (s.m.wx - cam - s.x).toDouble())).toFloat()
+                    else -> { val ang = Math.toDegrees(atan2((monMid(s.m) - s.y).toDouble(), (s.m.wx - cam - s.x).toDouble())).toFloat()
                         shotArt(c, ma, s.x, yy, ang, s.tr, ma.st == 'f') }
                 }
                 continue
@@ -1113,7 +1118,7 @@ object World {
             GLOW[s.h.id]?.let { glow(c, s.x, s.y, 90f, it, .6f) }
             val pm = skm(s.h.id, "proj")
             if (pm != null) {
-                val ang = Math.toDegrees(atan2((ln - 48 - s.y).toDouble(), (s.m.wx - cam - s.x).toDouble())).toFloat()
+                val ang = Math.toDegrees(atan2((monMid(s.m) - s.y).toDouble(), (s.m.wx - cam - s.x).toDouble())).toFloat()
                 drawSk(c, Sprites["sk/" + s.h.id + "_proj"], pm, ((tod * pm.fps).toInt()) % pm.n, s.x, s.y, ang - pm.ang, 1f); continue
             }
             s.tr.forEachIndexed { i, p -> addP.alpha = ((.5f - i * .08f).coerceAtLeast(0f) * 255).toInt(); cellAt(c, gs, 32, 0, s.h.ess, p[0], p[1], 22f - i * 3, addP) }
@@ -1123,7 +1128,8 @@ object World {
             if (e.follow >= 0) { e.x = slotX(e.follow); e.y = slotY(e.follow) - 36 }
             val flat = e.key.endsWith("_sk")
             if (flat) { c.save(); c.scale(1f, .62f, e.x, lane() - 8) }
-            skP.alpha = e.al
+            // 끝 네 칸은 천천히 흐려지며 사라져요: 마지막 칸이 진한 효과가 뚝 없어지던 것 (2027-01-03)
+            val left = e.m.n - e.t * e.m.fps; skP.alpha = (e.al * (left / 4f).coerceIn(0f, 1f)).toInt()
             drawSk(c, Sprites[e.key], e.m, min(e.m.n - 1, (e.t * e.m.fps).toInt()), e.x, e.y, e.rot, e.sc)
             if (flat) c.restore()
             skP.alpha = 255
@@ -1499,18 +1505,19 @@ object World {
     }
     private fun drawMon(c: Canvas, m: Mon) {
         val x = m.wx - cam - (if (m.lunge > 0) 16 * sin(m.lunge / .16f * PI.toFloat()) else 0f) + (if (m.stg > 0) sin(m.stg * 26) * 3 * min(1f, m.stg) else 0f)
-        val y = lane() + (if (m.kind == 'b') 6 else 0) + m.oy
+        val y = monY(m)   // 발이 땅에 닿게 (예전엔 보스만 +6 으로 맞추고 정예는 2도트 떠 있었어요)
         val w = Sprites["m/" + m.k + "_walk"] ?: return
-        val d = w.height / 4 * m.sc
+        val bd = Sprites.body(m.k); val d = (bd?.cell0 ?: w.height / 4) * m.sc; val topY = monTop(m)
         if (m.dead) { sheet(c, Sprites["m/" + m.k + "_death"], (m.dt * 10).toInt(), 1, x, y, m.sc); return }
-        shadow(c, x, y, d * .3f)
-        if (m.kind == 'b') { addP.alpha = ((.25f + .1f * sin(tod * 4)) * 255).toInt(); cellAt(c, Sprites["e/glow_spark"], 32, 0, 0, x, y - d * .55f, d * 1.1f, addP); addP.alpha = 255 }
+        // 그림자는 땅(lane)에: 떠 있는 몬스터도 그림자는 바닥에, 폭은 몸 너비에 맞춰요
+        shadow(c, x + ((bd?.back ?: 0) - (bd?.front ?: 0)) * .5f * m.sc, lane() + m.oy, if (bd != null) ((bd.front + bd.back) * .42f * m.sc).coerceIn(10f, d * .34f) else d * .3f)
+        if (m.kind == 'b') { addP.alpha = ((.25f + .1f * sin(tod * 4)) * 255).toInt(); cellAt(c, Sprites["e/glow_spark"], 32, 0, 0, x, (y + topY) / 2, d * 1.1f, addP); addP.alpha = 255 }
         if (m.stg > 0) {   // 휘청: 맞은 자세로 좌우로 기우뚱
             c.save(); c.rotate(sin(tod * 9) * 7, x, y); sheet(c, Sprites["m/" + m.k + "_hit"], 0, 1, x, y, m.sc)
             if (m.wf > 0 && Game.optFlash) sheet(c, Sprites["m/" + m.k + "_hit"], 0, 1, x, y, m.sc, whiteP)
             c.restore()
         }
-        else if (m.ht > 0) { sheet(c, Sprites["m/" + m.k + "_hit"], 0, 1, x, y, m.sc); if (m.wf > 0 && Game.optFlash) sheet(c, Sprites["m/" + m.k + "_hit"], 0, 1, x, y, m.sc, whiteP) }
+        else if (m.ht > 0) { sheet(c, Sprites["m/" + m.k + "_hit"], if (m.ht > .05f) 0 else 1, 1, x, y, m.sc);   // 번쩍(흰) → 붉게 한 번: 하얀 그림만 남던 것 if (m.wf > 0 && Game.optFlash) sheet(c, Sprites["m/" + m.k + "_hit"], 0, 1, x, y, m.sc, whiteP) }
         else {
             // 새 그림 몬스터는 공격 동작이 따로 있어요: 치기 직전에 힘을 모으고(0~2칸) 달려들며 내리쳐요(3~7칸)
             val at = if (m.frz > 0) null else Sprites["m/" + m.k + "_attack"]
@@ -1519,16 +1526,16 @@ object World {
             else if (at != null && m.cd < .3f) sheet(c, at, ((.3f - m.cd) / .1f).toInt().coerceIn(0, 2), 1, x, y, m.sc)
             else sheet(c, w, if (m.frz > 0) 0 else (m.t * (if (frames(w) >= 8) 14 else 7)).toInt() % frames(w), 1, x, y, m.sc)
         }
-        if (m.sw > 0) Data.mateAtk[m.k]?.let { glow(c, x, y - d * .45f, d * .7f, it.col.takeIf { k -> k != 0xFFFFFFFF.toInt() } ?: 0xFFFFD9A0.toInt(), .35f + .3f * sin(tod * 24)) }
-        if (m.frz > 0) { addP.alpha = 110; cellAt(c, Sprites["e/glow_spark"], 32, 0, 3, x, y - d * .4f, d * .8f, addP); addP.alpha = 255 }
-        if (m.psnT > 0) { addP.alpha = 90; cellAt(c, Sprites["e/glow_spark"], 32, 0, 1, x, y - d * .4f, d * .6f, addP); addP.alpha = 255 }
+        if (m.sw > 0) Data.mateAtk[m.k]?.let { glow(c, x, (y + topY) / 2, d * .7f, it.col.takeIf { k -> k != 0xFFFFFFFF.toInt() } ?: 0xFFFFD9A0.toInt(), .35f + .3f * sin(tod * 24)) }
+        if (m.frz > 0) { addP.alpha = 110; cellAt(c, Sprites["e/glow_spark"], 32, 0, 3, x, (y + topY) / 2, d * .8f, addP); addP.alpha = 255 }
+        if (m.psnT > 0) { addP.alpha = 90; cellAt(c, Sprites["e/glow_spark"], 32, 0, 1, x, (y + topY) / 2, d * .6f, addP); addP.alpha = 255 }
         if ((m.kind != 'b' || wallpaper) && m.hp < m.max) {
-            val u = 1f / Z; val bw = (if (m.kind == 'b') 36 else 18) * u; val ty = y - d * .78f
+            val u = 1f / Z; val bw = (if (m.kind == 'b') 36 else 18) * u; val ty = topY - 7 * u   // 머리 바로 위 (예전엔 칸 크기로 정해 작은 몬스터는 붕 떠 있었어요)
             fill.color = 0xCC000000.toInt(); c.drawRect(x - bw / 2 - u, ty - u, x + bw / 2 + u, ty + 3 * u, fill)
             fill.color = if (m.kind == 'e') 0xFFFFB340.toInt() else 0xFFFF5A4E.toInt(); c.drawRect(x - bw / 2, ty, x - bw / 2 + bw * (m.hp / m.max).toFloat(), ty + 2 * u, fill)
         }
-        if (m.kind == 'e') outlined(c, m.nm, x, y - d * .78f - 4 / Z, 8.5f / Z, 0xFFFFB36B.toInt(), Paint.Align.CENTER, 2.5f / Z)
-        if (m.stg > 0) dazeStars(c, x, y - d * (if (m.kind == 'b') .72f else .86f) - (if (m.kind == 'e') 10 / Z else 0f), d * .24f, 3f / Z)
+        if (m.kind == 'e') outlined(c, m.nm, x, topY - 7 / Z - 4 / Z, 8.5f / Z, 0xFFFFB36B.toInt(), Paint.Align.CENTER, 2.5f / Z)
+        if (m.stg > 0) dazeStars(c, x, topY + 4 / Z - (if (m.kind == 'e') 18 / Z else if (m.kind == 'b' && !wallpaper) 0f else 8 / Z), d * .24f, 3f / Z)
     }
 
     private fun mmss(ms: Long): String { val s = ms / 1000; return (s / 60).toString() + ":" + String.format("%02d", s % 60) }
