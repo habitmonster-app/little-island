@@ -21,22 +21,24 @@ object RoadMon {
         "mush" to Set(listOf("root_sprite" to "뿌리 정령", "spore_puff" to "포자 솜뭉치", "cave_cricket" to "귀뚜라미 악사", "pill_bug" to "빛 공벌레"), "gnome_gardener" to "버섯 정원사", "shroom_giant" to "버섯 거인"),
         "lake" to Set(listOf("blind_fish" to "장님 물고기", "glow_shrimp" to "빛새우", "glow_squid" to "빛오징어", "pufferfish" to "복어"), "crystal_croc" to "수정 악어", "light_ray" to "빛 가오리"),
         "city" to Set(listOf("lamp_keeper" to "등불지기", "stone_lion" to "돌사자", "jar_imp" to "항아리 요괴", "bell_spirit" to "종 정령"), "mask_dancer" to "가면 무희", "lost_king" to "잊힌 왕"),
-        "mine" to Set(listOf("mole_miner" to "두더지 광부", "coal_sprite" to "석탄 불씨", "mine_canary" to "광산 카나리아", "pangolin" to "천산갑"), "dwarf_smith" to "난쟁이 대장장이", "mole_king" to "두더지 왕"))
+        "mine" to Set(listOf("mole_miner" to "두더지 광부", "coal_sprite" to "석탄 불씨", "mine_canary" to "광산 카나리아", "pangolin" to "천산갑"), "dwarf_smith" to "난쟁이 대장장이", "mole_king" to "두더지 왕"),
+        "pine" to Set(listOf("pinecone_sprite" to "솔방울 정령", "snow_sparrow" to "눈참새", "ermine" to "흰담비", "reindeer" to "순록"), "snow_hunter" to "설원 사냥꾼", "snow_bison" to "눈 들소 왕"),
+        "frozen" to Set(listOf("frost_fairy" to "서리 요정", "mammoth_calf" to "아기 매머드", "ice_pike" to "얼음 창꼬치", "skate_mouse" to "스케이트 생쥐"), "ice_fisher" to "얼음낚시꾼", "ice_whale" to "얼음 고래"))
     /** 장소 이름 · 색 · 동료 보너스 (배경 작업이 바꿔도 돼요) */
-    val INFO = mapOf("autumn" to Triple("단풍 숲길", 0, 4), "mount" to Triple("구름 위 산길", 4, 0), "reed" to Triple("반딧불 갈대늪", 1, 1), "beach" to Triple("달빛 바닷가", 3, 3), "boat" to Triple("밤바다 뱃길", 3, 2), "cave" to Triple("등불 동굴", 2, 5), "ice" to Triple("오로라 얼음바다", 2, 3), "dune" to Triple("별 모래언덕", 0, 1), "fall" to Triple("폭포 계곡", 3, 3), "ferry" to Triple("갈대 강 나룻배", 1, 2), "mush" to Triple("지하 버섯 숲", 1, 5), "lake" to Triple("지하 수정 호수", 2, 3), "city" to Triple("잊힌 지하 도시", 4, 4), "mine" to Triple("깊은 광산", 0, 2))
+    val INFO = mapOf("autumn" to Triple("단풍 숲길", 0, 4), "mount" to Triple("구름 위 산길", 4, 0), "reed" to Triple("반딧불 갈대늪", 1, 1), "beach" to Triple("달빛 바닷가", 3, 3), "boat" to Triple("밤바다 뱃길", 3, 2), "cave" to Triple("등불 동굴", 2, 5), "ice" to Triple("오로라 얼음바다", 2, 3), "dune" to Triple("별 모래언덕", 0, 1), "fall" to Triple("폭포 계곡", 3, 3), "ferry" to Triple("갈대 강 나룻배", 1, 2), "mush" to Triple("지하 버섯 숲", 1, 5), "lake" to Triple("지하 수정 호수", 2, 3), "city" to Triple("잊힌 지하 도시", 4, 4), "mine" to Triple("깊은 광산", 0, 2), "pine" to Triple("눈 덮인 소나무 숲", 2, 0), "frozen" to Triple("얼어붙은 호수", 2, 1))
     fun zone(set: String, bg: String, nm: String = INFO[set]!!.first, c: Int = INFO[set]!!.second, bt: Int = INFO[set]!!.third): World.Zone { val s = SETS[set]!!; return World.Zone(bg, nm, s.n, s.e, s.b, c, bt) }
     /** 배경이 아직 없을 때 시험 화면용: 비슷한 예전 배경을 빌려 써요 */
-    private val TEST_BG = mapOf("autumn" to "moss", "mount" to "cloud", "reed" to "swamp", "beach" to "coast", "boat" to "coast", "cave" to "crystal", "ice" to "snow", "dune" to "sand", "fall" to "moss", "ferry" to "swamp", "mush" to "crystal", "lake" to "crystal", "city" to "ruin", "mine" to "crystal")
+    private val TEST_BG = mapOf("autumn" to "moss", "mount" to "cloud", "reed" to "swamp", "beach" to "coast", "boat" to "coast", "cave" to "crystal", "ice" to "snow", "dune" to "sand", "fall" to "moss", "ferry" to "swamp", "mush" to "crystal", "lake" to "crystal", "city" to "ruin", "mine" to "crystal", "pine" to "snow", "frozen" to "snow")
     fun test(set: String) = zone(set, TEST_BG[set] ?: "grass")
     /** 등장하는 법: f 하늘에서 날아와요, r 물(땅) 속에서 솟아올라요, d 천장에서 실을 타고 내려와요. 없으면 걸어와요 */
     val ENT = mapOf(
-        "rock_eagle" to 'f', "sea_gull" to 'f', "firefly" to 'f', "blue_wisp" to 'f', "moon_owl" to 'f', "stone_griffin" to 'f', "blizzard_spirit" to 'f', "aurora_spirit" to 'f', "kingfisher" to 'f', "glide_squirrel" to 'f', "dragonfly" to 'f', "fall_dragon" to 'f', "light_ray" to 'f', "bell_spirit" to 'f', "mine_canary" to 'f', "mole_king" to 'r', "mole_miner" to 'r',
+        "rock_eagle" to 'f', "sea_gull" to 'f', "firefly" to 'f', "blue_wisp" to 'f', "moon_owl" to 'f', "stone_griffin" to 'f', "blizzard_spirit" to 'f', "aurora_spirit" to 'f', "kingfisher" to 'f', "glide_squirrel" to 'f', "dragonfly" to 'f', "fall_dragon" to 'f', "light_ray" to 'f', "bell_spirit" to 'f', "mine_canary" to 'f', "frost_fairy" to 'f', "ice_pike" to 'r', "ice_whale" to 'r', "mole_king" to 'r', "mole_miner" to 'r',
         "lotus_bud" to 'r', "turtle_king" to 'r', "wave_serpent" to 'r', "great_octopus" to 'r', "dolphin" to 'r', "lamp_angler" to 'r', "flying_fish" to 'r', "seahorse_knight" to 'r', "stalag_imp" to 'r', "narwhal" to 'r', "koi" to 'r', "river_catfish" to 'r', "blind_fish" to 'r', "glow_shrimp" to 'r', "glow_squid" to 'r', "pufferfish" to 'r', "crystal_croc" to 'r',
         "glow_worm" to 'd')
     /** 물에 사는 몬스터가 동료가 되면 땅 위에서는 물방울 속에 떠서 따라와요 */
     /** 땅에서 솟는 몬스터 (물결 대신 흙이 튀어요) */
     val DIRT = setOf("stalag_imp", "mole_miner", "mole_king")
-    val SWIM = setOf("lamp_angler", "dolphin", "flying_fish", "narwhal", "koi", "blind_fish", "glow_squid", "pufferfish")
+    val SWIM = setOf("lamp_angler", "dolphin", "flying_fish", "narwhal", "koi", "blind_fish", "glow_squid", "pufferfish", "ice_pike")
     /** 시험용: 새 길 몬스터를 동료 목록에 넣어요 (배경이 생기기 전 동료 모습 확인) */
     fun addTestMates() { if (Data.heroById.containsKey("m_acorn_sprite")) return; Data.addMates(SETS.keys.map { test(it) }) }
 }

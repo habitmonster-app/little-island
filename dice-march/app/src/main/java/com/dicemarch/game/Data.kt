@@ -221,6 +221,15 @@ object Data {
         A("coal_sprite", 'f', "석탄 불씨", "불씨를 튀겨요. 옆의 적도 많이 맞아요.", .8, splash = .6, col = 0xFFFF8A2E.toInt())
         A("mine_canary", 'n', "노란 깃털", "노란 깃털을 곧게 날려요.", 1.1, col = 0xFFF8D83A.toInt())
         A("pangolin", 'd', "비늘 구르기", "몸을 말아 굴러가 세 번 부딪쳐요.", .37, hits = 3)
+        // 2027-01-03 새 길 6묶음 (tools/monpix10.py): 눈 덮인 소나무 숲 · 얼어붙은 호수
+        A("pinecone_sprite", 't', "솔방울 던지기", "솔방울을 통 던져요. 옆의 적도 맞아요.", .85, splash = .5, col = 0xFFA86A3A.toInt())
+        A("snow_sparrow", 'd', "콕 쪼기", "작은 부리로 빠르게 세 번 쪼아요.", .37, hits = 3)
+        A("ermine", 'd', "흰담비 물기", "몸을 쭉 늘여 튀어 물어요.", 1.15)
+        A("reindeer", 'd', "방울 뿔 받기", "방울을 울리며 뿔로 들이받아요.", 1.1)
+        A("frost_fairy", 'o', "눈송이 마법", "눈송이를 날려 적을 잠깐 굳게 해요.", .8, frz = .5f, col = 0xFFBFF4FF.toInt())
+        A("mammoth_calf", 't', "코로 눈 뿜기", "코로 눈을 훅 뿜어요. 옆의 적도 맞아요.", .85, splash = .5, col = 0xFFF4F8FF.toInt())
+        A("ice_pike", 'd', "얼음 구멍 찌르기", "얼음 구멍에서 솟아 뾰족한 주둥이로 찔러요.", 1.2)
+        A("skate_mouse", 'd', "빙글 꼬리치기", "빙글 돌며 꼬리로 두 번 쳐요.", .55, hits = 2)
         addMates(World.ZONES)
     }
     private val way = mapOf('d' to "몸으로 부딪치기", 'n' to "침 쏘기", 'o' to "구슬 쏘기", 't' to "높이 던지기", 'f' to "불덩이")
