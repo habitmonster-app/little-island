@@ -273,7 +273,7 @@ object World {
         if (m.dead) return
         val big = m.kind != 'n'
         val d = d0 * partyMul(m) * (if (m.kind == 'b') 1 + Tree.f("r4") else 1.0) * (if (m.stg > 0) STG_MUL else 1.0)
-        m.hp -= d; m.ht = .1f
+        m.hp -= d; m.ht = .1f; Pace.hit(d)
         val sx = m.wx - cam; val y = lane() - 30
         addFx("hit_spark", 48, 5, 25f, col, sx - 10 + Random.nextFloat() * 20, y - Random.nextFloat() * 20, if (big && heavy) 1.7f else 1.3f, true)
         num(sx, y - 30, Game.fmt(d), if (crit || (big && m.stg > 0)) 0xFFFFD23F.toInt() else Color.WHITE, crit)

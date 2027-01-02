@@ -36,6 +36,8 @@ object Pace {
     var onGate: (() -> Unit)? = null; private var gateShown = false
     var rawT = 0.0; var frames = 0L
     fun frame(dt: Float, ff: Int) { if (on) { rawT += dt * ff; frames++ } }
+    private var dmgSum = 0.0; private var dmgT = 0.0
+    fun hit(d: Double) { if (on) dmgSum += d }
     fun lost() { if (!on) return; losses++; zoneLoss++; log("loss", "보스에게 짐 (이 구역 " + zoneLoss + "번째)") }
 
     fun tick(dt: Float) {
@@ -52,6 +54,7 @@ object Pace {
             val n = Game.buyAll(); if (n > 0) { buys += n; lastBuy = gt }
             var k = 0; while (k < 50 && Tree.NODES.any { Tree.buy(it) }) k++
         }
-        if (snapT >= 60) { snapT = 0.0; log("snap", "살 것 없이 지난 시간 " + hms(gt - lastBuy)) }
+        dmgT += dt
+        if (snapT >= 60) { snapT = 0.0; log("snap", "살 것 없이 지난 시간 " + hms(gt - lastBuy) + " · 초당 피해 " + Game.fmt(dmgSum / kotlin.math.max(1.0, dmgT)) + " · 보스 체력 " + Game.fmt(Game.mHp(Game.zone * 10 + 9) * 9)); dmgSum = 0.0; dmgT = 0.0 }
     }
 }
