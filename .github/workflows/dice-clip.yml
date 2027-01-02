@@ -11,13 +11,19 @@ permissions:
 jobs:
   shots:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 230
     strategy:
       fail-fast: false
       matrix:
-        mode: [pace, shots]
+        mode: [pace]
+        code: [main, train]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: 강화 작업 합쳐 보기
+        if: matrix.code == 'train'
+        run: git config user.email ci@x && git config user.name ci && git fetch origin claude/project-thread-7dmdc2 && git merge --no-edit FETCH_HEAD
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -43,5 +49,5 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.mode }}
+          name: ${{ matrix.mode }}-${{ matrix.code }}
           path: ${{ matrix.mode }}

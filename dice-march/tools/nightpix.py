@@ -99,7 +99,7 @@ def ridges(p, which, Wd=1080):
         m = yy >= top[None, :]; gr = np.gradient(top)
         rim = (yy < top[None, :] + 2 + np.clip(gr, 0, 2)[None, :] * 2) & m
         lit = np.clip(gr * 1.2, 0, 1)
-        cc = col * (.9 + .2 * tex) + rim[..., None] * (hexc('8c86c8') - col) * (lit[None, :, None] * .45) * (1 - i * .2)
+        cc = col * (1 - p.get('texk', .2) / 2 + p.get('texk', .2) * tex) + rim[..., None] * (hexc('8c86c8') - col) * (lit[None, :, None] * .45) * (1 - i * .2)
         fa = q(np.clip(1 - (Hh - yy - 12) / 50, 0, 1) ** 1.5 * .16, 8)[..., None]
         cc = cc * (1 - fa) + haze * fa
         out[m] = np.dstack([cc, np.ones((Hh, Wd))])[m]
@@ -235,7 +235,7 @@ def dayset(bgdir, z):
     save(grad_sky(EDAWN[0], EDAWN[1], EDAWN[2], 90, 560, 20, 'fff0c0', .35), out('esky'))
     save(grad_sky(EDUSK[0], EDUSK[1], EDUSK[2], 430, 540, 26, 'ffe0a0', .25), out('usky'))
     save(cumulus_row(seed=len(z)), out('dcloud'))
-    pd = dict(p); pd['rcol'] = rc if len(p['rcol']) == 4 else rc[:len(p['rcol'])] if p['rcol'] else []; pd['haze'] = hz
+    pd = dict(p); pd['rcol'] = rc if len(p['rcol']) == 4 else rc[:len(p['rcol'])] if p['rcol'] else []; pd['haze'] = hz; pd['texk'] = .07   # 낮 산은 얼룩 없이 매끈하게 (밤보다 잘 보여서)
     if pd['rcol']:
         n = len(pd['rcol']); save(ridges(pd, [0, 1] if n == 4 else list(range(n))), out('dridge'))
     if z == 'grass': save(ridges(pd, [2, 3], 900), out('dfar'))

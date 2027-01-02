@@ -5,7 +5,9 @@ import sys, math, os
 import numpy as np
 from PIL import Image
 K = float(os.environ.get("HERO_K", "1.5")); S = int(72 * K); FY = 68; CX = 34      # S = 실제 칸 크기, 그 밖의 좌표는 모두 72칸 기준
-Y, X = (np.mgrid[0:S, 0:S].astype(float) + .5) / K; PY, PX = np.mgrid[0:S, 0:S]
+# MON_PAD = 사방 여유 칸(px). 꼬리·날개·뿔·무기 끝이 칸 밖으로 잘리지 않게 그림판을 넓혀요 (2027-01-03). 0 이면 예전과 똑같아요
+P = int(os.environ.get("MON_PAD", "0")); S0 = S; S = S0 + 2 * P
+Y, X = (np.mgrid[0:S, 0:S].astype(float) + .5 - P) / K; PY, PX = np.mgrid[0:S, 0:S] - P
 def dg(v, t):
     """np.digitize 의 부드러운 판: 색 단계를 반 칸씩 나눠요"""
     t = list(t); g0 = (t[1] - t[0]) / 2; g1 = (t[-1] - t[-2]) / 2
@@ -72,13 +74,13 @@ class Fig:
         if 0 <= i < S and 0 <= j < S: s.lock[j, i] = True; s.a[j, i] = True; s.mat[j, i] = mat; s.lv[j, i] = lv
     def dot(s, x, y, mat, lv, n=None):
         """점: 촘촘한 칸으로 n x n (기본 2)"""
-        mat not in M and M.__setitem__(mat, tone(mat)); n = n or max(1, round(K)); i, j = int(math.floor(x * K)), int(math.floor(y * K))
+        mat not in M and M.__setitem__(mat, tone(mat)); n = n or max(1, round(K)); i, j = int(math.floor(x * K)) + P, int(math.floor(y * K)) + P
         for a in range(n):
             for b in range(n): s.px(i + a, j + b, mat, lv)
     def line(s, a, b, mat, lv, only=None):
         mat not in M and M.__setitem__(mat, tone(mat)); n = int(max(abs(b[0] - a[0]), abs(b[1] - a[1])) * K) + 1
         for t in range(n + 1):
-            i = int((a[0] + (b[0] - a[0]) * t / n) * K); j = int((a[1] + (b[1] - a[1]) * t / n) * K)
+            i = int((a[0] + (b[0] - a[0]) * t / n) * K) + P; j = int((a[1] + (b[1] - a[1]) * t / n) * K) + P
             if only is None or (0 <= j < S and 0 <= i < S and s.mat[j, i] in only): s.px(i, j, mat, lv)
     def clean(s):
         """깎기: 혼자 튀는 점은 이웃 색 단계로 (눈·장식선은 그대로)"""
@@ -166,7 +168,7 @@ def skirt(f, hx, hy, p, col, trim, ln=17, w=1.0, front=None, tat=False):
     if front: f.poly([(hx + 1.6, hy - 4), (hx + 5, hy - 4), (hx + 7 + st * .8, hy + ln - 1), (hx + 2.4 + st * .5, hy + ln - 1)], front, np.where(u < .72, 3, 2), clip=m); [(f.line((hx + 3.4 + k * .35, hy - 1 + k * 3.2), (hx + 4.6 + k * .4, hy + .6 + k * 3.2), front, 1, (front,)), f.line((hx + 4.6 + k * .4, hy + .6 + k * 3.2), (hx + 3.6 + k * .4, hy + 1.8 + k * 3.2), front, 4.5, (front,))) for k in range(int((ln - 3) / 3.2))]
     if trim:
         for k in range(16):                       # 밑단 위 자수: 마름모와 점
-            x = hx - 11 + k * 1.75 + (st + 3) * .2; y = hy + ln - 4.2; j_, i_ = int(y * K), int(x * K)
+            x = hx - 11 + k * 1.75 + (st + 3) * .2; y = hy + ln - 4.2; j_, i_ = int(y * K) + P, int(x * K) + P
             if 0 <= i_ < S and m[j_, i_] and f.mat[j_, i_] == col: f.dot(x, y, trim, 3.5, 1); k % 2 == 0 and (f.dot(x, y - .7, trim, 2.5, 1), f.dot(x, y + .7, trim, 2.5, 1))
         low = np.zeros((S, S), bool); low[:-2] = m[2:]; e = m & ~low & (Y > hy + ln - 6); trim in M or mat(trim); f.mat[e] = trim; f.lv[e] = np.clip(lv[e] + 1, 1, 5)
 def wings(f, o, kind, m, p):
@@ -192,7 +194,7 @@ def halo(q, y, m="ffe27a"):
 FACE = os.environ.get("FACE", "A")      # A 순한 점눈, B 또렷한 큰 눈, C 그늘에 가린 얼굴
 def eye(q, x=3.7, y=2.7, c="gem", lash=False, hair="leather", **_):
     """눈: 세로로 긴 점눈. 흰자·눈썹·주름 없이 단순하게 (사실적으로 그리면 이 크기에서는 무서워 보여요)"""
-    ex, ey = q.P(x, y); f = q.f; i, j = int(ex * K), int(ey * K); D = lambda a, b, m, l: (mat(m), f.px(i + a, j + b, m, l)); E = "3a2438"
+    ex, ey = q.P(x, y); f = q.f; i, j = int(ex * K) + P, int(ey * K) + P; D = lambda a, b, m, l: (mat(m), f.px(i + a, j + b, m, l)); E = "3a2438"
     if FACE == "C": D(0, 0, c, 4); D(1, 0, c, 4); D(0, 1, c, 3); D(1, 1, c, 3); return
     if FACE == "B":
         for a in (-1, 0, 1): D(a, -2, E, 1)
@@ -206,7 +208,7 @@ def face(q, skin="skin", lash=False, eyec="gem", mouth=True, bias=.46, hair="lea
     b = bias - (1.05 if FACE == "C" else 0); w = .5 * bool(lash)
     q.limb((-.6, 5), (-.6, 8.6), 2.1 - w * .5, 2.4 - w * .5, skin, bias=-.35)
     q.ball(1.4, 1.0, 5.8, 5.7, skin, bias=b, spec=False); q.ball(2.6, 3.4, 4.1, 3.4, skin, bias=b + .04, spec=False, ao=0); q.ball(6.6, 3.5, 1.0, .9, skin, bias=b + .1, spec=False, ao=0)
-    if FACE != "C": bx, by = q.P(1.6, 5.2); mat("f2a48c"); [q.f.px(int(bx * K) + k, int(by * K), "f2a48c", 3.5) if K > 1 else None for k in range(max(1, round(K * 1.4)))]
+    if FACE != "C": bx, by = q.P(1.6, 5.2); mat("f2a48c"); [q.f.px(int(bx * K) + P + k, int(by * K) + P, "f2a48c", 3.5) if K > 1 else None for k in range(max(1, round(K * 1.4)))]
     if K < 1.1 and FACE != "C":        # 작은 크기: 얼굴은 밝은 살색 한 덩어리로
         e = (q.f.mat == skin) & ~q.f.lock; q.f.lv[e] = np.maximum(q.f.lv[e], 3)
     eye(q, c=eyec, lash=lash, hair=hair)
@@ -668,13 +670,16 @@ N = dict(idle=4, walk=8, attack=8)
 # 칸 = 72칸 좌표를 K 배로 그린 뒤 아래 여백 3칸을 맞춘 정사각. 4줄(앞·왼·오·뒤) 가운데 왼쪽 줄만 뒤집고 나머지는 오른쪽 모습
 # hit 2칸(번쩍) · death 6칸(넘어지며 부서짐) · down 10칸(뒤로 쓰러짐, 발 위치는 down.json)
 def cellof(im, C):
-    o = Image.new("RGBA", (C, C)); o.alpha_composite(im, ((C - S) // 2 if C >= S else 0, 0) if C - S < 2 else ((C - S) // 2, C - 3 - round(FY * K))); return o
+    o = Image.new("RGBA", (C, C)); o.alpha_composite(im, ((C - S) // 2 if C >= S else 0, P) if C - S < 2 else ((C - S) // 2, C - 3 - round(FY * K) - P)); return o
+def footy(C):
+    """칸 안에서 발바닥 줄 (서기·걷기 그림과 같은 곳). 맞기·쓰러짐도 여기에 발을 맞춰요: 보스가 맞을 때 툭 내려앉던 것 (2027-01-03)"""
+    return (2 * P + FY * K) if C - S < 2 else C - 3
 def tint(im, k, c=(255, 255, 255)):
     a = np.array(im).astype(float); a[..., :3] = a[..., :3] * (1 - k) + np.array(c) * k; return Image.fromarray(a.astype(np.uint8))
-def spin(im, deg, C, foot, lift=0, dx=0):
-    """발을 축으로 돌리기: 4배로 키워 돌린 뒤 가운데 점만 골라 도트를 살려요"""
-    q = 4; fx, fy = CX * K, FY * K; big = Image.new("RGBA", (C * q, C * q)); s4 = im.resize((im.width * q, im.height * q), 0); big.paste(s4, (int((C / 2 + dx - fx) * q), int((foot - fy) * q)))
-    big = big.rotate(-deg, 0, center=((C / 2 + dx) * q, foot * q)); return Image.fromarray(np.array(big)[q // 2::q, q // 2::q]).transform((C, C), Image.AFFINE, (1, 0, 0, 0, 1, lift))
+def spin(im, deg, C, foot, lift=0, dx=0, px=None):
+    """발을 축으로 돌리기: 4배로 키워 돌린 뒤 가운데 점만 골라 도트를 살려요. px = 칸 안 발 x (없으면 칸 가운데)"""
+    q = 4; fx, fy = CX * K + P, FY * K + P; cx = (C / 2 if px is None else px) + dx; big = Image.new("RGBA", (C * q, C * q)); s4 = im.resize((im.width * q, im.height * q), 0); big.paste(s4, (int((cx - fx) * q), int((foot - fy) * q)))
+    big = big.rotate(-deg, 0, center=(cx * q, foot * q)); return Image.fromarray(np.array(big)[q // 2::q, q // 2::q]).transform((C, C), Image.AFFINE, (1, 0, 0, 0, 1, lift))
 def crumble(im, k, seed=5):
     a = np.array(im); a[..., 3][np.random.RandomState(seed).rand(*a.shape[:2]) < k] = 0; return Image.fromarray(a)
 def save(fs, p, rows=4):
@@ -690,8 +695,11 @@ def export(a_dir, ids, C=None):
         for k in N:
             if not (mon and k == "idle"): save([cellof(f, C) for f in fr[k]], d + k + ".png")
         if "_s" in id and not mon: continue      # 스킨은 서기·걷기·공격만 (맞기·쓰러짐은 게임에서 서기 그림을 기울여 써요)
-        hurt = fr["idle"][0]; hz = [tint(hurt, .7), tint(hurt, .35, (255, 120, 100))]; save([cellof(spin(f, -7, C, C - 3), C) if f.width == C else spin(f, -7, C, C - 3) for f in hz], d + "hit.png")
-        sg = [(-4, .0, .75), (-16, .0, .3), (-38, .12, .1), (-62, .35, 0), (-80, .62, 0), (-88, .85, 0)]; save([crumble(tint(spin(hurt, a, C, C - 3, 0, 6 * -a / 88), w), k) for a, k, w in sg], d + "death.png")
+        hurt = fr["idle"][0]; hz = [tint(hurt, .7), tint(hurt, .35, (255, 120, 100))]; fy = footy(C); fxc = (C - S) // 2 + CX * K + P if C - S < 2 else None
+        save([cellof(spin(f, -7, C, fy, px=fxc), C) if f.width == C else spin(f, -7, C, fy, px=fxc) for f in hz], d + "hit.png")
+        # 몬스터 쓰러짐: 예전엔 뒤로 88도까지 누워 칸 밖으로 잘렸어요 → 32도까지만 기울며 부서져요 (큰 보스도 칸 안) (2027-01-03)
+        sg = [(-3, .0, .75), (-8, .0, .3), (-16, .15, .1), (-24, .38, 0), (-29, .62, 0), (-32, .85, 0)] if mon else [(-4, .0, .75), (-16, .0, .3), (-38, .12, .1), (-62, .35, 0), (-80, .62, 0), (-88, .85, 0)]
+        save([crumble(tint(spin(hurt, a, C, fy, 0, 2 * -a / 32 if mon else 6 * -a / 88, px=fxc), w), k) for a, k, w in sg], d + "death.png")
         if not mon:
             D = int(C * 1.9); foot = int(D * .62); save([spin(hurt, a, D, foot, 9 * K * min(1, -a / 88), 0) for a in (0, -8, -22, -44, -68, -88, -95, -90, -86, -88)], d + "down.png", 1); down[id] = round((foot + 1) / D, 3)
     json.dump(down, open(dj, "w"))

@@ -14,6 +14,14 @@ import towerin as TI
 from towerin import Can, ramp, bricks, gear, BRASS, IRON, WOOD
 HERE = os.path.dirname(os.path.abspath(__file__)); DAY = os.path.join(HERE, 'bg_day')
 hexc = NP.hexc
+# 가로로 이어 붙이는 그림이라 잡결 노이즈도 이음새 없이 (2027-01-03 사용자 "작은 게 어긋나면 불편")
+def WF(h, w, cell, seed, oct=3): return NP.fbm(h, w, cell, seed, oct, True)
+TI.noise = lambda h, w, cell, seed, oct=3: WF(h, w, cell, seed, oct)
+def fold(cv, W):
+    """W 보다 넓게 그린 것을 접어 왼쪽에 이어요 (오른쪽 끝 집이 잘리지 않게)"""
+    o = Can(W, cv.h); o.c = cv.c[:, :W].copy(); o.a = cv.a[:, :W].copy(); ex = cv.w - W
+    m = cv.a[:, W:] > 0; oc = o.c[:, :ex]; oa = o.a[:, :ex]
+    oc[m] = cv.c[:, W:][m]; oa[m] = cv.a[:, W:][m]; return o
 MARBLE = ['4a4640', '6e685e', '8e887a', 'aca496', 'c8c0b0', 'e4dccc']
 SANDST = ['4a3a2e', '6a5444', '8a705a', 'a68c72', 'c2a88c', 'dcc4a6']
 BRICK = ['2a1a16', '4a2c24', '6a3e30', '8a5440', 'a86c52', 'c48a6a']
@@ -47,7 +55,7 @@ def arch_m(cv, x0, y0, w, h): return TI.arch(cv, x0, y0, w, h)
 def shade_x(cv, m, pal, x0, x1, k=1.0, base=.15, seed=1):
     """왼쪽 밝고 오른쪽 어두운 세 칸 명암 + 잔결"""
     y, x = cv.grid(); u = np.clip((x - x0) / max(1, x1 - x0), 0, 1)
-    t = (base + (1 - np.round(u * 3) / 3) * .55 + (NP.fbm(cv.h, cv.w, 6, seed, 2) - .5) * .18) * k
+    t = (base + (1 - np.round(u * 3) / 3) * .55 + (WF(cv.h, cv.w, 6, seed, 2) - .5) * .18) * k
     cv.put(m, ramp(pal, np.clip(t, 0, .999)))
 def tile_x(a, W):
     """가로로 이어지게: 오른쪽 넘친 부분을 왼쪽으로"""
@@ -86,7 +94,7 @@ def ruin(bg):
             if not top_broken[i]:
                 h2 = 78 + r.randint(0, 6)
                 up = rect(f, x0, h2, x0 + P, 110) & ~arch_m(f, x0 + 5, h2 + 8, 12, 40) & ~arch_m(f, x0 + 21, h2 + 8, 12, 40)
-                f.put(up, ramp(SANDST, np.clip(.55 - (y - h2) / 90 + (NP.fbm(200, 900, 5, i, 2) - .5) * .2, 0, .999)))
+                f.put(up, ramp(SANDST, np.clip(.55 - (y - h2) / 90 + (WF(200, 900, 5, i, 2) - .5) * .2, 0, .999)))
                 f.put(rect(f, x0, h2 - 3, x0 + P, h2), hexc(SANDST[5]))
             else:   # 부서진 윗단 조각
                 hh = r.randint(94, 106); f.put(rect(f, x0, hh, x0 + r.randint(6, 20), 110), ramp(SANDST, np.full((200, 900), .5)))
@@ -94,8 +102,8 @@ def ruin(bg):
             hh = r.randint(120, 150); f.put(rect(f, x0, hh, x0 + 8, 176), ramp(SANDST, np.clip(.7 - (x - x0) / 16, 0, .999)))
     # 사이프러스 나무 몇 그루
     for cx in r.randint(0, 900, 9):
-        h = r.randint(34, 60); m = (np.abs(x - cx) < 4.5 * np.clip((y - (176 - h)) / h * 1.6, 0, 1) ** .6) & (y > 176 - h) & (y < 180)
-        f.put(m, ramp(['1e3420', '2a4628', '365830'], np.clip(.8 - (x - cx + 4) / 10, 0, .999)))
+        h = r.randint(34, 60); dxw = (x - cx + 450) % 900 - 450; m = (np.abs(dxw) < 4.5 * np.clip((y - (176 - h)) / h * 1.6, 0, 1) ** .6) & (y > 176 - h) & (y < 180)
+        f.put(m, ramp(['1e3420', '2a4628', '365830'], np.clip(.8 - (dxw + 4) / 10, 0, .999)))
     NP.save(f.rgba(), os.path.join(DAY, 'ruin_far.png'))
     # mid: 쓰러진 기둥 토막, 반쯤 남은 아치, 풀
     m_ = Can(840, 90); y, x = m_.grid(); r = np.random.RandomState(7)
@@ -132,21 +140,38 @@ def ruin(bg):
     T.put(rect(T, 24, 30, 32, 80), ramp(MARBLE, np.clip(.8 - (x - 24) / 12, 0, .999)))
     T.put(rect(T, 46, 14, 74, 20), hexc(MARBLE[4])); T.put(rect(T, 50, 20, 70, 62), ramp(MARBLE, np.clip(.85 - (x - 50) / 24, 0, .999)))
     beacon(T, cx, 2)
-    ivy = body & (NP.fbm(290, 120, 10, 9, 3) > .58) & (y > 120); T.put(ivy, ramp(IVY, np.clip(NP.fbm(290, 120, 3, 5, 2), 0, .999)))
+    ivy = body & (WF(290, 120, 10, 9, 3) > .58) & (y > 120); T.put(ivy, ramp(IVY, np.clip(WF(290, 120, 3, 5, 2), 0, .999)))
     outline(T, T.a > .5, '1a1816'); NP.save(T.rgba(), os.path.join(DAY, 'ruin_tower.png'))
     # 앞줄: 원래 회랑 기둥에서 천장에 달린 것(덩굴 줄, 깃발)만 빼고, 기둥 밑에 풀·담쟁이
     t = src(bg, 'ruin_trees'); h, w = t.shape[:2]
     red = (t[..., 0] > t[..., 1] * 1.6) & (t[..., 0] > .25); t[red] = 0; t[:46] = 0
-    op = t[..., 3] > .1; sd = np.zeros_like(op); sd[-6:] = True; sd |= NP.emis(t[..., :3]) > .3
+    op = t[..., 3] > .1; em = NP.emis(t[..., :3]) > .3
+    # 천장에서 늘어졌던 가는 사슬 줄(폭 1~2칸)도 빼요 (2027-01-03 게임 화면에서 기둥 위로 삐죽 보였어요)
+    P_ = np.pad(op, ((0, 0), (3, 3))); wide = np.zeros_like(op)
+    for k in range(3):
+        run = np.ones_like(op)
+        for j in range(3): run &= P_[:, k + j + 1:k + j + 1 + op.shape[1]]
+        wide |= run
+    thin = op & ~wide & ~em & (np.arange(h)[:, None] < h - 40); t[thin] = 0; op &= ~thin
+    sd = np.zeros_like(op); sd[-6:] = True; sd |= em
     keep = grounded(op, sd); t[~keep] = 0
+    free = keep & ~grounded(op, np.pad(np.ones((6, w), bool), ((h - 6, 0), (0, 0))))   # 허공 횃불: 밑에 쇠 받침대
+    ys, xs_ = np.nonzero(free); cols_ = np.unique(xs_); groups = []
+    for cxx in cols_:
+        if groups and cxx - groups[-1][-1] <= 3: groups[-1].append(cxx)
+        else: groups.append([cxx])
+    for gcol in groups:   # 횃불 하나에 받침대 하나
+        mx = int(round((gcol[0] + gcol[-1]) / 2)); yb = ys[np.isin(xs_, gcol)].max() + 1
+        t[yb:h - 3, mx - 1:mx + 1, :3] = hexc(IRON[2]); t[yb:h - 3, mx - 1:mx + 1, 3] = 1; t[yb:h - 3, mx - 1, :3] = hexc(IRON[3])
+        t[h - 3:h, mx - 3:mx + 3, :3] = hexc(IRON[1]); t[h - 3:h, mx - 3:mx + 3, 3] = 1
     cv = Can(w, h); cv.c = t[..., :3].copy(); cv.a = t[..., 3].copy(); Y, X = cv.grid()
     colm = cv.a > .5
-    iv = colm & (NP.fbm(h, w, 8, 21, 3) > .6) & (Y > 80); cv.put(iv, ramp(IVY, np.clip(NP.fbm(h, w, 3, 2, 2), 0, .999)))
+    iv = colm & (WF(h, w, 8, 21, 3) > .6) & (Y > 80); cv.put(iv, ramp(IVY, np.clip(WF(h, w, 3, 2, 2), 0, .999)))
     tufts(cv, h, 31, .55, GRASS, 9)
     NP.save(cv.rgba(), os.path.join(bg, 'ruin_trees.png'))
     # 땅: 돌길 위에 풀이 비집고 나와요
     g = src(bg, 'ruin_ground'); cv = Can(*g.shape[1::-1]); cv.c = g[..., :3].copy(); cv.a = g[..., 3].copy(); Y, X = cv.grid()
-    moss = (Y < 30) & (NP.fbm(cv.h, cv.w, 8, 41, 3) > .56); cv.put(moss, ramp(GRASS, np.clip(NP.fbm(cv.h, cv.w, 3, 4, 2) * .8, 0, .999)))
+    moss = (Y < 30) & (WF(cv.h, cv.w, 8, 41, 3) > .56); cv.put(moss, ramp(GRASS, np.clip(WF(cv.h, cv.w, 3, 4, 2) * .8, 0, .999)))
     cv.put(Y < 3, ramp(GRASS, np.full((cv.h, cv.w), .6)))
     NP.save(cv.rgba(), os.path.join(bg, 'ruin_ground.png'))
 # ================= 잠든 서고 =================
@@ -182,7 +207,7 @@ def library(bg):
         for j in range(r.randint(3, 7)):   # 책 더미
             bw = r.randint(10, 16); by = 84 - (j + 1) * 3; off = r.randint(-2, 3)
             m_.put(rect(m_, bx + off, by, bx + off + bw, by + 3), hexc(['8a3a3a', '3a5a8a', '8a7a3a', '5a3a7a', '3a6a4a'][r.randint(0, 5)]))
-        iv = wl & (NP.fbm(90, 840, 6, i + 50, 2) > .6); m_.put(iv, ramp(IVY, np.full((90, 840), .6)))
+        iv = wl & (WF(90, 840, 6, i + 50, 2) > .6); m_.put(iv, ramp(IVY, np.full((90, 840), .6)))
         tufts(m_, 84, 70 + i, .4, GRASS, 6)
     NP.save(m_.rgba(), os.path.join(DAY, 'library_mid.png'))
     # tower: 팔각 서고 탑 (층마다 불 켜진 아치 창, 둥근 지붕, 꼭대기 책 더미 + 금빛 주사위)
@@ -200,19 +225,20 @@ def library(bg):
     for j, (bw, col) in enumerate([(26, '8a3a3a'), (22, '3a5a8a'), (24, '8a7a3a'), (18, '5a3a7a')]):   # 꼭대기 책 더미
         by = 52 - j * 7; T.put(rect(T, cx - bw // 2, by, cx + bw // 2, by + 6), hexc(col)); T.put(rect(T, cx - bw // 2, by + 2, cx + bw // 2, by + 3), hexc('e8c26a'))
     T.put(rect(T, cx - 1, 24, cx + 1, 56), hexc(BRASS[3])); beacon(T, cx, 10)
-    ivy = body & (NP.fbm(300, 110, 9, 19, 3) > .62) & (y > 180); T.put(ivy, ramp(IVY, np.full((300, 110), .5)))
+    ivy = body & (WF(300, 110, 9, 19, 3) > .62) & (y > 180); T.put(ivy, ramp(IVY, np.full((300, 110), .5)))
     outline(T, T.a > .5, '1a1614'); NP.save(T.rgba(), os.path.join(DAY, 'library_tower.png'))
     # 앞줄: 책장은 그대로 (하늘 아래 마당에 선 책장) + 위에 담쟁이, 밑에 풀
     t = src(bg, 'library_trees'); h, w = t.shape[:2]
+    op = t[..., 3] > .1; sd = np.zeros_like(op); sd[-6:] = True; t[~grounded(op, sd)] = 0   # 허공에 뜬 촛불 빼기
     cv = Can(w, h); cv.c = t[..., :3].copy(); cv.a = t[..., 3].copy(); Y, X = cv.grid()
     sh = cv.a > .5; top = np.where(sh.any(0), sh.argmax(0), h)
-    ivy = sh & (Y < top[None, :] + 6 + NP.fbm(h, w, 6, 3, 2) * 14) & (NP.fbm(h, w, 5, 8, 2) > .45); cv.put(ivy, ramp(IVY, np.clip(NP.fbm(h, w, 3, 9, 2), 0, .999)))
+    ivy = sh & (Y < top[None, :] + 6 + WF(h, w, 6, 3, 2) * 14) & (WF(h, w, 5, 8, 2) > .45); cv.put(ivy, ramp(IVY, np.clip(WF(h, w, 3, 9, 2), 0, .999)))
     tufts(cv, h, 17, .5, GRASS, 8); NP.save(cv.rgba(), os.path.join(bg, 'library_trees.png'))
     # 땅: 금 간 돌 타일 + 흩어진 책장(종이) + 틈새 풀
     g = Can(720, 562, SANDST[1]); Y, X = g.grid()
     bricks(g, 0, 6, 720, 562, SANDST, 30, 14, 51, .75)
     g.put(Y < 6, ramp(GRASS, np.clip(.9 - Y / 8, 0, .999)))
-    crack = (Y < 60) & (NP.fbm(562, 720, 6, 61, 3) > .6); g.put(crack, ramp(GRASS, np.full((562, 720), .4)))
+    crack = (Y < 60) & (WF(562, 720, 6, 61, 3) > .6); g.put(crack, ramp(GRASS, np.full((562, 720), .4)))
     r = np.random.RandomState(71)
     for i in range(26):
         px, py = r.randint(0, 716), r.randint(8, 70); g.put(rect(g, px, py, px + 4, py + 3), hexc('e8dcc0')); g.put(rect(g, px, py + 2, px + 4, py + 3), hexc('b0a488'))
@@ -221,7 +247,7 @@ def library(bg):
 # ================= 태엽 시계탑 마을 =================
 def clock(bg):
     # far: 마을 지붕들 (박공 지붕, 굴뚝, 불 켜진 창), 900 가로로 이어짐
-    f = Can(900, 200); y, x = f.grid(); r = np.random.RandomState(21)
+    f = Can(1000, 200); y, x = f.grid(); r = np.random.RandomState(21)
     xs = 0
     while xs < 900:
         w = r.randint(34, 64); h = r.randint(40, 90); top = 196 - h; peak = r.randint(12, 26)
@@ -230,16 +256,16 @@ def clock(bg):
         shade_x(f, house, BRICK, xs, xs + w, .9, .2, xs)
         f.put(roof, ramp(SLATE, np.clip(.75 - (x - xs) / (w * 1.4), 0, .999)))
         if r.rand() < .6:   # 굴뚝
-            cx_ = xs + r.randint(6, w - 10); f.put(rect(f, cx_, top - peak, cx_ + 6, top), ramp(BRICK, np.full((200, 900), .4)))
+            cx_ = xs + r.randint(6, w - 10); f.put(rect(f, cx_, top - peak, cx_ + 6, top), ramp(BRICK, np.full(f.a.shape, .4)))
         for wy in range(top + 10, 190, 18):
             for wx in range(xs + 6, xs + w - 8, 14):
                 if r.rand() < .45: f.put(rect(f, wx, wy, wx + 5, wy + 7), hexc(LIT)); f.put(rect(f, wx, wy, wx + 5, wy + 2), hexc(LIT2))
                 else: f.put(rect(f, wx, wy, wx + 5, wy + 7), hexc('2a2026'))
         xs += w + r.randint(0, 6)
     # 지붕 위 작은 톱니 바람개비
-    NP.save(f.rgba(), os.path.join(DAY, 'clock_far.png'))
+    f = fold(f, 900); NP.save(f.rgba(), os.path.join(DAY, 'clock_far.png'))
     # mid: 가까운 낮은 지붕 줄 + 굴뚝 + 철 울타리
-    m_ = Can(840, 90); y, x = m_.grid(); r = np.random.RandomState(23); xs = 0
+    m_ = Can(960, 90); y, x = m_.grid(); r = np.random.RandomState(23); xs = 0
     while xs < 840:
         w = r.randint(50, 90); top = 84 - r.randint(20, 40); pk = r.randint(10, 18)
         m_.put(rect(m_, xs, top, xs + w, 90), ramp(BRICK, np.clip(.6 - (x - xs) / (w * 2), 0, .999)))
@@ -248,6 +274,7 @@ def clock(bg):
         for wx in range(xs + 8, xs + w - 10, 20):
             m_.put(rect(m_, wx, top + 8, wx + 7, top + 17), hexc(LIT if r.rand() < .5 else '2a2026'))
         xs += w + r.randint(-6, 4)
+    m_ = fold(m_, 840); y, x = m_.grid()
     fence = ((x % 6 < 2) & (y > 74)) | (np.abs(y - 78) < 1); m_.put(fence & (y < 90), hexc(IRON[2]))
     NP.save(m_.rgba(), os.path.join(DAY, 'clock_mid.png'))
     # tower: 멀리 큰 시계탑 (벽돌 몸통, 빛나는 큰 시계판, 뾰족 지붕, 금빛 주사위)
@@ -270,7 +297,7 @@ def clock(bg):
     T.put(d < 3, hexc('2a1a0a'))
     roof = poly(T, [(24, 82), (cx, 18), (126, 82)]); T.put(roof, ramp(SLATE, np.clip(.85 - (x - 24) / 110, 0, .999)))
     T.put(rect(T, cx - 1, 6, cx + 1, 20), hexc(BRASS[3])); beacon(T, cx, 0)
-    for gx, gy, gr in ((30, 200, 14), (120, 188, 11)): gear(T, gx, gy, gr, 10, BRASS, 5, shade=.9)
+    for gx, gy, gr in ((50, 200, 11), (100, 188, 9)): gear(T, gx, gy, gr, 10, BRASS, 5, shade=.9)   # 벽에 박힌 톱니 (허공에 뜨지 않게)
     outline(T, T.a > .5, '1a1412'); NP.save(T.rgba(), os.path.join(DAY, 'clock_tower.png'))
     # 앞줄: 가스등 + 철 울타리 + 놋쇠 톱니 기둥 (천장 관 없이)
     t = Can(1080, 230); y, x = t.grid()
@@ -281,7 +308,7 @@ def clock(bg):
         post = rect(t, px, 150, px + 16, 230); t.put(post, ramp(BRICK, np.clip(.8 - (x - px) / 22, 0, .999)))
         cap = rect(t, px - 3, 144, px + 19, 152); t.put(cap, ramp(SLATE, np.clip(.9 - (y - 144) / 12, 0, .999))); outline(t, post | cap, BRICK[0])
         gear(t, px + 8, 128, 18 if i % 2 else 24, 11, BRASS if i % 3 else IRON, 5, rot=i * .7, shade=.95)
-    for lx in range(130, 1080, 270):   # 가스등 (스스로 빛나요)
+    for lx in range(130, 1080, 360):   # 가스등 (기둥 사이 가운데) (스스로 빛나요)
         t.put((np.abs(x - lx) < 2) & (y >= 100) & (y < 230), hexc(IRON[2]))
         t.put(rect(t, lx - 6, 92, lx + 7, 98), hexc(IRON[3]))
         gl = rect(t, lx - 4, 98, lx + 5, 110); t.put(gl, hexc('ffd27a')); t.put(gl & (y < 102), hexc('fff6d0'))
@@ -289,7 +316,7 @@ def clock(bg):
     NP.save(t.rgba(), os.path.join(bg, 'clock_trees.png'))
     # 땅: 둥근 돌 깔린 마을 길
     g = Can(720, 562, SLATE[1]); Y, X = g.grid()
-    bricks(g, 0, 8, 720, 562, SLATE, 14, 9, 81, .85)
+    bricks(g, 0, 8, 720, 562, SLATE, 16, 9, 81, .85)
     g.put(Y < 8, ramp(SLATE, np.clip(.95 - Y / 10, 0, .999))); g.put((Y >= 8) & (Y < 10), hexc('141820'))
     g.c = g.c * (1 - np.clip((Y - 30) / 500, 0, 1)[..., None] * .6)
     NP.save(g.rgba(), os.path.join(bg, 'clock_ground.png'))
