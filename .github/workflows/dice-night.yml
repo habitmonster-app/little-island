@@ -1,0 +1,60 @@
+name: 다이스 원정대 밤길 배경 사진
+
+on:
+  push:
+    branches: ["claude/project-thread-f2882n"]
+    paths: ["dice-march/**", ".github/workflows/dice-night.yml"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: APK 만들기 (지금 + 전)
+        run: |
+          cd dice-march && chmod +x gradlew && ./gradlew :app:assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk ../dm.apk && cd ..
+          git worktree add ../old cd31664
+          cd ../old/dice-march && chmod +x gradlew && ./gradlew :app:assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk $GITHUB_WORKSPACE/old.apk
+      - name: KVM 켜기
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: 화면 찍기
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            mkdir -p nt
+            adb install -r old.apk
+            for z in 0 4 13; do adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es hard 1 --es wx clear --es zone $z --es step 2; sleep 8; adb exec-out screencap -p > nt/old_wp_z${z}.png; adb shell am force-stop com.dicemarch.game; done
+            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es hard 1 --es wx clear --es zone 0 --es step 2; sleep 6; adb shell dumpsys gfxinfo com.dicemarch.game reset > /dev/null; sleep 12; adb shell dumpsys gfxinfo com.dicemarch.game > nt/old_gfx.txt; adb shell am force-stop com.dicemarch.game
+            adb uninstall com.dicemarch.game
+            adb install -r dm.apk
+            for z in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es hard 1 --es wx clear --es zone $z --es step 2; sleep 8; adb exec-out screencap -p > nt/wp_z${z}.png; adb shell am force-stop com.dicemarch.game; done
+            for z in 0 4 13; do adb shell am start -n com.dicemarch.game/.MainActivity --es demo 2 --es hard 1 --es wx clear --es tab 0 --es zone $z --es step 1; sleep 8; adb exec-out screencap -p > nt/app_z${z}.png; adb shell am force-stop com.dicemarch.game; done
+            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es hard 1 --es wx clear --es zone 0 --es step 2; sleep 6; adb shell dumpsys gfxinfo com.dicemarch.game reset > /dev/null; sleep 12; adb shell dumpsys gfxinfo com.dicemarch.game > nt/new_gfx.txt; adb shell am force-stop com.dicemarch.game
+            adb shell am start -n com.dicemarch.game/.MainActivity --es wp 1 --es demo 2 --es hard 1 --es wx clear --es zone 0 --es step 2; sleep 5; adb shell screenrecord --time-limit 12 /sdcard/wp.mp4; adb pull /sdcard/wp.mp4 nt/wp_z0.mp4 || true; adb shell am force-stop com.dicemarch.game
+            adb logcat -d -s AndroidRuntime:E > nt/crash.txt || true
+      - name: 사진 올리기
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          find nt -size 0 -delete
+          tag="dice-night-${{ github.run_number }}"
+          gh release create "$tag" nt/* dm.apk --target "${{ github.sha }}" --title "다이스 원정대 밤길 ${{ github.run_number }}" --notes "커밋 ${{ github.sha }}" --latest=false --prerelease
